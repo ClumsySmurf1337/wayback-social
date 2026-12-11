@@ -164,10 +164,14 @@ window.turnstile = (function () {
     pg.close()
 
 
-def goto(page, path=""):
-    """Go to base_url + path and wait for the app to render."""
+def goto(page, path="", wait="#go"):
+    """Go to base_url + path and wait for the app to render.
+
+    `wait` is the selector that proves the page loaded: "#go" for the
+    homepage console (the pricing page has no console — its tests
+    pass wait="#plans .plan")."""
     page.goto(BASE_URL + path, wait_until="domcontentloaded")
-    page.wait_for_selector("#plans .plan", timeout=15_000)
+    page.wait_for_selector(wait, timeout=15_000)
     return page
 
 
@@ -205,7 +209,8 @@ def require_feature(page, selector, feature):
 # site does. DEV_BASE forces the proxy path (?cdx=proxy) even on
 # localhost.
 DEV_PORT = 8902
-DEV_BASE = f"http://127.0.0.1:{DEV_PORT}/?cdx=proxy"
+DEV_ORIGIN = f"http://127.0.0.1:{DEV_PORT}"
+DEV_BASE = f"{DEV_ORIGIN}/?cdx=proxy"
 
 
 def _port_answers_200(port):
@@ -262,9 +267,35 @@ def dev_server():
             proc.kill()
 
 
-def goto_dev(page):
-    """Go to the dev server (proxy path) and wait for the app to render."""
-    page.goto(DEV_BASE, wait_until="domcontentloaded")
+def goto_dev(page, url=None, wait="#go"):
+    """Go to the dev server (proxy path) and wait for the app to render.
+
+    `url` defaults to DEV_BASE (the homepage with ?cdx=proxy); pass a
+    full dev-server URL to land on another page with the same proxy
+    flags. `wait` is the selector that proves the page loaded ("#go"
+    for the console; the pricing page has no console)."""
+    page.goto(url or DEV_BASE, wait_until="domcontentloaded")
+    page.wait_for_selector(wait, timeout=15_000)
+    return page
+
+
+def goto_research(page):
+    """Go to the research-tools page on the dev server (proxy path)
+    and wait for the tools toggle to render. The tools live here
+    since the 2026-11-27 layout split — the homepage no longer has
+    them."""
+    page.goto(f"{DEV_ORIGIN}/research.html?cdx=proxy",
+              wait_until="domcontentloaded")
+    page.wait_for_selector("#osint-toggle", timeout=15_000)
+    return page
+
+
+def goto_pricing(page, query=""):
+    """Go to the pricing page on the dev server (proxy path) and wait
+    for the plan cards to render. `query` is an extra query string
+    (e.g. "&checkout=paddle") appended after ?cdx=proxy."""
+    page.goto(f"{DEV_ORIGIN}/pricing.html?cdx=proxy{query}",
+              wait_until="domcontentloaded")
     page.wait_for_selector("#plans .plan", timeout=15_000)
     return page
 

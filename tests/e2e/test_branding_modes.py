@@ -54,11 +54,11 @@ def test_preset_picker_activates_and_checks_broad(page):
     page.click('button[data-preset="legal"]')
     assert page.locator('button[data-preset="legal"]').get_attribute("aria-pressed") == "true"
     assert page.locator("#broad").is_checked()
-    desc = page.locator("#preset-desc").inner_text()
-    assert "Evidence preservation" in desc and "Triage" in desc, desc
     page.click('button[data-preset="catfish"]')
     assert page.locator('button[data-preset="catfish"]').get_attribute("aria-pressed") == "true"
-    assert "Catfish check" in page.locator("#preset-desc").inner_text()
+    # The honest-limits box + preset description moved to Trust & safety
+    # (2026-11-27) — the homepage keeps only a link to it.
+    assert page.locator('#presets a[href="trust.html"]').count() >= 1
 
 
 def test_no_cli_text_on_pages(page):
@@ -68,8 +68,8 @@ def test_no_cli_text_on_pages(page):
     for banned in ("wayback-social archive", "pipx install",
                    "wayback-social batch", "use the CLI"):
         assert banned not in body, ("index", banned)
-    # Dashboard has no pricing section, so goto()'s #plans wait does
-    # not apply — navigate directly and wait for its own badge.
+    # Dashboard has no console, so goto()'s #go wait does not apply —
+    # navigate directly and wait for its own badge.
     page.goto(BASE_URL + "/dashboard.html", wait_until="domcontentloaded")
     page.wait_for_selector("#tier-badge", timeout=15_000)
     body = page.locator("body").inner_text()

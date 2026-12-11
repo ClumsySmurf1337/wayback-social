@@ -1,5 +1,8 @@
-"""E2E: Arquivo.pt as a web source (issue #8 follow-up) — the source
-selector in the console search form.
+"""E2E: Arquivo.pt as a web source (issue #8 follow-up) — every
+search runs ALL archives and merges the results (auto-search-all,
+2026-11-27 layout split). There is no source picker on the homepage
+any more; the only per-source control is the filter on the research
+page, which narrows the rows the tools there see.
 
 Runs against the local dev server (scripts/dev-server.mjs, real
 middleware + real /api/arquivo Function) with MOCKED CDX and mocked
@@ -84,7 +87,7 @@ def mock_commoncrawl_empty(page):
 def goto_arquivo(page):
     """Dev server with both proxies forced (?cdx=proxy&arquivo=proxy)."""
     page.goto(DEV_BASE + "&arquivo=proxy", wait_until="domcontentloaded")
-    page.wait_for_selector("#plans .plan", timeout=15_000)
+    page.wait_for_selector("#go", timeout=15_000)
     return page
 
 
@@ -114,36 +117,50 @@ def run_search(page, expect):
     return page.locator("#status").inner_text()
 
 
-def test_source_selector_present(page, dev_server):
+def test_no_source_picker_on_homepage(page, dev_server):
+    """Auto-search-all: the homepage has no archive picker and no
+    source note — every search runs all archives. The keyword input
+    is enabled (Arquivo.pt always runs), and the console says so.
+    The only per-source control is the filter on the research page."""
     goto_arquivo(page)
+    assert page.locator("#source").count() == 0
+    assert page.locator("#source-note").count() == 0
+    assert page.locator("#keyword").count() == 1
+    assert not page.locator("#keyword").is_disabled()
+    assert "Every search checks all four archives — no source to pick." in \
+        page.locator("#search").inner_text()
+
+
+def test_research_page_has_source_filter(page, dev_server):
+    """The per-source filter lives on the research page only: all
+    archives by default, one archive as an advanced override."""
+    from conftest import goto_research
+    goto_research(page)
     assert page.locator("#source").count() == 1
     assert page.locator("#source option").count() == 5
-    assert page.locator("#source").input_value() == "wayback"
-    assert page.locator("#keyword").count() == 1
-    # Keyword starts disabled (Wayback selected, no keyword yet).
-    assert page.locator("#keyword").is_disabled()
-    assert page.locator("#source-note").count() == 1
-    # Selecting Arquivo.pt enables the keyword input and says so.
-    page.select_option("#source", "arquivo")
-    assert not page.locator("#keyword").is_disabled()
-    assert "Arquivo.pt" in page.locator("#source-note").inner_text()
+    assert page.locator("#source").input_value() == "all"
+    assert "This filter only narrows the rows the tools below use" in \
+        page.locator(".research-filter").inner_text()
 
 
-def test_arquivo_only_search(page, dev_server):
+def test_merged_search_includes_arquivo_rows(page, dev_server):
     mock_cdx(page)
     mock_arquivo(page)
+    mock_ghostarchive_empty(page)
+    mock_commoncrawl_empty(page)
     goto_arquivo(page)
-    page.select_option("#source", "arquivo")
-    status = run_search(page, "Found 2 capture(s)")
-    assert "Arquivo.pt: 2" in status
+    # No picker: the default search runs all archives and merges.
+    status = run_search(page, "Found 3 capture(s)")
+    assert "Arquivo.pt: 1" in status
     rows = page.locator("#results tbody tr")
-    assert rows.count() == 2
-    for i in range(2):
+    assert rows.count() == 3
+    for i in range(3):
         cells = rows.nth(i).locator("td")
-        assert cells.nth(4).inner_text() == "Arquivo.pt"
-        assert "arquivo.pt/wayback/" in cells.nth(2).locator("a").get_attribute("href")
-    # No Wayback link anywhere in the Arquivo-only table.
-    assert "web.archive.org" not in page.locator("#results").inner_text()
+        assert cells.nth(4).inner_text() in ("Wayback", "Arquivo.pt")
+    # The Arquivo-only capture links to arquivo.pt, never web.archive.org.
+    hrefs = [rows.nth(i).locator("td").nth(2).locator("a").get_attribute("href")
+             for i in range(3)]
+    assert "arquivo.pt/wayback/" in hrefs[2]
 
 
 def test_both_merges_and_dedups(page, dev_server):
@@ -152,7 +169,6 @@ def test_both_merges_and_dedups(page, dev_server):
     mock_ghostarchive_empty(page)
     mock_commoncrawl_empty(page)
     goto_arquivo(page)
-    page.select_option("#source", "both")
     status = run_search(page, "Found 3 capture(s)")
     assert "Wayback: 2" in status and "Arquivo.pt: 1" in status
     rows = page.locator("#results tbody tr")
@@ -174,7 +190,6 @@ def test_one_source_failing_leaves_the_other(page, dev_server):
     mock_ghostarchive_empty(page)
     mock_commoncrawl_empty(page)
     goto_arquivo(page)
-    page.select_option("#source", "both")
     status = run_search(page, "Found 2 capture(s)")
     assert "Arquivo.pt didn't answer" in status
     assert page.locator("#results tbody tr").count() == 2
@@ -184,7 +199,6 @@ def test_keyword_blocked_on_free_tier(page, dev_server):
     mock_cdx(page)
     mock_arquivo(page)
     goto_arquivo(page)
-    page.select_option("#source", "arquivo")
     page.fill("#keyword", "twttr")
     page.click("#go")
     page.wait_for_selector("#dlgTitle", timeout=5_000)
@@ -196,27 +210,35 @@ def test_keyword_blocked_on_free_tier(page, dev_server):
 def test_keyword_works_with_pro_key(page, dev_server):
     mock_cdx(page)
     mock_arquivo(page)
+    mock_ghostarchive_empty(page)
+    mock_commoncrawl_empty(page)
     goto_arquivo(page)
     status = verify_on_page(page, mint(page, "pro"))
     assert "Pro" in status, status
-    page.select_option("#source", "arquivo")
     page.fill("#keyword", "twttr")
-    status = run_search(page, "Found 2 capture(s)")
-    assert "Arquivo.pt: 2" in status
+    # Keyword mode merges too: 2 Wayback rows + 1 Arquivo-only row
+    # (the shared status/20 dedupes, Wayback winning).
+    status = run_search(page, "Found 3 capture(s)")
+    assert "Arquivo.pt: 1" in status
     rows = page.locator("#results tbody tr")
-    assert rows.count() == 2
-    assert rows.nth(0).locator("td").nth(4).inner_text() == "Arquivo.pt"
+    assert rows.count() == 3
+    assert rows.nth(2).locator("td").nth(4).inner_text() == "Arquivo.pt"
 
 
-def test_arquivo_unsupported_network(page, dev_server):
+def test_arquivo_skipped_for_unsupported_network(page, dev_server):
+    """Arquivo.pt has no per-handle listing for Instagram: the merged
+    search degrades gracefully — Wayback results plus an honest note,
+    not a hard error and no empty table."""
     mock_cdx(page)
     mock_arquivo(page)
+    mock_ghostarchive_empty(page)
+    mock_commoncrawl_empty(page)
     goto_arquivo(page)
     page.select_option("#network", "instagram")
-    page.select_option("#source", "arquivo")
     page.click("#go")
-    page.wait_for_function(
-        "document.getElementById('status').innerText.includes(\"Arquivo.pt can't list\")",
-        timeout=15_000)
-    assert "Instagram" in page.locator("#status").inner_text()
-    assert page.locator("#results").is_hidden()
+    status = run_search(page, "Found 2 capture(s)")
+    assert "Arquivo.pt has no per-handle listing for Instagram" in status
+    rows = page.locator("#results tbody tr")
+    assert rows.count() == 2
+    assert all(rows.nth(i).locator("td").nth(4).inner_text() == "Wayback"
+               for i in range(2))
