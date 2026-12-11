@@ -4,6 +4,7 @@ Split out of cli.py (issue #12) — no behaviour change.
 """
 from __future__ import annotations
 
+import uuid
 from pathlib import Path
 
 import click
@@ -11,6 +12,7 @@ from rich import print as rprint
 
 from .. import live as live_mod
 from ..cdx import EmptyResultError, query_many
+from ..credits_client import report_spend, resolve_fetch_cap
 from ..cmdutil import (LICENCE_OPTION, PLAN_OPTION,
                        live_verdicts_or_fallback as _live_verdicts,
                        resolve_formats_or_usage as _formats,
@@ -38,6 +40,10 @@ from .common import _parse_date
               default="all", help="Export only this verdict (default: all).")
 @click.option("--fetch-text/--no-fetch-text", default=True,
               help="Recover text from the archived snapshot for deleted posts (default: on).")
+@click.option("--fetch-credits", is_flag=True, default=False,
+              help="Also fetch text past the plan's included cap, spending "
+                   "text-fetch credits (1 credit per extra post recovered; "
+                   "needs --licence KEY — see docs/credits-ledger.md).")
 @click.option("--workers", type=int, default=5, help="Parallel live-check workers.")
 @click.option("--format", "formats", multiple=True,
               type=click.Choice(["csv", "json", "jsonl", "html", "all"]),
@@ -47,7 +53,7 @@ from .common import _parse_date
 @PLAN_OPTION
 @LICENCE_OPTION
 def diff_cmd(network, identifier, post_url, instance, from_ts, to_ts,
-             limit, only, fetch_text, workers, formats, out_dir, verbose,
+             limit, only, fetch_text, fetch_credits, workers, formats, out_dir, verbose,
              plan, licence_key):
     """Deleted-only diff: which archived posts are gone from the live site.
 
@@ -130,10 +136,27 @@ def diff_cmd(network, identifier, post_url, instance, from_ts, to_ts,
     except EmptyResultError as e:
         rprint(f"[yellow]No captures: {e}[/yellow]")
         raise SystemExit(1)
+    if fetch_text:
+        # --fetch-credits extends the included cap by the account's
+        # credit balance (best-effort — any failure leaves the plain
+        # cap and a note; the run never breaks for the ledger).
+        fcap, credit_note = resolve_fetch_cap(plan, licence_key, fetch_credits)
+        if credit_note:
+            click.echo(credit_note)
+    else:
+        fcap = fetch_text_cap(plan)
+        if fetch_credits:
+            click.echo("Note: --fetch-credits needs --fetch-text — fetching CDX-only, no credits spent.")
     records = PostsParser(rows, net, ident, FIELD_OPTIONS,
                           resumption_key=resume).parse(fetch_text=fetch_text,
                                                       workers=workers,
-                                                      fetch_cap=fetch_text_cap(plan))
+                                                      fetch_cap=fcap)
+    if fetch_text and fetch_credits and licence_key:
+        with_text = sum(1 for r in records if r.get("available_post_text"))
+        msg = report_spend(licence_key, with_text, fetch_text_cap(plan),
+                            str(uuid.uuid4()))
+        if msg:
+            click.echo(msg)
     click.echo(f"Archived {len(records)} capture(s); checking each post live…")
     # Bluesky / Mastodon: one public live-feed lookup beats per-URL
     # HEADs (their post pages are SPAs that 200 for any route).

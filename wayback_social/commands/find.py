@@ -4,6 +4,7 @@ Split out of cli.py (issue #12) — no behaviour change.
 """
 from __future__ import annotations
 
+import uuid
 from pathlib import Path
 
 import click
@@ -12,6 +13,7 @@ from ..cdx import EmptyResultError, query_many
 from ..cmdutil import (LICENCE_OPTION, PLAN_OPTION,
                        resolve_formats_or_usage as _formats,
                        resolve_plan_or_usage as _resolve)
+from ..credits_client import credit_pool_for_run, report_spend
 from ..export import export_all
 from ..networks import get_network, list_networks
 from ..parse import FIELD_OPTIONS, PostsParser
@@ -34,6 +36,10 @@ from .common import _parse_date
 @click.option("-t", "--to", "to_ts", callback=_parse_date, default=None, metavar="DATE")
 @click.option("--fetch-text/--no-fetch-text", default=False,
               help="Recover post text (slower; needed for --keyword).")
+@click.option("--fetch-credits", is_flag=True, default=False,
+              help="Also fetch text past the plan's included cap, spending "
+                   "text-fetch credits (1 credit per extra post recovered; "
+                   "needs --licence KEY — see docs/credits-ledger.md).")
 @click.option("--format", "formats", multiple=True,
               type=click.Choice(["csv", "json", "jsonl", "html", "all"]),
               default=["all"], help="Output format(s).")
@@ -42,7 +48,7 @@ from .common import _parse_date
 @PLAN_OPTION
 @LICENCE_OPTION
 def find_cmd(identifier, preset_name, networks, keyword, limit, from_ts,
-             to_ts, fetch_text, formats, out_dir, verbose, plan, licence_key):
+             to_ts, fetch_text, fetch_credits, formats, out_dir, verbose, plan, licence_key):
     """Broad search: one handle, every network at once.
 
     ``wayback-social find jack`` checks the same handle on all 14
@@ -92,6 +98,19 @@ def find_cmd(identifier, preset_name, networks, keyword, limit, from_ts,
             click.echo(f"  - {item}")
 
     fmts = _formats(plan, formats)
+    # Text-fetch credits (issue #32): the balance is read once and
+    # shared across networks — each network's cap is the included
+    # cap plus whatever pool remains; the server clamps every debit
+    # at the real balance, so local pool drift is harmless.
+    run_id = str(uuid.uuid4())
+    pool_remaining = 0
+    if fetch_credits:
+        if not fetch_text:
+            click.echo("Note: --fetch-credits needs --fetch-text — fetching CDX-only, no credits spent.")
+        else:
+            pool_remaining, pool_note = credit_pool_for_run(licence_key, True)
+            if pool_note:
+                click.echo(pool_note)
     found = []
     for net in nets:
         patterns = net.cdx_urls(ident, "mastodon.social")
@@ -106,7 +125,17 @@ def find_cmd(identifier, preset_name, networks, keyword, limit, from_ts,
         records = PostsParser(rows, net, ident, FIELD_OPTIONS,
                               resumption_key=resume).parse(
                                   fetch_text=fetch_text,
-                                  fetch_cap=fetch_text_cap(plan))
+                                  fetch_cap=fetch_text_cap(plan) + pool_remaining)
+        if fetch_text and fetch_credits and licence_key:
+            # Spend is counted on the parsed records, BEFORE the
+            # keyword filter — the fetches happened either way.
+            with_text = sum(1 for r in records if r.get("available_post_text"))
+            pool_remaining = max(0, pool_remaining
+                                 - max(0, with_text - fetch_text_cap(plan)))
+            msg = report_spend(licence_key, with_text, fetch_text_cap(plan),
+                                f"{run_id}-{net.id}")
+            if msg:
+                click.echo(f"  {msg}")
         if keyword:
             kw = keyword.lower()
             records = [r for r in records

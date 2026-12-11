@@ -4,6 +4,7 @@ Split out of cli.py (issue #12) — no behaviour change.
 """
 from __future__ import annotations
 
+import uuid
 from pathlib import Path
 
 import click
@@ -15,6 +16,7 @@ from ..cmdutil import (LICENCE_OPTION, PLAN_OPTION,
                        live_verdicts_or_fallback as _live_verdicts,
                        resolve_formats_or_usage as _formats,
                        resolve_plan_or_usage as _resolve)
+from ..credits_client import report_spend, resolve_fetch_cap
 from ..diff import classify_live, summarise
 from ..evidence import build_evidence_pack, require_evidence
 from ..export import export_all
@@ -50,6 +52,10 @@ from .common import LIVE_CHECK_HELP, _parse_date
 @click.option("--fetch-text/--no-fetch-text", default=True,
               help="Try oEmbed / archived snapshot for post text (default: on). "
                    "--no-fetch-text is much faster and CDX-only.")
+@click.option("--fetch-credits", is_flag=True, default=False,
+              help="Also fetch text past the plan's included cap, spending "
+                   "text-fetch credits (1 credit per extra post recovered; "
+                   "needs --licence KEY — see docs/credits-ledger.md).")
 @click.option("--live-check", is_flag=True, default=False, help=LIVE_CHECK_HELP)
 @click.option("--evidence", "evidence_path", type=click.Path(path_type=Path),
               default=None, metavar="PACK.ZIP",
@@ -61,7 +67,7 @@ from .common import LIVE_CHECK_HELP, _parse_date
 @LICENCE_OPTION
 def archive_cmd(network, identifier, post_url, instance, collapse, from_ts,
                 to_ts, limit, resumption_key, matchtype, formats, out_dir,
-                fetch_text, live_check, evidence_path, workers, verbose,
+                fetch_text, fetch_credits, live_check, evidence_path, workers, verbose,
                 plan, licence_key):
     """Archive NETWORK IDENTIFIER, e.g. `archive x jack`.
 
@@ -129,7 +135,12 @@ def archive_cmd(network, identifier, post_url, instance, collapse, from_ts,
     total = len(parser.rows)
     click.echo(f"Found {total} capture(s). Parsing…")
     if fetch_text:
-        fcap = fetch_text_cap(plan)
+        # --fetch-credits extends the included cap by the account's
+        # credit balance (best-effort: any failure leaves the plain
+        # cap and a note — the run never breaks for the ledger).
+        fcap, credit_note = resolve_fetch_cap(plan, licence_key, fetch_credits)
+        if credit_note:
+            click.echo(credit_note)
         if total > fcap:
             click.echo(f"Note: text fetch capped to the first {fcap} post(s) "
                        f"on the {plan} plan.")
@@ -146,6 +157,17 @@ def archive_cmd(network, identifier, post_url, instance, collapse, from_ts,
         records = parser.parse(fetch_text=False)
     with_text = sum(1 for r in records if r.get("available_post_text"))
     click.echo(f"Parsed {len(records)} post(s); text recovered for {with_text}.")
+    if fetch_credits and not fetch_text:
+        click.echo("Note: --fetch-credits needs --fetch-text — fetching CDX-only, no credits spent.")
+    if fetch_text and fetch_credits and licence_key:
+        # One spend report for the run (idempotency key = run UUID).
+        # Only the excess over the included cap costs credits, and a
+        # credit is spent per text actually recovered — a fetch that
+        # returns nothing costs nothing.
+        msg = report_spend(licence_key, with_text, fetch_text_cap(plan),
+                            str(uuid.uuid4()))
+        if msg:
+            click.echo(msg)
 
     # --- live check (experimental, best-effort) ---------------------------
     export_fields = None
