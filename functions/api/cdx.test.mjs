@@ -1,7 +1,7 @@
 /* Node test for functions/api/cdx.js — fetch stubbed, no network.
  *
  * Run:  node functions/api/cdx.test.mjs
- * Exit 0 = limit clamped to the tier cap server-side (anonymous 25),
+ * Exit 0 = limit clamped to the tier cap server-side (anonymous 10),
  * licence_key consumed never forwarded, CORS reflects our hosts
  * only, upstream failure answers honestly (502/504, never fake rows).
  */
@@ -35,12 +35,12 @@ async function call(url, env, headers) {
   return { status: res.status, res, text: await res.text() };
 }
 
-test("anonymous limit clamps to 25, absent limit defaults to cap", async () => {
+test("anonymous limit clamps to 10, absent limit defaults to cap", async () => {
   const calls = stubFetch();
   await call("https://example.com/api/cdx?url=x&limit=100000");
-  assert.ok(calls[0].includes("limit=25"), calls[0]);
+  assert.match(calls[0], /[?&]limit=10(&|$)/, calls[0]);
   await call("https://example.com/api/cdx?url=x");
-  assert.ok(calls[1].includes("limit=25"), calls[1]);
+  assert.match(calls[1], /[?&]limit=10(&|$)/, calls[1]);
 });
 
 test("pro key raises the clamp; licence_key never forwarded", async () => {

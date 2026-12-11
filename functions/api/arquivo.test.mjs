@@ -147,12 +147,12 @@ test("CDX mode: missing url, bad mode, bad output, bad dates, bad limit -> 400",
   }
 });
 
-test("CDX mode: limit clamps to the tier cap (anonymous 25, pro 2500)", async () => {
+test("CDX mode: limit clamps to the tier cap (anonymous 10, pro 2500)", async () => {
   const calls = stubFetch();
   const anon = await call(
     "https://example.com/api/arquivo?mode=cdx&url=x&limit=5000");
   assert.equal(anon.status, 200);
-  assert.ok(calls[0].includes("limit=25"), calls[0]);
+  assert.match(calls[0], /[?&]limit=10(&|$)/, calls[0]);
   const pro = await call(
     "https://example.com/api/arquivo?mode=cdx&url=x&limit=5000&licence_key=" + dp1("pro"),
     KEY_ENV);
