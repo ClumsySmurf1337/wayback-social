@@ -155,14 +155,17 @@
     <p class="muted">${p.blurb}</p><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
     <button class="btn" data-sub-plan="${p.id}"${disabled ? " disabled" : ""}>${disabled ? "Subscribe — coming soon" : p.cta}</button></div>`;
     }).join("");
+    const anySubLink = plans.some(p => p.checkout && p.checkout !== "bundle" && checkoutUrl(p.checkout, null, prov));
     plansNote(isTest
       ? `Preview checkout: subscription buttons open Stripe <b>test</b> checkout (no real charge). One-time packs are on the <b>One-time</b> tab.`
-      : `Subscription checkout opens with the live-keys update — prices above are final, and the Bundle button works today. One-time packs are on the <b>One-time</b> tab.`);
+      : anySubLink
+        ? `Secure subscription checkout via <b>Stripe</b> — cancel anytime from your dashboard. One-time packs are on the <b>One-time</b> tab.`
+        : `Subscription checkout is coming soon — prices above are final, and the Bundle button works today. One-time packs are on the <b>One-time</b> tab.`);
     document.querySelectorAll("[data-sub-plan]").forEach(b => b.onclick = () => {
       const p = plans.find(x => x.id === b.dataset.subPlan);
       if (!p.checkout) { showDlg("Free — you're already in", "No payment needed. The free search is on the homepage."); return; }
       const link = checkoutUrl(p.checkout, null, prov);
-      if (!link) { showDlg("Subscriptions coming soon", `${p.name} (${p.price} ${p.cadence}) — subscription checkout opens with the live-keys update. One-time packs work today, on the One-time tab.`); return; }
+      if (!link) { showDlg("Subscriptions coming soon", `${p.name} (${p.price} ${p.cadence}) — subscription checkout is coming soon. One-time packs work today, on the One-time tab.`); return; }
       window.open(link, "_blank");
     });
   }

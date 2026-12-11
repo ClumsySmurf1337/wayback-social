@@ -82,6 +82,7 @@ import { bearerToken } from "../_lib/clerk-session.js";
 import {
   handleAccountGet, handleAccountPost,
 } from "../_lib/evidence-account.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
 
 // Must match pricing.yaml (studio evidence_reports: 10) and
 // functions/api/licence-check.js REPORTS_INCLUDED.
@@ -256,6 +257,9 @@ async function handlePost(request, env) {
 
 export async function onRequest(context) {
   const { request, env } = context;
+  const limited = await checkRateLimit(env, request,
+    { tier: "free", source: "anonymous" }, undefined, "auth");
+  if (limited) return json({ error: limited.body.error }, 429);
   try {
     if (request.method === "GET") return await handleGet(request, env);
     if (request.method === "POST") return await handlePost(request, env);

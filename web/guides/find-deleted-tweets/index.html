@@ -18,7 +18,11 @@
 <meta property="og:title" content="How to find deleted tweets — ArchiveCheck">
 <meta property="og:description" content="Find a deleted tweet in the public archive: search any X handle by date range, read the capture list, and check each post live with the deleted-only diff.">
 <meta property="og:url" content="https://deletedproof.northforgelabs.dev/guides/find-deleted-tweets/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://deletedproof.northforgelabs.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://deletedproof.northforgelabs.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="How to find deleted tweets — ArchiveCheck">
 <meta name="twitter:description" content="Find a deleted tweet in the public archive: search any X handle by date range, read the capture list, and check each post live with the deleted-only diff.">
 <script type="application/ld+json">
@@ -80,7 +84,7 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
       <li><b>Open the <a href="../../index.html">search console</a></b> and pick network <b>X / Twitter</b>.</li>
       <li><b>Type the handle</b> without the @ — for example <code>jack</code>. One handle at a time; to check the same handle on all 14 networks, tick <b>All networks</b> instead.</li>
       <li><b>Set a date range</b> with the From / To pickers (YYYYMMDD). A wide range is slower; a narrow range — say, the month the post vanished — is faster and cleaner.</li>
-      <li><b>Search archive.</b> Archive.org is slow: 20–60 seconds is normal, and it sometimes stalls or answers 503. The progress bar names the current step; Pause, Stop and Resume work, and a stalled request fails honestly after 120 seconds with a retry — it never silently shows you nothing.</li>
+      <li><b>Search archive.</b> Archive search is slow: 20–60 seconds is normal, and it sometimes stalls or answers 503. The progress bar names the current step; Pause, Stop and Resume work, and a stalled request fails honestly after 120 seconds with a retry — it never silently shows you nothing.</li>
       <li><b>Read the rows.</b> <b>Archived</b> is the capture timestamp. <b>Post</b> is the original URL. <b>Archived snapshot</b> opens the archived replay. <b>Status</b> is the HTTP status the archive recorded.</li>
     </ol>
     <p class="muted">Free tier: 25 captures per search, CSV export. Starter ($9 launch, $19 regular) raises that to 250 captures and adds JSON export; Pro ($19 launch, $29 regular) to 2,500 captures, all 14 networks, and keyword search over fetched text. All packs are one-time purchases — no subscription.</p>
@@ -108,7 +112,7 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
       <li><b>Good:</b> post URLs, dates, and replay text for most public posts. Deleted posts keep their snapshot link.</li>
       <li><b>Patchy:</b> some captures replay as a blank shell — the post text may still be in the page source, or recoverable through oEmbed. Private accounts are never captured. Most profiles and timelines are login-walled now.</li>
       <li><b>Not real posts:</b> sequential placeholder IDs (1, 10, 1000) answer 404 but were never posts. A 404 means "not live now", not proof a post ever existed — the diff skips listing rows with no post ID for exactly this reason.</li>
-      <li><b>Slow and flaky:</b> archive.org goes down for ~20 minutes at a time and answers 503. A failed search is a failed search, not an empty result — retry it.</li>
+      <li><b>Slow and flaky:</b> the archive goes down for ~20 minutes at a time and answers 503. A failed search is a failed search, not an empty result — retry it.</li>
     </ul>
     <div class="warnbox">
       <p><b>Why archives are what's left.</b> The old free X scrapers are dead — snscrape's Twitter module broke in June 2023, Twint was archived in March 2023 — and the official X API is now pay-per-use ($0.005 per post read since February 2026, no free tier). Reading 10,000 posts costs $50, and deleted posts are gone from it entirely. The public archive is the only no-login record of what was posted and deleted.</p>

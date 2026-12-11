@@ -18,7 +18,11 @@
 <meta property="og:title" content="What the archive can't tell you — ArchiveCheck">
 <meta property="og:description" content="The honest limits of archive search: uneven coverage, no full-text search, blank replays, placeholder IDs, and why not found never means not real.">
 <meta property="og:url" content="https://deletedproof.northforgelabs.dev/guides/what-the-archive-cant-tell-you/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://deletedproof.northforgelabs.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://deletedproof.northforgelabs.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="What the archive can't tell you — ArchiveCheck">
 <meta name="twitter:description" content="The honest limits of archive search: uneven coverage, no full-text search, blank replays, placeholder IDs, and why not found never means not real.">
 <script type="application/ld+json">
@@ -96,7 +100,7 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
     <ul>
       <li><b>Blank shells:</b> many captures replay as an empty page — the post text may still be in the page source, or recoverable through oEmbed. A blank replay proves the URL was captured on that date; it does not prove the content.</li>
       <li><b>Placeholder IDs:</b> sequential IDs (1, 10, 1000) answer 404 but were never real posts. The diff skips listing rows with no post ID so a fake "deleted" verdict can't be manufactured from them.</li>
-      <li><b>A flaky archive:</b> archive.org answers 503, stalls, and goes down for ~20 minutes at a time. A failed search is reported as a failure with a retry — never silently shown as "no captures found".</li>
+      <li><b>A flaky archive:</b> the archive answers 503, stalls, and goes down for ~20 minutes at a time. A failed search is reported as a failure with a retry — never silently shown as "no captures found".</li>
       <li><b>Captures disappear:</b> owners can request exclusions and removals, and the service can throttle or go down. Never promise a capture exists.</li>
     </ul>
   </section>

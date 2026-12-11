@@ -88,7 +88,7 @@
   }
 
   /* Build the Error for a non-OK proxy answer. `label` names the
-   * source ("The Wayback Machine", "Arquivo.pt", …) for the
+   * source label ("The index", …) for the
    * generic fallback. Gate/429/suspended errors carry flags the
    * UI branches on; the message is user-ready. */
   function proxyError(status, body, label) {

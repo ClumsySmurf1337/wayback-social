@@ -184,7 +184,13 @@ sandbox.location.hostname = "deletedproof.northforgelabs.dev";
 UI.renderPeriod("monthly");
 contains("prod sub button coming soon", plansEl.innerHTML, "Subscribe — coming soon");
 contains("prod sub button disabled", plansEl.innerHTML, "disabled");
-contains("prod note honest", noteEl.innerHTML, "live-keys update");
+contains("prod note honest", noteEl.innerHTML, "coming soon");
+// With real live links (as in config.js CHECKOUT.live) prod buttons
+// enable and the note switches to secure-checkout copy.
+sandbox.cfg.CHECKOUT.links.stripe.pro_monthly.live = "https://buy.stripe.com/live-pro-m";
+UI.renderPeriod("monthly");
+contains("prod live subscribe cta", plansEl.innerHTML, "Subscribe — $19/mo");
+contains("prod live note", noteEl.innerHTML, "Secure subscription checkout");
 sandbox.location.hostname = "develop.deletedproof.pages.dev";
 UI.renderPeriod("monthly");
 check("preview sub buttons enabled", plansEl.innerHTML.includes("coming soon"), false);

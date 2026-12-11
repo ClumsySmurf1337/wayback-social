@@ -44,12 +44,17 @@ def test_csp_allows_turnstile_script_frame_and_api():
 def test_csp_allows_clerk_frontend_api():
     csp = _csp()
     assert "https://*.clerk.accounts.dev" in csp["connect-src"]
+    # Production instance uses the custom Frontend API domain.
+    assert "https://clerk.northforgelabs.dev" in csp["connect-src"]
+    assert "https://clerk.northforgelabs.dev" in csp["frame-src"]
 
 
 def test_csp_allows_clerk_host_scripts():
     # clerk.load() may fetch UI code from the Frontend API host.
     csp = _csp()
     assert "https://*.clerk.accounts.dev" in csp["script-src"]
+    # Prod UI bundle (ui.browser.js) loads from clerk.northforgelabs.dev.
+    assert "https://clerk.northforgelabs.dev" in csp["script-src"]
 
 
 def test_csp_allows_analytics_beacon():

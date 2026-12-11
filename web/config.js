@@ -38,8 +38,8 @@ window.WAYBACK_SOCIAL_CONFIG = {
                  studio: { test: "https://buy.stripe.com/test_28EcN54Ux5yj6eo2WY9Ve02", live: "https://buy.stripe.com/28EeVd79ydobeXu2jW3sI01" },
                  bundle: { test: "https://buy.stripe.com/test_3cI6oHfzb3qb0U42WY9Ve03", live: "https://buy.stripe.com/4gM9AT3XmdobbLie2E3sI03" },
                  topup: { test: "https://buy.stripe.com/test_cNidR93QtgcX9qA2WY9Ve04", live: "https://buy.stripe.com/bJe7sLdxW4RF02Ae2E3sI02" },
-                 // Subscriptions (#33): sandbox Payment Links exist;
-                 // live links are created at switch-to-live. Host
+                 // Subscriptions (#33): sandbox + live Payment Links exist
+                 // (live created 2026-12-11). Host
                  // selection in pricing-ui.js: *.pages.dev + localhost
                  // use test, deletedproof.northforgelabs.dev uses
                  // live — a REPLACE_* live value keeps the button
@@ -53,9 +53,7 @@ window.WAYBACK_SOCIAL_CONFIG = {
                  studio_annual:   { test: "https://buy.stripe.com/test_dRmdR9ev70dZ9qA7de9Ve0a", live: "https://buy.stripe.com/5kQ4gz51qgAn7v20bO3sI0a" },
                  // Trial/sample passes (#34): time-limited passes,
                  // same {test, live} host selection as subscriptions.
-                 // Links do not exist yet in either mode — REPLACE_*
-                 // keeps the buttons honestly disabled ("coming
-                 // soon") until the Stripe objects are created.
+                 // Test + live links exist (2026-12-11).
                  // Payment Link metadata must carry kind + tier
                  // (sample/starter, taster/starter, week_pro/pro)
                  // so the webhook grants the pass, not a licence.

@@ -25,6 +25,7 @@ import {
   PassesTableMissing, activePass, claimPasses, passState,
   passesForAccount, startTrial,
 } from "../_lib/passes.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -49,6 +50,9 @@ async function stateFor(env, session) {
 
 export async function onRequest(context) {
   const { request, env } = context;
+  const limited = await checkRateLimit(env, request,
+    { tier: "free", source: "anonymous" }, undefined, "auth");
+  if (limited) return json({ error: limited.body.error }, 429);
   try {
     if (request.method !== "GET" && request.method !== "POST") {
       return json({ error: "method not allowed" }, 405);

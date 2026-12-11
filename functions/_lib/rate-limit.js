@@ -69,13 +69,16 @@ async function bumpBucket(db, bucketKey, windowStart) {
   return row ? row.count : 1;
 }
 
-export async function checkRateLimit(env, request, tierInfo, nowMs) {
+export async function checkRateLimit(env, request, tierInfo, nowMs, scope) {
   if (!env || !env.DB) return null; // not configured — open (local dev)
   try {
     const now = nowMs || Date.now();
     const windowStart = Math.floor(now / HOUR_MS) * 3600; // unix seconds
     const limit = limitFor(tierInfo);
-    const keys = await bucketKeys(request, tierInfo);
+    let keys = await bucketKeys(request, tierInfo);
+    // Scoped buckets (e.g. authed endpoints) count separately from
+    // proxy search so account calls never eat the search budget.
+    if (scope) keys = keys.map((k) => scope + ":" + k);
     let pruned = false;
     for (const key of keys) {
       const count = await bumpBucket(env.DB, key, windowStart);
