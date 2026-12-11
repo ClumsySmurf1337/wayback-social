@@ -122,6 +122,13 @@ Sources:
   domain is the #1 reason licence mail lands in spam or
   bounces.
 
+## Contact address — DECIDED (John, 2026-11-27 18:00 EST)
+
+- **Contact / order email: `sales@deletedproof.northforgelabs.dev`.** NOT John's Gmail (he said no to clumsysmurf30@gmail.com as the contact/order email). Wired in `web/config.js` (the email-checkout `mailto:` links for all five packs) and `web/trust.html` (abuse-report line) — zero `sales@example.com` left in `web/`.
+- **Licence sender stays separate:** `ArchiveCheck <licences@deletedproof.northforgelabs.dev>` — already set as the Pages env var `RESEND_FROM` (production + preview). It is the sender for licence emails only.
+- **Inbound (receiving mail at sales@):** Resend is send-only for our purposes. Plan: **Cloudflare Email Routing (free)** on northforgelabs.dev, forwarding sales@ (and dmarc@ reports) to John's Gmail — the Gmail address never appears anywhere public. Setup is a follow-on step (Email Routing + its MX records), done via the Cloudflare API or dashboard once the Resend side is live.
+- **What still needs John:** Resend account creation, the Sending-access API key, and the sending-domain verification (§4 steps 1–3). The code/config side is done; nothing sends from the domain until the domain is verified in Resend.
+
 ## 4. Exact human steps (John — nothing here is done yet)
 
 1. **Create the Resend account** — https://resend.com/signup.
@@ -133,26 +140,46 @@ Sources:
    access), optionally restricted to your sending domain once
    it exists. Copy the key (`re_...`). It is shown once.
 3. **Verify a sending domain (production)** — Resend dashboard
-   → Domains → Add Domain → enter the domain (e.g.
-   `deletedproof.northforgelabs.dev` — owned; canonical option b,
-   2026-11-27). Add the DNS records Resend shows at your registrar (SPF / DKIM — copy
-   exactly what the dashboard shows; newer domains may get
-   CNAME records instead of TXT). Wait until the domain shows
-   **Verified**. Until this is done, real buyers cannot
+   → Domains → Add Domain → enter `deletedproof.northforgelabs.dev`
+   (owned; canonical option b, 2026-11-27). Resend then shows the
+   exact DNS records to add — copy them literally from the
+   dashboard, never from a guide. The shapes (verified against
+   Resend's docs, 2026-11-27) are:
+   - **SPF TXT on the `send` subdomain:** `send` TXT
+     `v=spf1 include:amazonses.com ~all`
+   - **MX on the `send` subdomain:** `send` MX priority 10 →
+     `feedback-smtp.{region}.amazonses.com` (region = the one
+     picked when adding the domain, e.g. `us-east-1`)
+   - **DKIM — per-domain, from the dashboard:** newer domains get
+     **three CNAMEs** `<random>._domainkey` →
+     `<same-random>.dkim.amazonses.com`; older setups get one TXT
+     at `resend._domainkey` with the public key. Publish exactly
+     what the dashboard shows — all three CNAMEs must resolve.
+   - **DMARC (recommended, not required for verification):**
+     `_dmarc` TXT `v=DMARC1; p=none; rua=mailto:dmarc@deletedproof.northforgelabs.dev`
+     (monitor-only; the reporting address needs inbound routing,
+     see the contact-address section above).
+   Add the records at your DNS host (northforgelabs.dev is on
+   Cloudflare — the records can be added via the Cloudflare API
+   once Resend shows the values; each API call needs John's tap
+   on the approval card). Wait until the domain shows
+   **Verified** in Resend. Until this is done, real buyers cannot
    receive mail — the sandbox sender refuses anyone but the
    account owner with a 403.
-4. **Set the Pages secrets** (dashboard: Workers & Pages →
-   deletedproof → Settings → Variables and Secrets, or
-   wrangler — the REST API returns 405 for Pages secrets,
-   use wrangler or the dashboard):
+4. **Set the Pages secret** — only `RESEND_API_KEY` is still
+   missing. `RESEND_FROM` is already set on the project
+   (production + preview) as
+   `ArchiveCheck <licences@deletedproof.northforgelabs.dev>`.
+   Set the key via the Cloudflare API (the connector PATCH
+   route — proven for Pages env vars, type `secret_text`) or
+   the dashboard (Workers & Pages → deletedproof → Settings →
+   Variables and Secrets):
    ```
-   npx wrangler pages secret put RESEND_API_KEY --project-name deletedproof
-   # paste the re_... key from step 2
-   npx wrangler pages secret put RESEND_FROM --project-name deletedproof
-   # value: ArchiveCheck <licences@deletedproof.northforgelabs.dev>
-   # (use the verified domain from step 3; until then leave
-   #  RESEND_FROM unset and the sandbox sender is used)
+   RESEND_API_KEY = re_...   (from step 2, secret)
    ```
+   (An older note here said the REST API returns 405 for Pages
+   secrets and to use wrangler — that is stale: the API PATCH
+   route works and is how the other Pages secrets were set.)
    `RESEND_FROM` is a plain env var, not a secret, but
    setting it as a secret is harmless.
 5. **Sandbox test purchase ($1)** — buy the cheapest pack in

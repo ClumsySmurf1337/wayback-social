@@ -118,14 +118,18 @@ Stripe alternative. Lemon Squeezy is DEAD — never use it.
    `STRIPE_WEBHOOK_SECRET` (+ sandbox) + `LICENCE_ED25519_PRIVATE_KEY`
    (issue #27) + apply migrations 0004/0005 + the sandbox purchase
    proof in docs/stripe-webhook.md §6 — no live payments at volume
-   until it is green), **text-fetch credits ledger (NEW GitHub
-   issue #32, filed 2026-11-27 by Track R)**: the webhook
-   deliberately ignores $15 top-up purchases (credits, not a
-   licence — no key, no row, no email) and no ledger exists yet, so
-   top-ups are manual only. Acceptance: top-up credits 500
-   text-fetch credits to the buyer's licence/account, balance
-   visible on the dashboard, text-fetch draws it down. Depends on
-   #23 + #4. Dev-server route for the webhook added the same day
+   until it is green), **text-fetch credits ledger (GitHub
+   issue #32, filed 2026-11-27 by Track R — BUILT the same day,
+   John's call 18:00 EST; see docs/credits-ledger.md)**: the
+   webhook now credits $15 top-up purchases (+500 to the D1
+   `credit_ledger`, migration 0008, + Clerk
+   `public_metadata.credits_balance`; refunds reverse it) and
+   the CLI spends credits past the included cap
+   (`--fetch-credits`). Local only, ships post-merge; live
+   proof needs migration 0008 applied + a sandbox $15 top-up.
+   Acceptance: top-up credits 500 text-fetch credits to the
+   buyer's licence/account, balance visible on the dashboard,
+   text-fetch draws it down. Depends on #23 + #4. Dev-server route for the webhook added the same day
    (`scripts/dev-server.mjs` `/api/stripe-webhook`, 296 lines —
    incl. a `callFunction` headers-forwarding fix so
    `Stripe-Signature` reaches the Function; probes: GET 405,
