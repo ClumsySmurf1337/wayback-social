@@ -45,12 +45,12 @@ window.WAYBACK_SOCIAL_CONFIG = {
                  // live — a REPLACE_* live value keeps the button
                  // honestly disabled on production, never a test
                  // checkout taking real visitors.
-                 starter_monthly: { test: "https://buy.stripe.com/test_cNicN52Mp1i35ak7de9Ve05", live: "REPLACE_STRIPE_LIVE_STARTER_MONTHLY" },
-                 starter_annual:  { test: "https://buy.stripe.com/test_fZu00j3Qt5yjauE8hi9Ve06", live: "REPLACE_STRIPE_LIVE_STARTER_ANNUAL" },
-                 pro_monthly:     { test: "https://buy.stripe.com/test_4gM7sL5YB0dZ5akfJK9Ve07", live: "REPLACE_STRIPE_LIVE_PRO_MONTHLY" },
-                 pro_annual:      { test: "https://buy.stripe.com/test_4gM9ATaeRd0LeKU0OQ9Ve08", live: "REPLACE_STRIPE_LIVE_PRO_ANNUAL" },
-                 studio_monthly:  { test: "https://buy.stripe.com/test_8x2eVd9aNd0LbyI7de9Ve09", live: "REPLACE_STRIPE_LIVE_STUDIO_MONTHLY" },
-                 studio_annual:   { test: "https://buy.stripe.com/test_dRmdR9ev70dZ9qA7de9Ve0a", live: "REPLACE_STRIPE_LIVE_STUDIO_ANNUAL" },
+                 starter_monthly: { test: "https://buy.stripe.com/test_cNicN52Mp1i35ak7de9Ve05", live: "https://buy.stripe.com/6oU7sLeC0ck74iQ2jW3sI05" },
+                 starter_annual:  { test: "https://buy.stripe.com/test_fZu00j3Qt5yjauE8hi9Ve06", live: "https://buy.stripe.com/fZu6oH3XmabZ16E6Ac3sI06" },
+                 pro_monthly:     { test: "https://buy.stripe.com/test_4gM7sL5YB0dZ5akfJK9Ve07", live: "https://buy.stripe.com/dRm9AT2Ti2Jx6qYgaM3sI07" },
+                 pro_annual:      { test: "https://buy.stripe.com/test_4gM9ATaeRd0LeKU0OQ9Ve08", live: "https://buy.stripe.com/14AcN53Xm6ZN2aIbUw3sI08" },
+                 studio_monthly:  { test: "https://buy.stripe.com/test_8x2eVd9aNd0LbyI7de9Ve09", live: "https://buy.stripe.com/fZu9AT1Pe2Jx4iQgaM3sI09" },
+                 studio_annual:   { test: "https://buy.stripe.com/test_dRmdR9ev70dZ9qA7de9Ve0a", live: "https://buy.stripe.com/5kQ4gz51qgAn7v20bO3sI0a" },
                  // Trial/sample passes (#34): time-limited passes,
                  // same {test, live} host selection as subscriptions.
                  // Links do not exist yet in either mode — REPLACE_*
@@ -59,9 +59,9 @@ window.WAYBACK_SOCIAL_CONFIG = {
                  // Payment Link metadata must carry kind + tier
                  // (sample/starter, taster/starter, week_pro/pro)
                  // so the webhook grants the pass, not a licence.
-                 sample:   { test: "https://buy.stripe.com/test_7sY7sL1Il5yjbyI9lm9Ve0b",   live: "REPLACE_STRIPE_LIVE_SAMPLE" },
-                 taster:   { test: "https://buy.stripe.com/test_bJecN5aeRgcXgT27de9Ve0c",   live: "REPLACE_STRIPE_LIVE_TASTER" },
-                 week_pro: { test: "https://buy.stripe.com/test_fZucN54UxaSDbyI2WY9Ve0d", live: "REPLACE_STRIPE_LIVE_WEEK_PRO" } },
+                 sample:   { test: "https://buy.stripe.com/test_7sY7sL1Il5yjbyI9lm9Ve0b",   live: "https://buy.stripe.com/dRm8wP65u0Bp02A1fS3sI0b" },
+                 taster:   { test: "https://buy.stripe.com/test_bJecN5aeRgcXgT27de9Ve0c",   live: "https://buy.stripe.com/bJe8wP9hGesf02Ae2E3sI0c" },
+                 week_pro: { test: "https://buy.stripe.com/test_fZucN54UxaSDbyI2WY9Ve0d", live: "https://buy.stripe.com/00w7sLgK8dob6qY6Ac3sI0d" } },
       gumroad: { starter: "https://gumroad.com/l/REPLACE_GUMROAD_STARTER",
                  pro: "https://gumroad.com/l/REPLACE_GUMROAD_PRO",
                  studio: "https://gumroad.com/l/REPLACE_GUMROAD_STUDIO",
