@@ -17,7 +17,9 @@ import {
   WEBHOOK_SECRET, PRIVATE_PEM, PUBLIC_SPKI_B64, LIVE_PRICE_PRO,
   makeStubDB, makeEnv, signPayload, installFetchStub,
   installFetchStubResendFails, sessionCompletedEvent, postWebhook,
+  seedUser,
 } from "./stripe-webhook-harness.mjs";
+import { installClerkFetchStub } from "./credits-harness.mjs";
 
 test("verifyStripeSignature: valid, wrong secret, stale ts, missing header, second v1", () => {
   const raw = JSON.stringify({ a: 1 });
@@ -115,20 +117,38 @@ test("duplicate event and duplicate session never mint twice", async () => {
   assert.equal(fetchCalls.filter((c) => c.url.includes("resend.com")).length, 1);
 });
 
-test("bundle metadata tier mints studio; topup is ignored, no key, no row", async () => {
+test("bundle metadata tier mints studio; topup credits 500, no key, no licence row", async () => {
   const db = makeStubDB();
   const fetchCalls = [];
   installFetchStub(fetchCalls);
-  const env = makeEnv(db, fetchCalls);
+  installClerkFetchStub(fetchCalls);
+  const env = makeEnv(db, fetchCalls, { CLERK_SECRET_KEY: "sk_test_clerk_dummy" });
+  // The buyer has a linked Clerk account (by email) so the
+  // metadata mirror sync has a user id to write to.
+  seedUser(db, { clerkUserId: "user_test123", email: "buyer@example.com" });
   const bundle = await postWebhook(env, sessionCompletedEvent("evt_5", "cs_5", { metadata: { tier: "bundle" } }));
   assert.equal(bundle.status, 200);
   assert.equal(bundle.body.tier, "studio");
   assert.equal([...db.licences.values()][0].seats, 5);
   const topup = await postWebhook(env, sessionCompletedEvent("evt_6", "cs_6", { metadata: { tier: "topup" } }));
   assert.equal(topup.status, 200);
-  assert.equal(topup.body.ignored, "text-fetch top-up — credits are not licences (no ledger yet)");
+  assert.equal(topup.body.credited, 500);
+  assert.equal(topup.body.balance, 500);
+  assert.equal(topup.body.duplicate, false);
   assert.equal(db.licences.size, 1, "top-up mints nothing");
+  assert.equal(db.credits.length, 1, "one ledger row for the top-up");
+  assert.equal(db.credits[0].kind, "topup");
+  assert.equal(db.credits[0].delta, 500);
+  assert.equal(db.credits[0].ref, "cs_6", "the session id is the idempotency key");
   assert.equal(fetchCalls.filter((c) => c.url.includes("resend.com")).length, 1, "top-up sends no key email");
+  const patch = fetchCalls.find((c) => c.url.includes("/v1/users/user_test123/metadata"));
+  assert.ok(patch, "metadata mirror updated with the new balance");
+  assert.equal(JSON.parse(patch.body).public_metadata.credits_balance, 500);
+  // A second event for the same session never credits twice.
+  const again = await postWebhook(env, sessionCompletedEvent("evt_6b", "cs_6", { metadata: { tier: "topup" } }));
+  assert.equal(again.status, 200);
+  assert.equal(again.body.duplicate, true);
+  assert.equal(db.credits.length, 1);
 });
 
 test("unmapped price + no metadata 400; bad signature 400; missing secret 503; GET 405", async () => {

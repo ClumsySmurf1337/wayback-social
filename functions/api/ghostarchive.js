@@ -7,7 +7,7 @@
 // 2022-01-14..2024-04-14). Unlike CDX archives it has no API —
 // the Function scrapes the search page server-side (a server
 // fetch has no browser CORS issue) and parses the results table
-// exactly like the CLI does (wayback_social/archives.py
+// exactly like the package does (wayback_social/archives.py
 // search_ghostarchive): one row per capture, an /archive/<id>
 // link plus a capture date in the next cell.
 //
@@ -20,7 +20,7 @@
 // https://ghostarchive.org/archive/<id> from it (see
 // web/ghostarchive.js archiveLink). Rows without a parsable date
 // keep an empty timestamp, never a faked one (same rule as the
-// CLI); when a date range is given, undated rows are dropped —
+// package); when a date range is given, undated rows are dropped —
 // an undated capture cannot be proven in range.
 //
 // THE `url` PARAM: a full post URL or a URL prefix. Ghostarchive
@@ -56,7 +56,7 @@ const MAX_LIMIT = 1000;
 const CDX_HEADER = ["urlkey", "timestamp", "original", "mimetype",
   "statuscode", "digest", "length"];
 
-// Two passes, exactly like the CLI (wayback_social/archives.py
+// Two passes, exactly like the package (wayback_social/archives.py
 // search_ghostarchive): (1) every /archive/<id> link, whose link
 // text is the original post URL; (2) the dated rows — <a
 // href="/archive/<id>">ORIGINAL-URL</a></td><td>DATE GMT — for the
@@ -69,6 +69,7 @@ const ROW_RE = /href="\/archive\/([A-Za-z0-9]+)">[^<]*<\/a>\s*<\/td>\s*<td>\s*([
 const ALLOWED = new Set(["url", "from", "to", "limit", "output"]);
 
 async function verifyTurnstile(env, request) {
+  if (env && env.TURNSTILE_DISABLED === "1") return null; // switched off (2026-12-11)
   if (!env || !env.TURNSTILE_SECRET_KEY) return null; // not configured — open
   const reqUrl = new URL(request.url);
   const token = reqUrl.searchParams.get("cf-turnstile-response");

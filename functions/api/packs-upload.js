@@ -1,6 +1,6 @@
 // POST /api/packs-upload {key, size, sha256, name?} — presigned R2 PUT
 // for an evidence pack (ZIP). Returns a 15-minute presigned URL the
-// browser/CLI PUTs the pack to directly — R2 credentials never leave
+// browser or package PUTs the pack to directly — R2 credentials never leave
 // Cloudflare. No secrets in the browser, no pack bytes through the
 // Function (packs are ~3 MB; the Function only mints the URL).
 //

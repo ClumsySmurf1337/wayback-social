@@ -1,6 +1,6 @@
 // POST /api/licence-check {key} — server-side licence verification.
 //
-// Why this exists: offline verification (web/licence.js, the CLI)
+// Why this exists: offline verification (web/licence.js, the package)
 // proves a key was minted with the production key, but it cannot
 // know about refunds or revocations. This endpoint re-verifies the
 // Ed25519 signature server-side AND checks D1 for the key's status
@@ -8,7 +8,7 @@
 // offline mode still works, it just cannot see revocations.
 //
 // DP1 (HMAC dev) keys are NOT verified here — they are demo-only and
-// verified offline in the browser/CLI. Asking this endpoint about a
+// verified offline in the browser or package. Asking this endpoint about a
 // DP1 key returns valid:false with that reason.
 //
 // Response: {valid, tier, status, reports_used, reports_included,

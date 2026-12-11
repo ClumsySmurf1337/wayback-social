@@ -27,15 +27,21 @@
 //         live links carry it (docs/stripe-vs-clerk.md §7).
 //         "bundle" maps to "studio" (a bundle purchase mints a
 //         Studio key, same as Paddle); "topup" is a text-fetch
-//         top-up, NOT a licence — it is answered 200 + ignored
-//         (credits have no ledger yet; see docs/stripe-webhook.md).
+//         top-up, NOT a licence — it credits 500 text-fetch credits
+//         to the buyer's account (functions/_lib/credits.js,
+//         migration 0008; see docs/credits-ledger.md). No key is
+//         minted and no licence email is sent for a top-up —
+//         Stripe sends its own receipt and the dashboard shows the
+//         balance.
 //      b. Line items via the Stripe API (GET /v1/checkout/sessions/
 //         {id}/line_items, STRIPE_SECRET_KEY) -> price id ->
 //         STRIPE_PRICE_IDS env map. Only used when the metadata
 //         tier is missing or unknown.
 //      c. Neither yields a tier -> 400 with the price id in the
 //         log, never a minted key for the wrong pack.
-//   4. charge.refunded -> revoke by stripe_payment_intent;
+//   4. charge.refunded -> revoke by stripe_payment_intent (and
+//      reverse a top-up's credits, up to the current balance —
+//      see reverseTopupByPaymentIntent in ../_lib/credits.js);
 //      checkout.session.async_payment_failed -> revoke by
 //      stripe_session_id. A refund with no matching licence (a
 //      purchase made before the webhook, or a non-ArchiveCheck
@@ -69,6 +75,11 @@ import { mintKey, keyHash } from "../_lib/dp2.js";
 import { sendLicenceEmail } from "../_lib/licence-email.js";
 import { verifyStripeSignature } from "../_lib/stripe-signature.js";
 import { resolveTier, tierSeats } from "../_lib/stripe-tier.js";
+import {
+  CREDITS_PER_TOPUP, creditBalance, insertCredit,
+  findClerkUserIdByEmail, syncCreditsMetadata,
+  reverseTopupByPaymentIntent,
+} from "../_lib/credits.js";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -156,6 +167,52 @@ async function recordEvent(db, eventId, eventType) {
     .bind(eventId, eventType, new Date().toISOString()).run();
 }
 
+/** Credit a $15 text-fetch top-up: +500 credits on the buyer's
+ * account (issue #32). The buyer is found by email; the Clerk
+ * user id is attached when the buyer has a linked account, else
+ * the row stays email-keyed until the balance endpoint claims it.
+ * No licence key, no licence email — Stripe sends the receipt and
+ * the dashboard shows the balance. The metadata mirror is updated
+ * best-effort; D1 is the authority either way. */
+async function creditTopup(db, env, eventId, session) {
+  const sessionId = session?.id;
+  const email = await buyerEmail(session, env);
+  if (!email) {
+    return { status: 500, body: { error: "buyer email not found — check the Checkout Session customer_details / STRIPE_SECRET_KEY" } };
+  }
+  const clerkUserId = await findClerkUserIdByEmail(db, email);
+  let inserted;
+  try {
+    inserted = await insertCredit(db, {
+      clerkUserId, email, delta: CREDITS_PER_TOPUP, kind: "topup",
+      ref: sessionId, sessionId,
+      paymentIntent: session?.payment_intent || null,
+      note: `Text-fetch top-up $${15} — ${CREDITS_PER_TOPUP} credits`,
+    });
+  } catch (e) {
+    if (/no such table/i.test(e?.message || "")) {
+      // Migration 0008 not applied — 500 so Stripe retries and
+      // the credit lands once it is.
+      return { status: 500, body: { error: "credit_ledger table missing — apply migrations/0008_credit_ledger.sql" } };
+    }
+    throw e;
+  }
+  const balance = await creditBalance(db, clerkUserId, email);
+  if (clerkUserId) {
+    const sync = await syncCreditsMetadata(env, clerkUserId, balance);
+    if (!sync.ok) console.warn(`[stripe-webhook] top-up credited but metadata mirror not updated: ${sync.reason}`);
+  }
+  return {
+    status: 200,
+    body: {
+      ok: true, credited: CREDITS_PER_TOPUP, balance,
+      duplicate: !inserted.inserted, email,
+      ...(clerkUserId ? { clerk_user_id: clerkUserId } : { claimed: false, note: "no linked Clerk account yet — credits are held by email and claimed on sign-in" }),
+      stripe_session_id: sessionId,
+    },
+  };
+}
+
 export async function handleStripeEvent(event, env, db) {
   const eventId = event?.id;
   const eventType = event?.type;
@@ -175,11 +232,16 @@ export async function handleStripeEvent(event, env, db) {
       return { status: 400, body: { error: resolved.error, price_id: resolved.priceId || null } };
     }
     if (resolved.tier === "topup") {
-      // Text-fetch top-up: credits, not a licence — there is no
-      // credits ledger yet (see docs/stripe-webhook.md). The buyer
-      // still gets Stripe's receipt; nothing is minted or stored.
+      // Text-fetch top-up: credits, not a licence. Credit 500 to
+      // the buyer's account (by email; the Clerk id is stamped
+      // when the buyer signs in — see docs/credits-ledger.md).
+      // Idempotent on the session id (the ref unique index) and
+      // on the event id (the webhook_events check above). A
+      // missing credit_ledger table is a 500 so Stripe retries —
+      // the credit must land once migration 0008 is applied.
+      const topup = await creditTopup(db, env, eventId, object);
       await recordEvent(db, eventId, eventType);
-      return { status: 200, body: { ok: true, ignored: "text-fetch top-up — credits are not licences (no ledger yet)", event_id: eventId } };
+      return { status: topup.status, body: { ...topup.body, event_id: eventId } };
     }
     const tier = resolved.tier;
     let existing = null;
@@ -236,8 +298,12 @@ export async function handleStripeEvent(event, env, db) {
       return { status: 200, body: { ok: true, event_id: eventId, revoked: 0, reason: "charge has no payment_intent — nothing to revoke" } };
     }
     const result = await revokeWhere(db, "stripe_payment_intent", paymentIntent);
+    // A refunded top-up debits its credits back (up to the current
+    // balance — spent credits stay spent). Not a licence, so the
+    // revoke above finds nothing; the reversal lives in the ledger.
+    const creditRefund = await reverseTopupByPaymentIntent(db, eventId, paymentIntent);
     await recordEvent(db, eventId, eventType);
-    return { status: 200, body: { ok: true, event_id: eventId, revoked: result.revoked, ...(result.attempted ? { key_prefixes: result.keyPrefixes } : { reason: result.reason }) } };
+    return { status: 200, body: { ok: true, event_id: eventId, revoked: result.revoked, refunded_credits: creditRefund.debited, ...(result.attempted ? { key_prefixes: result.keyPrefixes } : { reason: result.reason }) } };
   }
 
   if (eventType === "checkout.session.async_payment_failed") {

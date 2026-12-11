@@ -1,11 +1,11 @@
 // POST /api/live-check — server-side live check for the web deleted
 // diff (issue #13 follow-up: the diff mode is now a web UI, not
-// CLI-only). The browser cannot HEAD a live post URL directly —
+// package-only). The browser cannot HEAD a live post URL directly —
 // x.com, instagram.com etc. send no CORS headers — so the check runs
 // here, same pattern as functions/api/cdx.js.
 //
 // Classification mirrors wayback_social/diff.py classify_live
-// exactly, so the web diff and the CLI diff agree on every verdict:
+// exactly, so the web diff and the package diff agree on every verdict:
 //   200 (and not a login redirect) -> "live"
 //   404 / 410 -> "deleted"
 //   anything else (401/403/429/5xx, timeout, DNS, login redirect) ->

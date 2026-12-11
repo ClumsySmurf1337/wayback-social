@@ -50,7 +50,12 @@ export async function onRequest(context) {
     return json({ error: "method not allowed" }, 405);
   }
   const clerkKey = publicKey(env && env.CLERK_PUBLISHABLE_KEY);
-  const turnstileKey = publicKey(env && env.TURNSTILE_SITE_KEY);
+  // TURNSTILE_DISABLED=1 (John's call 2026-12-11): bot check off —
+  // report no site key so the page sends no token; the proxies
+  // skip verification on the same env var. Remove it to re-enable.
+  const turnstileKey = env && env.TURNSTILE_DISABLED === "1"
+    ? null
+    : publicKey(env && env.TURNSTILE_SITE_KEY);
   return json({
     clerk: { publishable_key: clerkKey, enabled: !!clerkKey },
     turnstile: { site_key: turnstileKey, enabled: !!turnstileKey },

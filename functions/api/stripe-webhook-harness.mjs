@@ -33,8 +33,14 @@ export function makeStubDB(opts = {}) {
   const licences = new Map(); // key_hash -> row
   const bySession = new Map(); // session id -> row
   const events = new Set();
+  // Credits ledger (issue #32, migration 0008) — append-only rows.
+  const credits = []; // {clerk_user_id, email, delta, kind, ref, sessionId, paymentIntent, note, created_at}
+  const creditRefs = new Set();
+  const usersByEmail = new Map(); // email -> {clerk_user_id, email}
+  const usersByKeyHash = new Map(); // licence key_hash -> {clerk_user_id, email}
   return {
     licences, bySession, events, stripeColumns,
+    credits, creditRefs, usersByEmail, usersByKeyHash,
     prepare(sql) {
       const s = sql.replace(/\s+/g, " ");
       return {
@@ -49,7 +55,24 @@ export function makeStubDB(opts = {}) {
               }
               if (s.includes("FROM licences WHERE key_hash")) {
                 const r = licences.get(args[0]);
-                return r ? { tier: r.tier, status: r.status, reports_used: r.reports_used, seats: r.seats } : null;
+                return r ? { tier: r.tier, status: r.status, reports_used: r.reports_used, seats: r.seats, email: r.email } : null;
+              }
+              if (s.includes("FROM credit_ledger") && s.includes("SUM(delta)")) {
+                // Balance: rows owned by clerk_user_id, plus
+                // unclaimed rows for the email. The two branches
+                // never overlap (claimed rows have an id).
+                const total = credits
+                  .filter((c) => c.clerk_user_id === args[0] || (c.clerk_user_id == null && c.email === args[1]))
+                  .reduce((sum, c) => sum + c.delta, 0);
+                return { balance: total };
+              }
+              if (s.includes("FROM users WHERE email")) {
+                const u = usersByEmail.get(args[0]);
+                return u ? { clerk_user_id: u.clerk_user_id } : null;
+              }
+              if (s.includes("FROM users WHERE licence_key_hash")) {
+                const u = usersByKeyHash.get(args[0]);
+                return u ? { clerk_user_id: u.clerk_user_id } : null;
               }
               return null;
             },
@@ -63,6 +86,10 @@ export function makeStubDB(opts = {}) {
                 if (!stripeColumns) throw new Error("no such column: licences.stripe_session_id");
                 const out = [...licences.values()].filter((r) => r.sessionId === args[0] && r.status === "active");
                 return { results: out.map((r) => ({ key_prefix: r.key_prefix, tier: r.tier })) };
+              }
+              if (s.includes("FROM credit_ledger") && s.includes("stripe_payment_intent")) {
+                const out = credits.filter((c) => c.paymentIntent === args[0] && c.kind === "topup");
+                return { results: out.map((c) => ({ clerk_user_id: c.clerk_user_id, email: c.email })) };
               }
               return { results: [] };
             },
@@ -87,14 +114,46 @@ export function makeStubDB(opts = {}) {
                   const match = s.includes("stripe_payment_intent") ? r.paymentIntent === value : r.sessionId === value;
                   if (match && r.status === "active") { r.status = "revoked"; r.revoked_at = revokedAt; }
                 }
+              } else if (s.includes("INSERT OR IGNORE INTO credit_ledger")) {
+                const [clerk_user_id, email, delta, kind, ref, sessionId, paymentIntent, note, created_at] = args;
+                if (ref != null && creditRefs.has(ref)) return { success: true, meta: { changes: 0 } };
+                if (ref != null) creditRefs.add(ref);
+                credits.push({ clerk_user_id: clerk_user_id ?? null, email, delta, kind, ref: ref ?? null, sessionId: sessionId ?? null, paymentIntent: paymentIntent ?? null, note: note ?? null, created_at });
+                return { success: true, meta: { changes: 1 } };
+              } else if (s.includes("UPDATE credit_ledger SET clerk_user_id")) {
+                const [clerk_user_id, email] = args;
+                let n = 0;
+                for (const c of credits) {
+                  if (c.clerk_user_id == null && c.email === email) { c.clerk_user_id = clerk_user_id; n++; }
+                }
+                return { success: true, meta: { changes: n } };
               }
-              return { success: true };
+              return { success: true, meta: { changes: 0 } };
             },
           };
         },
       };
     },
   };
+}
+
+/** Seed a licences row directly (bypasses the webhook mint path).
+ * row: {keyHash, tier, email, status?}. */
+export function seedLicence(db, row) {
+  db.licences.set(row.keyHash, {
+    key_prefix: row.keyPrefix || "DP2-TEST-0000000000000000",
+    key_hash: row.keyHash, tier: row.tier, email: row.email,
+    sessionId: null, customerId: null, paymentIntent: null,
+    priceId: null, seats: 1, reports_used: 0,
+    status: row.status || "active",
+  });
+}
+
+/** Seed a linked-account row (migration 0002 users table). */
+export function seedUser(db, { clerkUserId, email, keyHash }) {
+  const u = { clerk_user_id: clerkUserId, email };
+  db.usersByEmail.set(email, u);
+  if (keyHash) db.usersByKeyHash.set(keyHash, u);
 }
 
 export function makeEnv(db, fetchCalls, overrides = {}) {

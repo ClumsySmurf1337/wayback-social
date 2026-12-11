@@ -130,7 +130,18 @@ test("DP1 demo key is rejected for cloud upload", async () => {
 });
 
 test("tampered DP2 key is rejected", async () => {
-  const bad = studioKey().slice(0, -2) + "AA";
+  // Tamper in the MIDDLE of the signature, never the last two chars:
+  // a DP2 signature is 64 bytes as 86 unpadded base64url chars, and
+  // the last 2 chars encode only the final byte — which is 0x00
+  // ~1/16 of the time (Ed25519's S scalar is < 2^252), so a
+  // last-two-chars tamper decodes byte-identical and the test fails
+  // ~6% of runs (CI #55/#56, 2026-11-27). Any of the first 84
+  // chars fully determines decoded bytes, so a mid-signature
+  // tamper always changes the signature.
+  const key = studioKey();
+  const dash = key.lastIndexOf("-");
+  const mid = dash + 1 + Math.floor((key.length - dash - 1) / 2);
+  const bad = key.slice(0, mid) + (key[mid] === "A" ? "B" : "A") + key.slice(mid + 1);
   const { body } = await call({ key: bad, size: 1024, sha256: SHA });
   assert.equal(body.valid, false);
 });

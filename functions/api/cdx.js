@@ -5,7 +5,7 @@
 // archive.org does not send CORS headers — a live search from the
 // deployed site fails in the browser (verified 2026-11-26 on
 // deletedproof.northforgelabs.dev) and the page falls back to demo
-// data. Same-origin /api/cdx has no CORS problem; the CLI is
+// data. Same-origin /api/cdx has no CORS problem; the package is
 // unaffected (it calls CDX directly, no browser involved).
 //
 // SAFETY: allowlisted query params only, no credentials, no POST,

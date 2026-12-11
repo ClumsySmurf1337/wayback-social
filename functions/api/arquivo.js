@@ -24,8 +24,8 @@
 //   - mode=keyword: Arquivo.pt textsearch (full text), then the
 //     results are filtered to URLs containing the handle — the
 //     handle filter is a URL match, not authorship (same honest rule
-//     as the CLI arquivo --keyword). Keyword search is a Pro feature
-//     in the CLI and in the web UI; the proxy itself does not check
+//     as the package arquivo --keyword). Keyword search is a Pro feature
+//     in the package and in the web UI; the proxy itself does not check
 //     tiers (same as /api/cdx — caps are enforced client-side).
 //
 // SAFETY: allowlisted query params only, no credentials, no POST,

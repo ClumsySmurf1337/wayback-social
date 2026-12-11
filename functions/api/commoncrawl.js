@@ -15,7 +15,7 @@
 // a header row, then [urlkey, timestamp, original, mimetype,
 // statuscode, digest, length, crawl]. The 8th column is the
 // Common-Crawl-only extension: the crawl id (e.g.
-// CC-MAIN-2026-47), because the client builds the index-record
+// CC-MAIN-2026-47), because the page builds the index-record
 // link from it (see web/commoncrawl.js archiveLink) — Common
 // Crawl has no replay URL, so the snapshot link points at the
 // index record itself, honestly labelled.
@@ -65,6 +65,7 @@ const CDX_HEADER = ["urlkey", "timestamp", "original", "mimetype",
 const ALLOWED = new Set(["url", "from", "to", "limit", "crawl", "output"]);
 
 async function verifyTurnstile(env, request) {
+  if (env && env.TURNSTILE_DISABLED === "1") return null; // switched off (2026-12-11)
   if (!env || !env.TURNSTILE_SECRET_KEY) return null; // not configured — open
   const reqUrl = new URL(request.url);
   const token = reqUrl.searchParams.get("cf-turnstile-response");
