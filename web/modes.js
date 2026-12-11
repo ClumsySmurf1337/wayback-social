@@ -5,8 +5,8 @@
  * renderRows, setLastRows, recordHistory, recordUsage, search) and
  * the presets-ui.js globals (PRESETS, LIMITS_LINE, activatePreset).
  * No build step. No external-tool text anywhere in this file or on the page:
- * a failed search shows nothing as a result — only retry, a direct
- * CDX link, and a clearly-labelled verified sample.
+ * a failed search shows nothing as a result — only retry and a
+ * clearly-labelled verified sample.
  */
 
 // --- Verified sample (labelled, never presented as a live result) ----
@@ -45,45 +45,13 @@ function loadSample(){
   renderRows([SAMPLE_ROW]);
 }
 
-// --- Search failure: retry, direct CDX link, labelled sample --------
+// --- Search failure: retry + labelled sample only ------------------
 let lastDemo = false;
 function showFailure(q){
   $("status").textContent = "Live search didn't complete — the archive didn't answer in time. No results are shown, because none were returned.";
-  const arquivoOnly = q.source === "arquivo";
   $("notice").textContent = "The index is slow or unreachable right now. Your search was not run — try again in a minute.";
   const fa = $("fail-actions");
   if (fa) fa.hidden = false;
-  const link = $("cdx-link");
-  if (link) {
-    if (arquivoOnly) {
-      // Arquivo.pt-only search: the direct link goes to arquivo.pt's
-      // CDX, not web.archive.org — a Wayback link would answer a
-      // query the user never asked. In single-post-URL mode the link
-      // is the exact post URL, not a handle pattern.
-      const AQ = (typeof window !== "undefined") ? window.WS_ARQUIVO : null;
-      const pats = AQ ? AQ.patternsFor(q.net) : null;
-      const pat = q.url || ((pats && pats[0]) || "");
-      const u = new URL("https://arquivo.pt/wayback/cdx");
-      u.searchParams.set("url", pat.replace("{id}", q.id));
-      u.searchParams.set("output", "json");
-      u.searchParams.set("limit", String(q.limit));
-      if (q.from) u.searchParams.set("from", q.from);
-      if (q.to) u.searchParams.set("to", q.to);
-      link.href = u.toString();
-      link.textContent = "Open this query in the archive";
-    } else {
-      // In single-post-URL mode the link is the exact post URL.
-      const pat = q.url || ((NETWORKS[q.net] && NETWORKS[q.net].patterns[0]) || "");
-      const u = new URL("https://web.archive.org/cdx/search/cdx");
-      u.searchParams.set("url", pat.replace("{id}", q.id));
-      u.searchParams.set("output", "json");
-      u.searchParams.set("limit", String(q.limit));
-      if (q.from) u.searchParams.set("from", q.from);
-      if (q.to) u.searchParams.set("to", q.to);
-      link.href = u.toString();
-      link.textContent = "Open this query in the archive";
-    }
-  }
   lastDemo = !!q.demo;
 }
 

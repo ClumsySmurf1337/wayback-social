@@ -87,7 +87,6 @@ function makeCtx() {
     renderedHtml: () => (dom.bySelector["#results tbody"] ? dom.bySelector["#results tbody"].children.map((c) => c.innerHTML).join("\n") : ""),
     resultsHidden: () => sandbox.document.getElementById("results").hidden,
     dlgTitle: () => sandbox.document.getElementById("dlgTitle").textContent,
-    cdxLink: () => sandbox.document.getElementById("cdx-link").href,
     getRows: () => sandbox.window.WS_CONSOLE.getRows(),
     setFetch: (fn) => { fetchImpl = fn; },
     setTier: (tier) => {

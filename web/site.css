@@ -136,6 +136,9 @@ tr.net-group td{background:var(--bg2);color:var(--muted);font-weight:700}
 #job-fill,#batch-fill,#diff-fill{height:100%;width:0%;background:var(--brand);transition:width .3s}
 #job-text,#batch-text,#diff-text{margin:6px 0 0;font-size:13px;color:var(--muted)}
 #job-progress .btn2,#batch-progress .btn2,#diff-progress .btn2{padding:8px 14px;font-size:14px;margin:8px 6px 0 0}
+#fail-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#fail-actions[hidden]{display:none}
+#fail-actions .btn2{flex:1 1 160px}
 .skeleton{margin:10px 0}
 .skeleton div{height:14px;border-radius:6px;margin:8px 0;
   background:linear-gradient(90deg,var(--card),var(--line),var(--card));

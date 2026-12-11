@@ -133,7 +133,7 @@ window.WAYBACK_SOCIAL_CONFIG = {
   },
   FEATURE_CHART: [
     {label: "Captures per search", values: {free: "10", starter: "250", pro: "2,500", studio: "25,000", bundle: "25,000"}},
-    {label: "Networks shown per broad search (all 14 checked)", values: {free: "2", starter: "7", pro: "All 14", studio: "All 14", bundle: "All 14"}},
+    {label: "Networks per broad search (find)", values: {free: "2", starter: "7", pro: "All 14", studio: "All 14", bundle: "All 14"}},
     {label: "Batch targets per run", values: {free: "1", starter: "10", pro: "50", studio: "200", bundle: "200"}},
     {label: "Replay-text fetches per search", values: {free: "2", starter: "100", pro: "1,000", studio: "10,000", bundle: "10,000"}},
     {label: "Exports", values: {free: "CSV", starter: "CSV + JSON", pro: "CSV + JSON + JSONL + HTML", studio: "CSV + JSON + JSONL + HTML", bundle: "CSV + JSON + JSONL + HTML"}},
