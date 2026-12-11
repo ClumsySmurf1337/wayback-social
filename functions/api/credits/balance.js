@@ -28,6 +28,9 @@ import {
   creditBalance, claimPendingCredits,
   readCreditsMetadata, syncCreditsMetadata,
 } from "../../_lib/credits.js";
+import {
+  SUSPENDED_ERROR, isUserSuspended, suspensionForKey,
+} from "../../_lib/suspension.js";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -76,6 +79,12 @@ async function handleGet(request, env) {
     if (!row) {
       return json({ error: "no server record for this key — the key has no D1 licences row (dev keys need one; see docs/credits-ledger.md)" }, 404);
     }
+    // Suspension (migration 0009): no balance read for a
+    // suspended licence/account (spend refuses too).
+    if (row.status === "suspended" ||
+        (await suspensionForKey(env.DB, hash, row.email)).suspended) {
+      return json({ ok: false, error: SUSPENDED_ERROR }, 403);
+    }
     const clerkUserId = await clerkUserIdForKey(env.DB, hash);
     const balance = await creditBalance(env.DB, clerkUserId, row.email);
     return json({
@@ -93,6 +102,13 @@ async function handleGet(request, env) {
     } catch (e) {
       if (e && e.status) return json({ error: e.message }, e.status);
       return json({ error: "credits-balance failed: " + (e?.message || e) }, 500);
+    }
+    // Suspension (migration 0009): refused before any claim, so
+    // a suspended account cannot pull guest credits in either.
+    if (await isUserSuspended(env.DB, {
+      clerkUserId: session.userId, email: session.email,
+    })) {
+      return json({ ok: false, error: SUSPENDED_ERROR }, 403);
     }
     const claimed = await claimPendingCredits(env.DB, session.userId, session.email);
     const balance = await creditBalance(env.DB, session.userId, session.email);

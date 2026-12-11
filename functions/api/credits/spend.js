@@ -37,6 +37,7 @@ import {
   FETCH_TEXT_INCLUDED, creditBalance, insertCredit,
   spendableDebit, syncCreditsMetadata,
 } from "../../_lib/credits.js";
+import { SUSPENDED_ERROR, suspensionForKey } from "../../_lib/suspension.js";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -74,6 +75,12 @@ async function handlePost(request, env) {
   ).bind(hash).first();
   if (!row) {
     return json({ error: "no server record for this key — the key has no D1 licences row (dev keys need one; see docs/credits-ledger.md)" }, 404);
+  }
+  // Suspension (migration 0009): suspended licence/account is
+  // refused with the suspended error; revoked keeps its message.
+  if (row.status === "suspended" ||
+      (await suspensionForKey(env.DB, hash, row.email)).suspended) {
+    return json({ ok: false, error: SUSPENDED_ERROR }, 403);
   }
   if (row.status !== "active") {
     return json({ error: `licence ${row.status} — credits cannot be spent on this licence` }, 403);
