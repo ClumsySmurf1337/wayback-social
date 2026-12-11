@@ -35,6 +35,7 @@ jobs:
       - run: node web/ghostarchive.test.js
       - run: node web/commoncrawl.test.js
       - run: node web/dashboard-server.test.js
+      - run: node web/credits-ui.test.js
       - run: node functions/middleware.test.mjs
       - run: node functions/api/packs-upload.test.mjs
       - run: node functions/api/arquivo.test.mjs
@@ -45,6 +46,8 @@ jobs:
       - run: node functions/api/billing-portal.test.mjs
       - run: node functions/api/stripe-webhook.test.mjs
       - run: node functions/api/stripe-webhook-refunds.test.mjs
+      - run: node functions/api/credits-balance.test.mjs
+      - run: node functions/api/credits-spend.test.mjs
       - run: python scripts/sync_brands.py --check
       - run: python scripts/sync_config.py
       - run: wayback-social --help && wayback-social networks | head -5
