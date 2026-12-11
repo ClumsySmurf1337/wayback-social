@@ -55,15 +55,15 @@ tiers:
     launch: 0
     regular: 0
     cadence: "forever"
-    blurb: "Try it. Capped, but genuinely useful."
+    blurb: "Try it. A taste — paid tiers do the real digging."
     cta: "Start free"
     checkout: ""
     featured: false
     caps:
-      archive_limit: 25
-      find_networks: 3
-      batch_targets: 3
-      fetch_text: 5
+      archive_limit: 10
+      find_networks: 2
+      batch_targets: 1
+      fetch_text: 2
       evidence_reports: 0
       seats: 1
     features:
