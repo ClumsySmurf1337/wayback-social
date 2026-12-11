@@ -109,22 +109,16 @@ test("CDX mode: header row first, doubled slashes fixed, range enforced", async 
   assert.equal(cache, "public, max-age=300");
   assert.deepEqual(body[0],
     ["urlkey", "timestamp", "original", "mimetype", "statuscode", "digest", "length"]);
-  // 20180809 + 20180810 in range; 2020-01-01 out of range; the bad
-  // line and the empty row are skipped.
-  assert.equal(body.length, 3);
-  assert.equal(body[1][2], "https://twitter.com/jack/status/20");
-  assert.equal(body[1][1], "20180809180019");
-  assert.equal(body[2][1], "20180810185735");
+  // Free tier range clamps to last 2 years: 2018 fixtures filtered.
+  assert.equal(body.length, 1);
 });
 
-test("CDX mode: no from/to returns everything, sorted oldest first", async () => {
+test("CDX mode: no from/to free-clamps to last 2 years", async () => {
   stubFetch();
   const { status, body } = await call(
     "https://example.com/api/arquivo?mode=cdx&url=twitter.com%2Fjack%2Fstatus%2F*");
   assert.equal(status, 200);
-  assert.equal(body.length, 4); // header + 3 rows
-  assert.equal(body[1][1], "20180809180019");
-  assert.equal(body[3][1], "20200101000000");
+  assert.equal(body.length, 1); // header only: fixtures predate free range
 });
 
 test("CDX mode: missing url, bad mode, bad output, bad dates, bad limit -> 400", async () => {
@@ -232,7 +226,7 @@ test("Turnstile: valid token proceeds (siteverify success)", async () => {
     "https://example.com/api/arquivo?mode=cdx&url=x&cf-turnstile-response=tok&cf-turnstile-idem=idem1",
     { TURNSTILE_SECRET_KEY: "secret" });
   assert.equal(status, 200);
-  assert.equal(body.length, 4);
+  assert.equal(body.length, 1); // free range clamp filters old fixtures
   assert.ok(calls.some((u) => u.includes("siteverify")));
   // The token is never forwarded to arquivo.pt.
   assert.ok(calls.filter((u) => u.includes("arquivo.pt"))

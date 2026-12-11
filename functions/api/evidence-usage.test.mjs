@@ -98,7 +98,7 @@ function mockDb() {
               }
               if (sql.includes("DELETE FROM evidence_report_logs")) {
                 const row = logs.get(args[0]);
-                if (row && row.key_hash === args[1]) {
+                if (row && (args[1] === undefined || row.key_hash === args[1])) {
                   logs.delete(args[0]);
                   return { success: true, meta: { changes: 1 } };
                 }
@@ -107,6 +107,9 @@ function mockDb() {
               if (sql.includes("UPDATE licences SET reports_used")) {
                 const row = licences.get(args[0]);
                 if (!row) return { success: true, meta: { changes: 0 } };
+                if (args[1] !== undefined && row.reports_used >= args[1]) {
+                  return { success: true, meta: { changes: 0 } };
+                }
                 row.reports_used += 1;
                 return { success: true, meta: { changes: 1 } };
               }

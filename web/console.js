@@ -162,8 +162,8 @@ function applyTier(){
   if (jb) jb.disabled = !caps.exports.includes("json");
   const ls = $("licence-status");
   if (ls && tier !== "free") ls.textContent = demo
-    ? `Demo key active: ${LIC.tierLabel(tier)} tier preview (stored on this device). Not a purchase.`
-    : `Licence active: ${LIC.tierLabel(tier)} tier (stored on this device).`;
+    ? `${LIC.tierLabel(tier)} plan preview active on this device.`
+    : `${LIC.tierLabel(tier)} plan active on this account.`;
 }
 async function verifyLicence(){
   const key = $("licence-key").value.trim();
@@ -232,16 +232,16 @@ async function searchBroad(id, limit, from, to){
 // fetchPattern / fetchSingle live in console-fetch.js now (see the
 // note at the top of this file). search() below calls them as
 // before; modes.js fetchPatternTimed wraps fetchPattern the same way.
-async function search(demo){
-  let net = demo?"x":sel.value, id=(demo?"jack":$("handle").value.trim().replace(/^@/,""));
-  if (!demo && !id && !($("post-url") && $("post-url").value.trim())) {
+async function search(){
+  let net = sel.value, id=$("handle").value.trim().replace(/^@/,"");
+  if (!id && !($("post-url") && $("post-url").value.trim())) {
     $("status").textContent = "Enter a handle to search (or paste a post URL).";
     $("handle").focus();
     return;
   }
   const caps = currentCaps();
   const limit = Math.min(parseInt($("limit").value)||20, caps.archive_limit); // tier cap
-  const from=$("from").value.trim(), to=$("to").value.trim();
+  const from=$("from").value.trim(), to=$("to").value.trim(); // free 2y range enforced server-side in proxies
   // Date inputs must be YYYYMMDD (the date picker writes that format;
   // a hand-typed value is checked here so a bad date never reaches CDX).
   if ((from && !/^\d{8}$/.test(from)) || (to && !/^\d{8}$/.test(to))) {
@@ -253,13 +253,12 @@ async function search(demo){
   // homepage any more (auto-search-all). A #source select only
   // exists on the research page, as a filter on the rows the tools
   // there see, never as a search input — so when it is absent the
-  // search is "both". The demo search is always Wayback (jack's
-  // first post, 2006).
+  // search is "both".
   const AQ = (typeof window !== "undefined") ? window.WS_ARQUIVO : null;
   if (AQ) AQ.syncSourceUI(); // presets toggle broad programmatically — re-sync the note
-  const source = demo ? "wayback" : ((AQ && $("source")) ? ($("source").value || "both") : "both");
+  const source = (AQ && $("source")) ? ($("source").value || "both") : "both";
   const keywordEl = $("keyword");
-  const keyword = (!demo && AQ && keywordEl && !keywordEl.disabled) ? keywordEl.value.trim() : "";
+  const keyword = (AQ && keywordEl && !keywordEl.disabled) ? keywordEl.value.trim() : "";
   if (keyword && !caps.keyword_search) {
     showDlg("Keyword search needs Pro",
       "Keyword full-text search — searching inside archived post text for this handle — is a Pro feature. Searching without a keyword works on every plan.");
@@ -275,7 +274,7 @@ async function search(demo){
   // broad search doesn't combine with a URL either (it is a handle
   // search) — the URL wins and broad is ignored.
   const urlEl = $("post-url");
-  const postUrlRaw = (!demo && urlEl) ? urlEl.value.trim() : "";
+  const postUrlRaw = (urlEl) ? urlEl.value.trim() : "";
   let postUrl = "", urlNet = null;
   if (postUrlRaw) {
     const UM = (typeof window !== "undefined") ? window.WS_URL_MODE : null;
@@ -287,7 +286,7 @@ async function search(demo){
     net = urlNet; id = postUrl;
   }
   if (!await ensureSearchToken()) return; // bot check first (no-op when unconfigured)
-  if ((($("broad") && $("broad").checked) || net === "__all") && !demo && !postUrl) { await searchBroad(id, limit, from, to); return; }
+  if ((($("broad") && $("broad").checked) || net === "__all") && !postUrl) { await searchBroad(id, limit, from, to); return; }
   if (net === "__all") net = "x";
   // Which sources run. Arquivo.pt CDX mode only lists X, Bluesky and
   // Mastodon per handle; other networks need a keyword (Pro) or fall
@@ -339,7 +338,7 @@ async function search(demo){
     commoncrawlNote = "Part of the index isn't available — some captures may be missing.";
   }
   if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
-  $("go").disabled=true;  $("status").textContent="Searching the ArchiveCheck index — this can take 20–60s…"; $("notice").textContent="";
+  $("go").disabled=true;  $("status").textContent=""; $("notice").textContent="";
   const fa = $("fail-actions"); if (fa) fa.hidden = true;
   const seen=new Set(); let rows=[]; let rowSources=[];
   const counts = {wayback: 0, arquivo: 0, ghostarchive: 0, commoncrawl: 0};
@@ -377,7 +376,7 @@ async function search(demo){
     const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
     if (gateMsg) $("status").textContent += " " + gateMsg;
   };
-  const failQ = {net, id, limit, from, to, demo, source, url: postUrl || null};
+  const failQ = {net, id, limit, from, to, source, url: postUrl || null};
   try{
     const SJ = window.WS_SEARCH_JOB;
     if (!SJ) {
@@ -464,8 +463,12 @@ async function search(demo){
       steps.push(...CC.commoncrawlSteps({net, id, limit, from, to, addRow, urlPattern: postUrl || null}));
     }
     const job = new SJ.SearchJob(steps, {
+      // Single status line: #job-text (painted by bindSearchControls,
+      // then overwritten here with the capture count). #status stays
+      // empty during the run — it is for the final result only.
       onProgress: (p) => {
-        $("status").textContent = "Searching " + (p.current || NETWORKS[net].name) + "… — " + rows.length + " capture(s) so far (" + p.done + "/" + p.total + " steps).";
+        const jt = $("job-text");
+        if (jt) jt.textContent = "Searching " + (p.current || NETWORKS[net].name) + "… " + rows.length + " capture(s) so far · " + p.done + "/" + p.total + " checks done";
       },
       onState: (s) => { if (s === "done" || s === "failed" || s === "stopped") $("go").disabled = false; },
     });
@@ -501,8 +504,9 @@ async function search(demo){
     fail(failQ);
   }finally{ $("go").disabled=false; }
 }
-const goEl = $("go"); if (goEl) goEl.onclick=()=>search(false);
-const demoEl = $("demo"); if (demoEl) demoEl.onclick=()=>search(true);
+// Default visible range: last 2 years (free range).
+(function(){ const f=$("from"),t=$("to"); if(f&&!f.value){const d=new Date();d.setFullYear(d.getFullYear()-2);f.value=d.toISOString().slice(0,10).replace(/-/g,"");} if(t&&!t.value)t.value=new Date().toISOString().slice(0,10).replace(/-/g,""); })();
+const goEl = $("go"); if (goEl) goEl.onclick=()=>search();
 function download(name, text, type){
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click();
 }

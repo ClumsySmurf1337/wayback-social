@@ -56,6 +56,7 @@
 import { keyHash } from "../_lib/dp2.js";
 import { verifyLicenceKey } from "../_lib/verify-key.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
+import { verifyClerkSession, bearerToken } from "../_lib/clerk-session.js";
 
 const STRIPE_API = "https://api.stripe.com/v1/billing_portal/sessions";
 // Test-mode portal configuration (created 2026-11-27, verified live
@@ -89,16 +90,25 @@ export async function onRequest(context) {
       return json({ error: "invalid JSON" }, 400);
     }
     const key = (body && body.key ? String(body.key) : "").trim();
-    if (!key) return json({ error: "licence key is required" }, 400);
+    // Account-first: signed-in dashboard sends Clerk Bearer, no key.
+    const token = bearerToken(request);
+    let account = null;
+    if (token) {
+      try { account = await verifyClerkSession(env, token); }
+      catch (e) { return json({ error: "sign-in session invalid — sign in again" }, 401); }
+    }
+    if (!key && !account) return json({ error: "sign in first" }, 401);
     // The key is the credential here (proof of ownership), so an
     // invalid key is 401 — unlike link-licence/evidence-usage,
     // where the key is a value being checked (400).
-    const check = await verifyLicenceKey(key, env);
-    if (!check.valid) {
-      if (check.unconfigured) {
-        return json({ error: check.reason + " — see docs/stripe-vs-clerk.md" }, 503);
+    if (key && !account) {
+      const check = await verifyLicenceKey(key, env);
+      if (!check.valid) {
+        if (check.unconfigured) {
+          return json({ error: check.reason + " — see docs/stripe-vs-clerk.md" }, 503);
+        }
+        return json({ error: "Invalid key: " + check.reason }, 401);
       }
-      return json({ error: "Invalid key: " + check.reason }, 401);
     }
     const secret = env.STRIPE_SECRET_KEY || "";
     if (!secret) {
@@ -108,12 +118,23 @@ export async function onRequest(context) {
     if (live && env.STRIPE_PORTAL_LIVE_OK !== "1") {
       return json({ error: "live Stripe keys are refused by this endpoint until STRIPE_PORTAL_LIVE_OK=1 is set on live-keys day (live portal config with subscription cancel/plan-change, webhook mapping, sales-tax answer — see docs/stripe-vs-clerk.md §5)" }, 503);
     }
-    const hash = await keyHash(key);
     let row;
     try {
-      row = await env.DB.prepare(
-        "SELECT tier, status, email, stripe_customer_id FROM licences WHERE key_hash = ?"
-      ).bind(hash).first();
+      row = account
+        ? await env.DB.prepare(
+            `SELECT stripe_customer_id, email FROM subscriptions
+             WHERE (clerk_user_id = ? OR (? IS NOT NULL AND email = ?))
+               AND stripe_customer_id IS NOT NULL
+             ORDER BY updated_at DESC LIMIT 1`
+          ).bind(account.userId, account.email || null, account.email || null).first()
+          || await env.DB.prepare(
+            `SELECT l.tier, l.status, l.email, l.stripe_customer_id
+             FROM licences l JOIN users u ON u.licence_key_hash = l.key_hash
+             WHERE u.clerk_user_id = ? LIMIT 1`
+          ).bind(account.userId).first()
+        : await env.DB.prepare(
+            "SELECT tier, status, email, stripe_customer_id FROM licences WHERE key_hash = ?"
+          ).bind(await keyHash(key)).first();
     } catch (e) {
       // Migration 0004 not applied yet: the column does not exist.
       // Say so plainly instead of a bare 500.
@@ -123,7 +144,7 @@ export async function onRequest(context) {
       throw e;
     }
     if (!row) {
-      return json({ error: "no server record for this key — the key has no D1 licences row (dev keys need one; see docs/paddle-webhook.md)" }, 404);
+      return json({ error: "no billing record on this account yet — buy a plan first, then manage billing here" }, 404);
     }
     let customerId = row.stripe_customer_id || null;
     if (!customerId && row.email) {
@@ -142,7 +163,7 @@ export async function onRequest(context) {
       }
     }
     if (!customerId) {
-      return json({ error: "no Stripe customer is linked to this licence yet — the purchase was made before the Stripe mapping landed, or the licence was minted manually (see docs/stripe-vs-clerk.md §5)", tier: row.tier, status: row.status }, 404);
+      return json({ error: "no Stripe customer is linked to this account yet", tier: row.tier, status: row.status }, 404);
     }
     const params = new URLSearchParams({
       customer: customerId,

@@ -190,7 +190,7 @@ async function searchBroad(id, limit, from, to){
         return `<h3>${NETWORKS[p.net].name} — ${p.count} capture${p.count === 1 ? "" : "s"}${p.count > SAMPLES_PER_NETWORK ? ` (showing ${p.samples.length})` : ""}</h3>` +
           `<div style="overflow-x:auto"><table><thead><tr><th>Archived</th><th>Post</th><th>Archived snapshot</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
       }).join("") ||
-      `<p class="muted">No captures found for @${id} on any of these ${nets.length} networks. Try a wider date range, or check the spelling — some networks are barely archived.</p>`;
+      `<p class="muted">No captures found for @${id} on any of these ${nets.length} networks. Check the spelling, or widen the range (🔒 all-time: Starter+) — some networks are barely archived.</p>`;
     }
     for (const p of found) for (const r of p.samples) { flat.push(r); flatNets.push(p.net); }
     setLastRows(flat, flatNets);

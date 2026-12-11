@@ -146,11 +146,11 @@ def test_index_has_tier_ui():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     js = ((WEB / "console.js").read_text(encoding="utf-8")
           + (WEB / "modes.js").read_text(encoding="utf-8"))
-    for needle in ("licence.js", 'id="tier-badge"', 'id="licence-key"',
-                   'id="licence-verify"', 'id="licence-clear"',
-                   'id="licence-status"', 'id="broad"',
+    for needle in ('id="tier-badge"', 'id="account"',
+                   "Your plan follows you", 'id="broad"',
                    "dashboard.html"):
         assert needle in html, needle
+    assert 'id="licence-key"' not in html  # account-first, no key paste
     for needle in ("ws_licence_tier", "currentCaps()", "recordHistory"):
         assert needle in js, needle
 
@@ -177,13 +177,16 @@ def test_index_has_branding_and_modes_wiring():
     assert "NOT a live result" in modes  # sample is labelled, never live
 
 
-def test_dashboard_has_usage_history_licence():
+def test_dashboard_has_usage_history_account():
     html = (WEB / "dashboard.html").read_text(encoding="utf-8")
-    for needle in ("licence.js", 'id="tier-badge"', 'id="usage"',
-                   'id="licence-key"', 'id="licence-verify"',
+    for needle in ('id="tier-badge"', 'id="usage"',
+                   'id="account-card"', 'id="billing-portal-go"',
                    'id="history"', 'id="clear-history"',
                    'id="log-evidence"', "ws_history", "ws_usage_"):
         assert needle in html, needle
+    # Account-first: no licence-key paste fields for web users.
+    assert 'id="licence-key"' not in html
+    assert "Licence key" not in html
 
 
 def test_config_has_licence_and_analytics():

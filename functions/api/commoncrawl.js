@@ -49,7 +49,7 @@
 // shared _lib/turnstile.js is the follow-up). When
 // TURNSTILE_SECRET_KEY is not set, the proxy is open — that is
 // the state until the human step in docs/clerk-auth.md §6.
-import { resolveTier, clampLimit, corsHeaders } from "../_lib/tier.js";
+import { resolveTier, clampLimit, clampFromDate, corsHeaders } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 
 const TURNSTILE_VERIFY_URL =
@@ -184,12 +184,13 @@ export async function onRequest(context) {
   if (output && output !== "json") {
     return jsonError(request, "output must be json", 400);
   }
-  const from = params.get("from") || "";
+  let from = params.get("from") || "";
   const to = params.get("to") || "";
   if (!validDate(from) || !validDate(to)) {
     return jsonError(request, "from/to must be YYYYMMDD", 400);
   }
   const tierInfo = await resolveTier(context.env, request);
+  from = clampFromDate(tierInfo.tier, from);
   const limit = clampLimit(params.get("limit"), tierInfo.caps);
   if (limit === null) {
     return jsonError(request, "limit must be a positive integer", 400);

@@ -247,7 +247,7 @@ function bindSearchControls(job, els) {
     if (els.barText) {
       const bits = [];
       if (p.current && j.state === "running") bits.push("Searching " + p.current + "…");
-      bits.push(p.done + "/" + total + " done");
+      bits.push(p.done + "/" + total + " checks done");
       if (j.state === "paused") bits.push("— paused");
       if (j.state === "stopped") bits.push("— stopped, partial results");
       els.barText.textContent = bits.join(" ");

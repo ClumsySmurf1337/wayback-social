@@ -101,6 +101,19 @@
       return u.toString();
     } catch (e) { return link; }
   }
+  // Account-first (John): checkout requires sign-in so the plan
+  // lands on the account automatically — no keys to paste, ever.
+  function signedInUser() {
+    try { const A = window.WS_AUTH; return (A && A._state && A._state().user) || null; }
+    catch (e) { return null; }
+  }
+  function requireSignIn() {
+    if (signedInUser()) return true;
+    const A = window.WS_AUTH;
+    if (A && typeof A.openSignIn === "function") { A.openSignIn(); return false; }
+    showDlg("Sign in first", "Create a free account or sign in first — your plan lands on your account automatically and follows you across devices. No keys to paste. Free search needs no account.");
+    return false;
+  }
   function checkoutUrl(key, hostname, provider) {
     const link = resolveCheckoutLink(key, hostname, provider);
     return link ? appendClientReference(link) : null;
@@ -133,10 +146,11 @@
     ${p.regular ? `<p class="muted" style="font-size:13px;margin:6px 0 0"><b>Launch price.</b> ${cfg.LAUNCH_NOTE || ""} This pack: ${p.price} now, ${p.regular} after launch.</p>` : ""}
     <p class="muted">${p.blurb}</p><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
     <button class="btn" data-plan="${p.id}">${p.cta}</button></div>`).join("");
-    plansNote(`Checkout: <b>${PROVIDER_LABEL[prov] || prov}</b> · Secure checkout opens in a new tab. Seller test: add <code>?checkout=stripe</code> (or paddle / gumroad / email) or <code>?ab=paddle-stripe</code> to swap providers.`);
+    plansNote(`Checkout: <b>${PROVIDER_LABEL[prov] || prov}</b> · Sign in first — your plan lands on your account automatically. Secure checkout opens in a new tab. Seller test: add <code>?checkout=stripe</code> (or paddle / gumroad / email) or <code>?ab=paddle-stripe</code> to swap providers.`);
     document.querySelectorAll("[data-plan]").forEach(b => b.onclick = () => {
       const p = cfg.PRICING.find(x => x.id === b.dataset.plan);
       if (!p.checkout) { showDlg("Free — you're already in", "No payment needed. The free search is on the homepage."); return; }
+      if (!requireSignIn()) return;
       const link = checkoutUrl(p.checkout, null, prov);
       if (!link) { showDlg("Checkout not connected yet", `${p.name} (${p.price} ${p.cadence}) via ${PROVIDER_LABEL[prov] || prov} — checkout isn't connected yet. Please check back soon.`); return; }
       window.open(link, "_blank");
@@ -164,6 +178,7 @@
     document.querySelectorAll("[data-sub-plan]").forEach(b => b.onclick = () => {
       const p = plans.find(x => x.id === b.dataset.subPlan);
       if (!p.checkout) { showDlg("Free — you're already in", "No payment needed. The free search is on the homepage."); return; }
+      if (!requireSignIn()) return;
       const link = checkoutUrl(p.checkout, null, prov);
       if (!link) { showDlg("Subscriptions coming soon", `${p.name} (${p.price} ${p.cadence}) — subscription checkout is coming soon. One-time packs work today, on the One-time tab.`); return; }
       window.open(link, "_blank");
@@ -270,6 +285,7 @@
         return;
       }
       b.onclick = () => {
+        if (!requireSignIn()) return;
         const url = checkoutUrl(def.checkout);
         if (!url) {
           showDlg("Pass checkout coming soon", def.label + " — checkout isn't connected yet. Please check back soon.");
@@ -288,6 +304,6 @@
   wireTrialStrip();
 
   if (typeof window !== "undefined") {
-    window.WS_PRICING_UI = { renderPlans: renderPlans, renderChart: renderChart, renderSubscription: renderSubscription, renderPeriod: renderPeriod, activeProvider: activeProvider, SUBSCRIPTION: SUBSCRIPTION, subCards: subCards, hostClass: hostClass, resolveCheckoutLink: resolveCheckoutLink, appendClientReference: appendClientReference, checkoutUrl: checkoutUrl, PASS_BUTTONS: PASS_BUTTONS, wireTrialStrip: wireTrialStrip, startTrial: startTrial };
+    window.WS_PRICING_UI = { renderPlans: renderPlans, renderChart: renderChart, renderSubscription: renderSubscription, renderPeriod: renderPeriod, activeProvider: activeProvider, SUBSCRIPTION: SUBSCRIPTION, subCards: subCards, hostClass: hostClass, resolveCheckoutLink: resolveCheckoutLink, appendClientReference: appendClientReference, checkoutUrl: checkoutUrl, PASS_BUTTONS: PASS_BUTTONS, wireTrialStrip: wireTrialStrip, startTrial: startTrial, requireSignIn: requireSignIn, signedInUser: signedInUser };
   }
 })();

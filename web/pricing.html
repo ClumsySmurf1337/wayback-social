@@ -97,7 +97,7 @@ th{color:var(--muted)}td a{word-break:break-all}
       <li>Never expires</li>
     </ul>
     <p><button class="btn" id="topup-buy">Buy 500 credits — $15</button></p>
-    <p class="muted">Checkout opens in a new tab via Stripe. Sign in first and the credits land on your account automatically; your balance shows on the dashboard.</p>
+    <p class="muted">Checkout opens in a new tab via Stripe. Sign in first — credits land on your account automatically; your balance shows on the dashboard.</p>
   </section>
 </main>
 <footer>ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.</footer>
@@ -129,6 +129,7 @@ window.WS_PRICING_UI.renderPeriod("monthly");
 document.getElementById("topup-buy").addEventListener("click", function () {
   // checkoutUrl appends client_reference_id when signed in, so the
   // credits land on the account with no pasting.
+  if (!window.WS_PRICING_UI.requireSignIn()) return;
   var link = window.WS_PRICING_UI.checkoutUrl("topup");
   if (!link) {
     showDlg("Checkout not connected yet", "Text-fetch top-up ($15) — checkout isn't connected yet. Please check back soon.");

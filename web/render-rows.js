@@ -91,7 +91,7 @@ function finishSearch(rows, rowSources, limit, meta){
       ? "Search stopped before any captures were found — no results yet. Resume to continue with the remaining patterns."
       : (meta.url
         ? "No captures found for that post URL. The post may never have been archived, or the URL may be wrong — check it opens in a browser first."
-        : "No captures found for that handle on this network. Try a wider date range, or check the spelling — some networks are barely archived.")
+        : "No captures found for that handle on this network. Check the spelling, try All networks, or widen the range (🔒 all-time: Starter+) — some networks are barely archived.")
       + (meta.failed ? " (" + meta.failed + " request(s) to the archive didn't answer — the archive may be slow; retry.)" : "")
       + (meta.arquivoNote ? " " + meta.arquivoNote : "")
       + (meta.ghostarchiveNote ? " " + meta.ghostarchiveNote : "")

@@ -46,6 +46,11 @@ import { SUSPENDED_ERROR, suspensionForKey } from "../_lib/suspension.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 
 export const MAX_PACK_BYTES = 10 * 1024 * 1024;
+// Per-licence monthly upload quota (distinct packs; re-presigning the
+// same sha256 is idempotent and does not consume quota). Enforced in
+// D1 pack_uploads (migration 0011; table also created lazily so a
+// missing migration cannot silently disable the quota).
+export const PACK_QUOTA_MONTHLY = { free: 5, starter: 20, pro: 50, studio: 100 };
 export const URL_TTL_SECONDS = 900; // 15 minutes
 const RETENTION_DAYS = { free: 30, starter: 365, pro: 365, studio: 365 };
 
@@ -94,24 +99,33 @@ function amzDates(now = new Date()) {
 }
 
 /** SigV4 presigned PUT URL for one R2 object. Exported for tests. */
-export async function presignPut({ accountId, accessKey, secretKey, bucket, objectKey, now }) {
+export async function presignPut({ accountId, accessKey, secretKey, bucket, objectKey, now, size, method = "PUT" }) {
   const host = `${accountId}.r2.cloudflarestorage.com`;
   const { stamp, amzdate } = amzDates(now);
   const credential = `${accessKey}/${stamp}/auto/s3/aws4_request`;
+  // Bind size + content-type into the signature on PUT: without this
+  // the declared size was advisory and a client could PUT any bytes
+  // up to R2's own limits through a 10 MB-capped presign.
+  const signed = method === "PUT" && Number.isInteger(size)
+    ? ["content-length", "content-type", "host"] : ["host"];
   const params = new URLSearchParams({
     "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
     "X-Amz-Credential": credential,
     "X-Amz-Date": amzdate,
     "X-Amz-Expires": String(URL_TTL_SECONDS),
-    "X-Amz-SignedHeaders": "host",
+    "X-Amz-SignedHeaders": signed.join(";"),
   });
+  const headerLines = signed.map((h) =>
+    h === "host" ? `host:${host}`
+    : h === "content-length" ? `content-length:${size}`
+    : "content-type:application/zip").join("\n");
   const canonicalRequest = [
-    "PUT",
+    method,
     `/${bucket}/${objectKey}`,
     params.toString(),
-    `host:${host}`,
+    headerLines,
     "",
-    "host",
+    signed.join(";"),
     "UNSIGNED-PAYLOAD",
   ].join("\n");
   const scope = `${stamp}/auto/s3/aws4_request`;
@@ -136,6 +150,37 @@ async function hmacRaw(key, data, enc) {
     "raw", typeof key === "string" ? enc.encode(key) : key,
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, enc.encode(data)));
+}
+
+export async function ensurePackTable(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS pack_uploads (
+    key_hash TEXT NOT NULL, sha256 TEXT NOT NULL, object_key TEXT NOT NULL,
+    size INTEGER NOT NULL, tier TEXT NOT NULL, created_at INTEGER NOT NULL,
+    PRIMARY KEY (key_hash, sha256))`).run();
+}
+
+/** Claim one quota slot for (keyHash, sha256). Returns
+ * {ok, used, quota, duplicate} — duplicate = same pack re-presigned. */
+export async function claimPackQuota(db, { hash, sha256, objectKey, size, tier }) {
+  await ensurePackTable(db);
+  const quota = PACK_QUOTA_MONTHLY[tier] ?? PACK_QUOTA_MONTHLY.free;
+  const now = new Date();
+  const monthStart = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) / 1000);
+  const existing = await db.prepare(
+    "SELECT sha256 FROM pack_uploads WHERE key_hash = ? AND sha256 = ?")
+    .bind(hash, sha256).first();
+  const countRow = await db.prepare(
+    "SELECT COUNT(*) AS n FROM pack_uploads WHERE key_hash = ? AND created_at >= ?")
+    .bind(hash, monthStart).first();
+  const used = countRow?.n || 0;
+  if (existing) return { ok: true, used, quota, duplicate: true };
+  if (used >= quota) return { ok: false, used, quota, duplicate: false };
+  const ins = await db.prepare(
+    `INSERT OR IGNORE INTO pack_uploads
+     (key_hash, sha256, object_key, size, tier, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(hash, sha256, objectKey, size, tier, Math.floor(Date.now() / 1000)).run();
+  const duplicate = !ins.meta || ins.meta.changes === 0;
+  return { ok: true, used: duplicate ? used : used + 1, quota, duplicate };
 }
 
 export async function onRequest(context) {
@@ -196,12 +241,26 @@ export async function onRequest(context) {
     return json({ error: "R2 not configured — upload unavailable", valid: true, tier, status }, 503);
   }
   const bucket = env.PACKS_BUCKET || "deletedproof-packs";
+  let quotaInfo = null;
+  if (env.DB) {
+    try {
+      quotaInfo = await claimPackQuota(env.DB, {
+        hash: await keyHash(key), sha256, objectKey, size, tier });
+    } catch (e) {
+      return json({ error: "pack quota check failed — upload unavailable", valid: true, tier, status }, 503);
+    }
+    if (!quotaInfo.ok) {
+      return json({ error: `monthly pack upload quota used up (${quotaInfo.used}/${quotaInfo.quota} for ${tier})`,
+        valid: true, tier, status, quota: quotaInfo }, 403);
+    }
+  }
   const uploadUrl = await presignPut({
     accountId: R2_ACCOUNT_ID,
     accessKey: R2_ACCESS_KEY_ID,
     secretKey: R2_SECRET_ACCESS_KEY,
     bucket,
     objectKey,
+    size,
   });
   return json({
     valid: true, tier, status,
@@ -214,6 +273,8 @@ export async function onRequest(context) {
     expires_in: URL_TTL_SECONDS,
     retention_days: RETENTION_DAYS[tier] ?? 365,
     method: "PUT",
+    quota: quotaInfo,
+    required_headers: { "Content-Type": "application/zip", "Content-Length": String(size) },
     note: "PUT the ZIP to upload_url within 15 minutes, Content-Type: application/zip. "
       + "Then confirm it with POST /api/pack-confirm (coming with the Paddle go-live).",
   });
