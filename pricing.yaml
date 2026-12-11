@@ -1,11 +1,21 @@
-# DeletedProof pricing — SINGLE SOURCE OF TRUTH (v1.3).
+# DeletedProof pricing — SINGLE SOURCE OF TRUTH (v1.4).
 #
 # To change a price or a cap: edit this file, then run:
 #   python scripts/sync_pricing.py
-# That regenerates wayback_social/plans.py (caps, features, labels) and
-# web/config.js (PRICING, FEATURE_CHART, fee math). Never edit those
+# That regenerates wayback_social/plans.py (caps, features, labels,
+# subscription prices) and web/config.js (PRICING,
+# SUBSCRIPTION_PRICING, FEATURE_CHART, fee math). Never edit those
 # generated blocks by hand — scripts/sync_pricing.py --check fails the
 # build if they drift from this file.
+#
+# Subscriptions (issue #33, decided 2026-11-27): the main model,
+# one-time packs alongside. Starter/Pro/Studio carry a
+# `subscription:` block (monthly = launch one-time price, annual =
+# 10x monthly = 2 months free). Caps are the tier caps above —
+# a subscription buys the same caps plus cloud-saved packs, monthly
+# text-fetch credits and (Studio) 10 evidence reports/month while
+# subscribed. Bundle and Free have no subscription. No trial at
+# launch — the free tier is the trial.
 #
 # Launch pricing ends after 90 days or 500 buyers, then regular prices
 # apply. Fees: Paddle 5% + 50c, Stripe 2.9% + 30c.
@@ -70,6 +80,9 @@ tiers:
     launch: 9
     regular: 19
     cadence: "one-time"
+    subscription:
+      monthly: 9
+      annual: 90
     blurb: "The cheap pack. One deleted post is worth $9."
     cta: "Buy Starter — $9"
     checkout: "starter"
@@ -95,6 +108,9 @@ tiers:
     launch: 19
     regular: 29
     cadence: "one-time"
+    subscription:
+      monthly: 19
+      annual: 190
     blurb: "Launch price — less than one month of Social Catfish ($27.48/mo)."
     cta: "Buy Pro Pack — $19"
     checkout: "pro"
@@ -120,6 +136,9 @@ tiers:
     launch: 49
     regular: 99
     cadence: "one-time"
+    subscription:
+      monthly: 49
+      annual: 490
     blurb: "A pack for teams, researchers and newsrooms — 10 evidence-pack reports included."
     cta: "Buy Studio — $49"
     checkout: "studio"
