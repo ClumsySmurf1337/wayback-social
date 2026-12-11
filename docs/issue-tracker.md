@@ -237,3 +237,15 @@ Live site confirmed serving the new build (fresh browser load 18:19 EST + all tr
 - LICENCE_ED25519_PRIVATE_KEY: assistant cannot set it from the VM (refused). Plan: John generates fresh keypair (zero keys minted, rotation free), pastes private key into Pages env (both envs), sends public key for API set; old .licence-keygen.txt shredded after. Verified old private matches current Pages public key.
 - WAF rate-limit rule (30 req/10s/IP on /api/*, deletedproof hosts): creation pending John's approval card; free plan period=10 only.
 - E2E full suite: 135 passed, 1 skipped. Batch push: web+functions committed to develop; tests/docs/guides uploading.
+
+## Preview validation — 2026-12-11 ~05:43 EST
+- CI #82 on develop 21562de: SUCCESS.
+- Preview homepage/dashboard/sign-in modal OK (dev Clerk "Sign in to Socialz"). No CLI text.
+- Free search RUNS signed-out (bot check off works): juliawalterz X 2020-2023 completed all 5 source steps, 0 captures, "2 archive requests didn't answer" (CDX flake). Rows-render proof pending jack retest.
+- BUG FOUND: /pricing + /research ERR_TOO_MANY_REDIRECTS on preview. Cause: web/_redirects /pricing -> /pricing.html 302 vs Pages clean-URL 308 /pricing.html -> /pricing. Fix: rules removed locally 2026-12-11, upload + revalidate in flight. Merge to main held until green.
+- Subscriptions backend BUILT locally 2026-12-11 (migration 0006, webhook sub/invoice/dispute events, effectiveTier+grace, monthly credits grant, pricing.yaml v1.4 + sync; 18 new tests). Sandbox recurring catalog created: 6 prices+links (starter/pro/studio x month/year $9/$90/$19/$190/$49/$490, metadata tier+billing_period, subscription_data metadata). Decisions flagged for John: annual credits 12x upfront; sub buyers get no licence key (CLI access question); dispute doesn't claw back granted credits.
+- Suspension BUILT locally 2026-12-11 (migration 0009, admin endpoint ADMIN_SECRET-gated 503-until-set, enforcement 403 on licence-check/link/evidence/packs/credits, Clerk ban best-effort, audit log; 13 tests). John must set ADMIN_SECRET.
+- Enforcement BUILT 2026-12-11: server tier caps/clamps, keyword Pro+ gate, live-check Starter+ gate, D1 rate limits (migration 0010), CORS own-hosts, CDX timeout. Web sends x-licence-key + Clerk Bearer; 403/429 upgrade prompts.
+- Trial/passes BUILT 2026-12-11 (#34): migration 0007, /api/trial, webhook pass branch, pricing strip; sandbox pass links created + wired (test host only). Evidence account path (pass/sub consume, idempotent) + dashboard pass display + auth pass tier BUILT. Refunded intro pass still counts used (John call to change).
+- Fix: subscription checkout no longer writes sub tier into users.tier (lapsed sub kept caps). Search status-line copy fixed (showing-first-N, partial-failure wording).
+- Pending John tap: migrations 0006/0009/0010 (+0007 now) apply + STRIPE_PRICE_IDS/APP_URL env. E2E running.
