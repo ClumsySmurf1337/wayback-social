@@ -139,9 +139,14 @@ test("tampered DP2 key is rejected", async () => {
   // chars fully determines decoded bytes, so a mid-signature
   // tamper always changes the signature.
   const key = studioKey();
-  const dash = key.lastIndexOf("-");
-  const mid = dash + 1 + Math.floor((key.length - dash - 1) / 2);
-  const bad = key.slice(0, mid) + (key[mid] === "A" ? "B" : "A") + key.slice(mid + 1);
+  // Parse the DP2 segments — never lastIndexOf("-"): base64url
+  // signatures contain "-" themselves, so a dash near the end put
+  // the "mid" tamper back in the padding bits (CI #97, 2026-12-11).
+  const parts = key.split("-");
+  const sig = parts.slice(3).join("-");
+  const mid = 40;
+  const badSig = sig.slice(0, mid) + (sig[mid] === "A" ? "B" : "A") + sig.slice(mid + 1);
+  const bad = parts.slice(0, 3).join("-") + "-" + badSig;
   const { body } = await call({ key: bad, size: 1024, sha256: SHA });
   assert.equal(body.valid, false);
 });
