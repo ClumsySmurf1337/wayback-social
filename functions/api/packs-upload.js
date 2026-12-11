@@ -43,6 +43,7 @@
 // Access (no free tier), never a paid plan, until paying customers.
 import { verifyKey, keyHash } from "../_lib/dp2.js";
 import { SUSPENDED_ERROR, suspensionForKey } from "../_lib/suspension.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
 
 export const MAX_PACK_BYTES = 10 * 1024 * 1024;
 export const URL_TTL_SECONDS = 900; // 15 minutes
@@ -139,6 +140,9 @@ async function hmacRaw(key, data, enc) {
 
 export async function onRequest(context) {
   const { request, env } = context;
+  const limited = await checkRateLimit(env, request,
+    { tier: "free", source: "anonymous" }, undefined, "auth");
+  if (limited) return json({ error: limited.body.error }, 429);
   if (request.method !== "POST") return json({ error: "POST only" }, 405);
   let body;
   try {

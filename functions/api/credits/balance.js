@@ -31,6 +31,7 @@ import {
 import {
   SUSPENDED_ERROR, isUserSuspended, suspensionForKey,
 } from "../../_lib/suspension.js";
+import { checkRateLimit } from "../../_lib/rate-limit.js";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -133,6 +134,9 @@ async function handleGet(request, env) {
 
 export async function onRequest(context) {
   const { request, env } = context;
+  const limited = await checkRateLimit(env, request,
+    { tier: "free", source: "anonymous" }, undefined, "auth");
+  if (limited) return json({ error: limited.body.error }, 429);
   try {
     if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
     return await handleGet(request, env);

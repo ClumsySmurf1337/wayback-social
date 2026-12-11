@@ -18,7 +18,11 @@
 <meta property="og:title" content="Changelog v1.2–v1.5 — ArchiveCheck">
 <meta property="og:description" content="What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks, full-text search, and the search proxy.">
 <meta property="og:url" content="https://deletedproof.northforgelabs.dev/guides/changelog-v1-2-to-v1-5/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://deletedproof.northforgelabs.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://deletedproof.northforgelabs.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog v1.2–v1.5 — ArchiveCheck">
 <meta name="twitter:description" content="What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks, full-text search, and the search proxy.">
 <script type="application/ld+json">
@@ -74,7 +78,7 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
       <li><b>Live crawling:</b> Bluesky and Mastodon public APIs, YouTube oEmbed and channel RSS, X/TikTok oEmbed existence checks — the live half of the deleted diff. Reddit live is dead without OAuth, and stays labelled archive-only.</li>
       <li><b>Bigger index:</b> full-text search, extra social captures with dates, and a broad monthly crawl merged into every search.</li>
       <li><b>Web tiers that work:</b> licence keys checked in the browser, per-tier caps enforced in the search, export formats gated by tier, and a dashboard with usage, history, and a licence box.</li>
-      <li><b>CDX proxy:</b> the live site's search used to fail on archive.org CORS and fall back to demo data. A Pages Function now proxies CDX same-origin — the search on the deployed site is real.</li>
+      <li><b>CDX proxy:</b> the live site's search used to fail on cross-origin restrictions and fall back to demo data. A Pages Function now proxies CDX same-origin — the search on the deployed site is real.</li>
       <li><b>Analytics:</b> Cloudflare Web Analytics (free, cookieless) + a weekly SEO report format. Never tracks searched handles, results, or keys.</li>
     </ul>
   </section>

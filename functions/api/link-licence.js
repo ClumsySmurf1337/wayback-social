@@ -46,6 +46,7 @@ import {
 import { effectiveTier, maxTier } from "../_lib/subscription.js";
 import { activePass, claimPasses, passState } from "../_lib/passes.js";
 import { tierSeats } from "../_lib/stripe-tier.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
 
 /* Seats (pricing.yaml: Studio/Bundle 5, everything else 1): a
  * licence key may be linked to at most `seats` distinct Clerk
@@ -205,6 +206,9 @@ function bearerToken(request) {
 
 export async function onRequest(context) {
   const { request, env } = context;
+  const limited = await checkRateLimit(env, request,
+    { tier: "free", source: "anonymous" }, undefined, "auth");
+  if (limited) return json({ error: limited.body.error }, 429);
   try {
     if (!env || !env.DB) {
       return json({ error: "D1 database not configured yet (DB binding) — see docs/clerk-auth.md §4" }, 503);

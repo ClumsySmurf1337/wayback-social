@@ -55,6 +55,7 @@
 // see docs/stripe-vs-clerk.md §5.
 import { keyHash } from "../_lib/dp2.js";
 import { verifyLicenceKey } from "../_lib/verify-key.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
 
 const STRIPE_API = "https://api.stripe.com/v1/billing_portal/sessions";
 // Test-mode portal configuration (created 2026-11-27, verified live
@@ -73,6 +74,9 @@ function json(body, status = 200) {
 
 export async function onRequest(context) {
   const { request, env } = context;
+  const limited = await checkRateLimit(env, request,
+    { tier: "free", source: "anonymous" }, undefined, "auth");
+  if (limited) return json({ error: limited.body.error }, 429);
   try {
     if (request.method !== "POST") return json({ error: "POST only" }, 405);
     if (!env.DB) {
