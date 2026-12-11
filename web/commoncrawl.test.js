@@ -212,7 +212,7 @@ async function main() {
       { net: "x", id: "https://twitter.com/jack/status/20", limit: 20, from: "", to: "",
         addRow, urlPattern: "https://twitter.com/jack/status/20" });
     check("URL mode: one step", urlSteps.length, 1);
-    check("URL mode: step label names the post", urlSteps[0].label, "Common Crawl — this post");
+    check("URL mode: step label names the post", urlSteps[0].label, "Broad index — this post");
     await urlSteps[0].run();
     check("URL mode: step adds both rows", seen.length, 2);
     check("URL mode: rows tagged commoncrawl", seen.map((s) => s[1]),
@@ -237,14 +237,14 @@ async function main() {
     });
     await ctx.sandbox.search(false);
     check("commoncrawl-only finds 2 captures", ctx.status().includes("Found 2 capture(s)"), true);
-    checkHas("commoncrawl-only status shows per-source counts", ctx.status(), "Common Crawl: 2");
+    check("commoncrawl-only status hides source names", /Common Crawl|Wayback/.test(ctx.status()), false);
     check("commoncrawl-only renders 2 rows", ctx.renderedRows(), 2);
     check("commoncrawl-only row sources are commoncrawl",
       ctx.getRows().sources, ["commoncrawl", "commoncrawl"]);
     checkHas("commoncrawl-only snapshot links point at the CC index",
       ctx.renderedHtml(), "index.commoncrawl.org/CC-MAIN-2026-47-index");
-    checkHas("commoncrawl-only rows carry the Common Crawl label",
-      ctx.renderedHtml(), "Common Crawl");
+    checkHas("commoncrawl-only rows carry the ArchiveCheck label",
+      ctx.renderedHtml(), "ArchiveCheck");
     // "All archives": the shared capture (Wayback row, also
     // returned by the Arquivo.pt and Ghostarchive mocks) dedupes
     // to one row, Wayback winning the tie; the Common Crawl-only
@@ -257,7 +257,7 @@ async function main() {
     });
     await ctxB.sandbox.search(false);
     check("both finds 3 captures (shared row deduped)", ctxB.status().includes("Found 3 capture(s)"), true);
-    checkHas("both status shows Wayback + Common Crawl counts", ctxB.status(), "Wayback: 1 · Common Crawl: 2");
+    check("both status hides source names", /Common Crawl|Wayback/.test(ctxB.status()), false);
     check("both renders 3 rows", ctxB.renderedRows(), 3);
     check("both row sources are wayback then commoncrawl",
       ctxB.getRows().sources, ["wayback", "commoncrawl", "commoncrawl"]);

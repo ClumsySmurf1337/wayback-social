@@ -89,7 +89,7 @@ async function fetchPattern(pat, id, limit, from, to, signal){
   const res = await fetch(url.toString(), opts);
   if(!res.ok) {
     if (usingProxy && window.WS_API_AUTH) {
-      await window.WS_API_AUTH.throwIfProxyError(res, "The Wayback Machine");
+      await window.WS_API_AUTH.throwIfProxyError(res, "The index");
     }
     throw new Error("archive answered HTTP " + res.status);
   }

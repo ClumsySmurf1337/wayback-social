@@ -50,7 +50,7 @@ let lastDemo = false;
 function showFailure(q){
   $("status").textContent = "Live search didn't complete — the archive didn't answer in time. No results are shown, because none were returned.";
   const arquivoOnly = q.source === "arquivo";
-  $("notice").textContent = "The archive is slow or unreachable right now. Your search was not run — try again, or open the same query directly on " + (arquivoOnly ? "arquivo.pt." : "web.archive.org.");
+  $("notice").textContent = "The index is slow or unreachable right now. Your search was not run — try again in a minute.";
   const fa = $("fail-actions");
   if (fa) fa.hidden = false;
   const link = $("cdx-link");
@@ -70,7 +70,7 @@ function showFailure(q){
       if (q.from) u.searchParams.set("from", q.from);
       if (q.to) u.searchParams.set("to", q.to);
       link.href = u.toString();
-      link.textContent = "Open this query on arquivo.pt";
+      link.textContent = "Open this query in the archive";
     } else {
       // In single-post-URL mode the link is the exact post URL.
       const pat = q.url || ((NETWORKS[q.net] && NETWORKS[q.net].patterns[0]) || "");
@@ -81,7 +81,7 @@ function showFailure(q){
       if (q.from) u.searchParams.set("from", q.from);
       if (q.to) u.searchParams.set("to", q.to);
       link.href = u.toString();
-      link.textContent = "Open this query on web.archive.org";
+      link.textContent = "Open this query in the archive";
     }
   }
   lastDemo = !!q.demo;
@@ -166,6 +166,8 @@ async function searchBroad(id, limit, from, to){
     const failedPatterns = perNet.reduce((a, p) => a + (p.failedPatterns || 0), 0);
     const stopped = job && job.state === "stopped";
     const bits = [`Handle @${id} found on ${found.length}/${nets.length} networks (${currentTier()} tier — ${caps.find_networks} networks max).`];
+    const lockedNets = Object.keys(NETWORKS).length - nets.length;
+    if (lockedNets > 0) bits.push(`Slim preview: ${lockedNets} more networks are locked on ${currentTier()} — Pro checks all 14.`);
     if (stopped) bits.push("Search stopped early — partial results.");
     if (failedNets.length) bits.push(failedNets.length + " network(s) didn't answer (" + failedNets.map(p => NETWORKS[p.net].name).join(", ") + ") — results may be incomplete.");
     else if (failedPatterns) bits.push(failedPatterns + " request(s) to the archive didn't answer — results may be incomplete.");
@@ -182,7 +184,7 @@ async function searchBroad(id, limit, from, to){
           const ts = r[1], orig = r[2];
           return `<tr><td>${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}</td>` +
             `<td><a href="${orig}" target="_blank" rel="noopener">${orig}</a></td>` +
-            `<td><a href="https://web.archive.org/web/${ts}/${orig}" target="_blank" rel="noopener">web.archive.org/web/${ts}/…</a></td>` +
+            `<td><a href="https://web.archive.org/web/${ts}/${orig}" target="_blank" rel="noopener">Archived snapshot</a></td>` +
             `<td>${r[4] || ""} · ${r[3] || ""}</td></tr>`;
         }).join("");
         return `<h3>${NETWORKS[p.net].name} — ${p.count} capture${p.count === 1 ? "" : "s"}${p.count > SAMPLES_PER_NETWORK ? ` (showing ${p.samples.length})` : ""}</h3>` +

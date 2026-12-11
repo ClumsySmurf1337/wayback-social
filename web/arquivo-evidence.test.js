@@ -40,8 +40,8 @@ async function main() {
     check("wayback citation still links web.archive.org",
       recs[0].archived_post_url,
       "https://web.archive.org/web/20230101120000/https://twitter.com/jack/status/1");
-    checkHas("citation text names the Arquivo.pt source",
-      buildCitationText(recs, {}), "source: Arquivo.pt");
+    checkHas("citation text names the ArchiveCheck index source",
+      buildCitationText(recs, {}), "source: ArchiveCheck index");
     // No sources passed (diff rows, older callers): defaults Wayback.
     const legacy = recordsFromRows([W_ROW1], ["x"]);
     check("recordsFromRows without sources defaults to Wayback",
@@ -64,8 +64,8 @@ async function main() {
         live_verdict: "", live_http_status: "", live_checked_at: "" },
     ];
     const pack = await buildEvidencePack(records, { network: "x", identifier: "jack" });
-    check("mixed pack manifest names both archives",
-      pack.manifest.source, "Wayback Machine CDX API + Arquivo.pt");
+    check("mixed pack manifest names the ArchiveCheck index",
+      pack.manifest.source, "ArchiveCheck index");
     check("mixed pack filename is a zip", pack.filename.endsWith(".zip"), true);
     // Minimal stored-ZIP reader (same shape as osint-tools.test.js):
     // walk local headers and pull out report.html + README.txt.
@@ -82,12 +82,12 @@ async function main() {
     }
     const report = new TextDecoder().decode(files["report.html"]);
     const readme = new TextDecoder().decode(files["README.txt"]);
-    checkHas("mixed pack report names Arquivo.pt", report, "Arquivo.pt");
-    checkHas("mixed pack report still names the Wayback Machine", report, "Wayback Machine CDX API");
-    checkHas("mixed pack README names both archives", readme, "Wayback Machine CDX API + Arquivo.pt");
+    check("mixed pack report hides source names", /Arquivo\.pt|Wayback Machine/.test(report), false);
+    checkHas("mixed pack report names the ArchiveCheck index", report, "ArchiveCheck index");
+    checkHas("mixed pack README names the ArchiveCheck index", readme, "ArchiveCheck index");
     const manifestInZip = JSON.parse(new TextDecoder().decode(files["manifest.json"]));
-    check("mixed pack manifest in the zip names both archives",
-      manifestInZip.source, "Wayback Machine CDX API + Arquivo.pt");
+    check("mixed pack manifest in the zip names the ArchiveCheck index",
+      manifestInZip.source, "ArchiveCheck index");
     // The pack CSV keeps its schema; the source rides on the URL host.
     const csv = new TextDecoder().decode(files["captures.csv"]);
     checkHas("mixed pack CSV has the arquivo.pt snapshot link", csv, "arquivo.pt/wayback/20230301120000/");

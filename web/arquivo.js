@@ -131,9 +131,9 @@
     var res = await fetch(url.toString(), fetchOpts);
     if (!res.ok) {
       if (usingProxy && window.WS_API_AUTH) {
-        await window.WS_API_AUTH.throwIfProxyError(res, "Arquivo.pt");
+        await window.WS_API_AUTH.throwIfProxyError(res, "The index");
       }
-      throw new Error("Arquivo.pt answered HTTP " + res.status);
+      throw new Error("The index answered HTTP " + res.status);
     }
     var rows;
     if (usingProxy) {
@@ -169,7 +169,7 @@
       return await fetchArquivo(opts, ctrl.signal);
     } catch (e) {
       if (timedOut && e && e.name === "AbortError") {
-        var err = new Error("Arquivo.pt fetch timed out after " + Math.round(ms / 1000) + "s");
+        var err = new Error("Index fetch timed out after " + Math.round(ms / 1000) + "s");
         err.name = "TimeoutError";
         throw err;
       }
@@ -198,7 +198,7 @@
     // URL). Mirrors the package's --url pattern [post_url].
     if (ctx.urlPattern) {
       steps.push({
-        label: "Arquivo.pt — this post",
+        label: "Full-text index — this post",
         run: async function (signal) {
           var rows = await fetchArquivoTimed(
             { mode: "cdx", pattern: ctx.urlPattern, handle: ctx.id,
@@ -215,7 +215,7 @@
     }
     if (ctx.keyword) {
       steps.push({
-        label: "Arquivo.pt — keyword \"" + ctx.keyword + "\"",
+        label: "Full-text index — keyword \"" + ctx.keyword + "\"",
         run: async function (signal) {
           var rows = await fetchArquivoTimed(
             { mode: "keyword", keyword: ctx.keyword, handle: ctx.id,
@@ -233,7 +233,7 @@
     var patterns = patternsFor(ctx.net) || [];
     patterns.forEach(function (pat, i) {
       steps.push({
-        label: "Arquivo.pt — pattern " + (i + 1) + "/" + patterns.length,
+        label: "Full-text index — pattern " + (i + 1) + "/" + patterns.length,
         run: async function (signal) {
           var rows = await fetchArquivoTimed(
             { mode: "cdx", pattern: pat, handle: ctx.id,
@@ -284,17 +284,17 @@
     if (src) src.disabled = !!broadOn;
     if (!note) return;
     if (broadOn) {
-      note.textContent = "All-network search checks the Wayback Machine only for each network. A single-network search always checks all archives.";
+      note.textContent = "All-network search checks the ArchiveCheck index for each network.";
     } else if (v === "arquivo") {
-      note.textContent = "Arquivo.pt — the only archive with full-text search. Results are at least a year old (embargo) and Portuguese-weighted; per-handle listing covers X, Bluesky and Mastodon — type a keyword (Pro) for other networks.";
+      note.textContent = "Full-text index — keyword search inside archived post text (Pro). Full-text results are at least a year old; per-handle listing covers X, Bluesky and Mastodon — type a keyword for other networks.";
     } else if (v === "ghostarchive") {
-      note.textContent = "Ghostarchive — a volunteer archive that holds captures the others missed, and misses plenty they hold. Coverage is uneven by network; per-handle listing covers X and Bluesky only. Dates come from its results table — an undated row is shown undated, never faked.";
+      note.textContent = "Social index — extra captures other checks miss. Coverage is uneven by network; per-handle listing covers X and Bluesky only. Undated rows are shown undated, never faked.";
     } else if (v === "commoncrawl") {
-      note.textContent = "Common Crawl — a monthly broad crawl since 2008. Slow and flaky by design: the search retries with backoff and says so honestly when the index doesn't answer. Captures link to the index record itself — Common Crawl has no replay URL.";
+      note.textContent = "Broad index — a monthly broad crawl. Slow by design: the search retries with backoff and says so honestly when it doesn't answer.";
     } else if (v === "both") {
-      note.textContent = "All archives — Wayback first, then Arquivo.pt, Ghostarchive and Common Crawl (slowest, last). Arquivo.pt results are at least a year old and Portuguese-weighted; Ghostarchive coverage is uneven; Common Crawl links to index records, not replays.";
+      note.textContent = "ArchiveCheck index — every check runs together and results merge into one list. Full-text results are at least a year old; coverage is uneven by network.";
     } else {
-      note.textContent = "Wayback Machine — the largest archive. Switch to Arquivo.pt for full-text keyword search (Pro), Ghostarchive for captures the others missed, Common Crawl for the broad crawl, or search all archives.";
+      note.textContent = "ArchiveCheck index — the full merged index, including keyword full-text search (Pro).";
     }
   }
 

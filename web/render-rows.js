@@ -20,16 +20,10 @@
 // (Track K fix, 2026-11-27 — the collision broke every search
 // render; see TEST-REPORT.md Track K §2.)
 function rowSourceLabel(src){
-  if (src === "arquivo") return "Arquivo.pt";
-  if (src === "ghostarchive") return "Ghostarchive";
-  if (src === "commoncrawl") return "Common Crawl";
-  return "Wayback";
+  return "ArchiveCheck";
 }
 function snapLabelFor(src, ts, extra){
-  if (src === "arquivo") return "arquivo.pt/wayback/" + ts + "/…";
-  if (src === "ghostarchive") return extra ? "ghostarchive.org/archive/" + extra : "ghostarchive.org/search?…";
-  if (src === "commoncrawl") return "index.commoncrawl.org/" + (extra || "CC-MAIN-2026-47") + "-index";
-  return "web.archive.org/web/" + ts + "/…";
+  return "Archived snapshot";
 }
 function renderRows(rows, sources){
   setLastRows(rows, null, sources);
@@ -66,12 +60,7 @@ function renderRows(rows, sources){
       + (dates.length
         ? `<div><b>${dates[0].slice(0,4)}</b>earliest</div><div><b>${dates[dates.length-1].slice(0,4)}</b>latest</div>`
         : `<div><b>—</b>no dated captures</div>`)
-      + (multi
-        ? `<div><b>${counts.wayback}</b>Wayback</div>`
-          + (counts.arquivo ? `<div><b>${counts.arquivo}</b>Arquivo.pt</div>` : "")
-          + (counts.ghostarchive ? `<div><b>${counts.ghostarchive}</b>Ghostarchive</div>` : "")
-          + (counts.commoncrawl ? `<div><b>${counts.commoncrawl}</b>Common Crawl</div>` : "")
-        : "")
+      + ""
     : "";
 }
 // Shared tail of a single-network search: sort, label the outcome
@@ -105,14 +94,6 @@ function finishSearch(rows, rowSources, limit, meta){
     const bits = [meta.url
       ? `Found ${rows.length} capture(s) of this post on ${NETWORKS[meta.net].name}.${shownNote}`
       : `Found ${rows.length} capture(s) for @${meta.id} on ${NETWORKS[meta.net].name}.${shownNote}`];
-    if (meta.counts && (meta.counts.wayback || meta.counts.arquivo || meta.counts.ghostarchive || meta.counts.commoncrawl)) {
-      const parts = [];
-      if (meta.counts.wayback || meta.counts.arquivo || meta.counts.ghostarchive || meta.counts.commoncrawl) parts.push(`Wayback: ${meta.counts.wayback || 0}`);
-      if (meta.counts.arquivo) parts.push(`Arquivo.pt: ${meta.counts.arquivo}`);
-      if (meta.counts.ghostarchive) parts.push(`Ghostarchive: ${meta.counts.ghostarchive}`);
-      if (meta.counts.commoncrawl) parts.push(`Common Crawl: ${meta.counts.commoncrawl}`);
-      bits.push(parts.join(" · ") + ".");
-    }
     if (meta.stopped) bits.push("Search stopped early — partial results.");
     if (meta.failed) bits.push(meta.failed + " request(s) didn't answer — results may be incomplete.");
     // "Showing X only" is only true when the failed source
@@ -120,13 +101,13 @@ function finishSearch(rows, rowSources, limit, meta){
     // several) must not claim the other source is all there is.
     const counts = meta.counts || {};
     if (meta.failedArquivo) bits.push(counts.arquivo
-      ? "Arquivo.pt didn't answer for part of the search — some captures may be missing."
-      : "Arquivo.pt didn't answer — showing Wayback results only.");
+      ? "Part of the index didn't answer — some captures may be missing."
+      : "Part of the index didn't answer — results may be incomplete.");
     if (meta.failedWayback) bits.push(counts.wayback
-      ? "The Wayback Machine didn't answer for part of the search — some captures may be missing."
-      : "The Wayback Machine didn't answer — showing Arquivo.pt results only.");
-    if (meta.failedGhostarchive) bits.push("Ghostarchive didn't answer — its captures are missing from these results.");
-    if (meta.failedCommoncrawl) bits.push("Common Crawl index didn't answer — its captures are missing from these results.");
+      ? "Part of the index didn't answer — some captures may be missing."
+      : "Part of the index didn't answer — results may be incomplete.");
+    if (meta.failedGhostarchive) bits.push("Part of the index didn't answer — some captures may be missing.");
+    if (meta.failedCommoncrawl) bits.push("Part of the index didn't answer — some captures may be missing.");
     if (meta.arquivoNote) bits.push(meta.arquivoNote);
     if (meta.ghostarchiveNote) bits.push(meta.ghostarchiveNote);
     if (meta.commoncrawlNote) bits.push(meta.commoncrawlNote);

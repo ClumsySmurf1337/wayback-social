@@ -55,7 +55,7 @@ async function main() {
     ctx.setFetch(routeBoth());
     await ctx.sandbox.search(false);
     check("arquivo-only finds 2 captures", ctx.status().includes("Found 2 capture(s)"), true);
-    checkHas("arquivo-only status shows per-source counts", ctx.status(), "Wayback: 0 · Arquivo.pt: 2");
+    check("arquivo-only status hides source names", /Wayback|Arquivo/.test(ctx.status()), false);
     check("arquivo-only renders 2 rows", ctx.renderedRows(), 2);
     check("arquivo-only row sources are arquivo",
       ctx.getRows().sources, ["arquivo", "arquivo"]);
@@ -63,8 +63,8 @@ async function main() {
       ctx.renderedHtml(), "arquivo.pt/wayback/20230101120000/");
     check("arquivo-only table shows no Wayback link",
       ctx.renderedHtml().includes("web.archive.org"), false);
-    checkHas("arquivo-only rows carry the Arquivo.pt label",
-      ctx.renderedHtml(), "Arquivo.pt");
+    checkHas("arquivo-only rows carry the ArchiveCheck label",
+      ctx.renderedHtml(), "ArchiveCheck");
     check("arquivo-only calls /api/arquivo, not /api/cdx",
       ctx.fetchCalls.filter((u) => u.includes("/api/cdx")).length, 0);
   }
@@ -76,7 +76,7 @@ async function main() {
     ctx.setFetch(routeBoth());
     await ctx.sandbox.search(false);
     check("both finds 3 captures (dup merged)", ctx.status().includes("Found 3 capture(s)"), true);
-    checkHas("both status shows per-source counts", ctx.status(), "Wayback: 2 · Arquivo.pt: 1");
+    check("both status hides source names", /Wayback|Arquivo/.test(ctx.status()), false);
     check("both renders 3 rows", ctx.renderedRows(), 3);
     check("both row sources: Wayback wins the shared capture",
       ctx.getRows().sources, ["wayback", "wayback", "arquivo"]);
@@ -140,7 +140,7 @@ async function main() {
     await ctx.sandbox.search(false);
     check("arquivo 500 still shows Wayback rows", ctx.status().includes("Found 2 capture(s)"), true);
     check("arquivo 500 renders 2 rows", ctx.renderedRows(), 2);
-    checkHas("arquivo 500 names the failed source", ctx.status(), "Arquivo.pt didn't answer");
+    checkHas("arquivo 500 notes partial index failure", ctx.status(), "Part of the index didn't answer");
     check("arquivo 500 does not show the failure actions", ctx.failHidden(), true);
   }
 

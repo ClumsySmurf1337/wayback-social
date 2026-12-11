@@ -33,11 +33,11 @@ window.WAYBACK_SOCIAL_CONFIG = {
                  studio: "https://checkout.paddle.com/REPLACE_PADDLE_STUDIO",
                  bundle: "https://checkout.paddle.com/REPLACE_PADDLE_BUNDLE",
                  topup: "https://checkout.paddle.com/REPLACE_PADDLE_TOPUP" },
-      stripe:  { starter: "https://buy.stripe.com/6oUaEX3Xm3NB16E8Ik3sI04",
-                 pro: "https://buy.stripe.com/eVq6oHdxWck7dTqf6I3sI00",
-                 studio: "https://buy.stripe.com/28EeVd79ydobeXu2jW3sI01",
-                 bundle: "https://buy.stripe.com/4gM9AT3XmdobbLie2E3sI03",
-                 topup: "https://buy.stripe.com/bJe7sLdxW4RF02Ae2E3sI02",
+      stripe:  { starter: { test: "https://buy.stripe.com/test_00w4gz5YB0dZ9qA1SU9Ve01", live: "https://buy.stripe.com/6oUaEX3Xm3NB16E8Ik3sI04" },
+                 pro: { test: "https://buy.stripe.com/test_7sYeVdev7e4PgT21SU9Ve00", live: "https://buy.stripe.com/eVq6oHdxWck7dTqf6I3sI00" },
+                 studio: { test: "https://buy.stripe.com/test_28EcN54Ux5yj6eo2WY9Ve02", live: "https://buy.stripe.com/28EeVd79ydobeXu2jW3sI01" },
+                 bundle: { test: "https://buy.stripe.com/test_3cI6oHfzb3qb0U42WY9Ve03", live: "https://buy.stripe.com/4gM9AT3XmdobbLie2E3sI03" },
+                 topup: { test: "https://buy.stripe.com/test_cNidR93QtgcX9qA2WY9Ve04", live: "https://buy.stripe.com/bJe7sLdxW4RF02Ae2E3sI02" },
                  // Subscriptions (#33): sandbox Payment Links exist;
                  // live links are created at switch-to-live. Host
                  // selection in pricing-ui.js: *.pages.dev + localhost
@@ -93,8 +93,8 @@ window.WAYBACK_SOCIAL_CONFIG = {
   PRICING: [
     {
       id: "free", name: "Free", price: "$0", cadence: "forever",
-      blurb: "Try it. Capped, but genuinely useful.",
-      features: ["25 captures per search", "3 networks per broad search", "3 targets per batch", "Text fetch for 5 posts", "CSV export"],
+      blurb: "Try it. A taste — paid tiers do the real digging.",
+      features: ["10 captures per search", "2 networks per broad search", "1 targets per batch", "Text fetch for 2 posts", "CSV export"],
       cta: "Start free", checkout: null, featured: false,
     },
     {
@@ -134,14 +134,14 @@ window.WAYBACK_SOCIAL_CONFIG = {
     studio: { monthly: 49, annual: 490, monthly_label: "$49/mo", annual_label: "$490/yr", checkout_monthly: "studio_monthly", checkout_annual: "studio_annual" },
   },
   FEATURE_CHART: [
-    {label: "Captures per search", values: {free: "25", starter: "250", pro: "2,500", studio: "25,000", bundle: "25,000"}},
-    {label: "Networks per broad search (find)", values: {free: "3", starter: "7", pro: "All 14", studio: "All 14", bundle: "All 14"}},
-    {label: "Batch targets per run", values: {free: "3", starter: "10", pro: "50", studio: "200", bundle: "200"}},
-    {label: "Replay-text fetches per search", values: {free: "5", starter: "100", pro: "1,000", studio: "10,000", bundle: "10,000"}},
+    {label: "Captures per search", values: {free: "10", starter: "250", pro: "2,500", studio: "25,000", bundle: "25,000"}},
+    {label: "Networks per broad search (find)", values: {free: "2", starter: "7", pro: "All 14", studio: "All 14", bundle: "All 14"}},
+    {label: "Batch targets per run", values: {free: "1", starter: "10", pro: "50", studio: "200", bundle: "200"}},
+    {label: "Replay-text fetches per search", values: {free: "2", starter: "100", pro: "1,000", studio: "10,000", bundle: "10,000"}},
     {label: "Exports", values: {free: "CSV", starter: "CSV + JSON", pro: "CSV + JSON + JSONL + HTML", studio: "CSV + JSON + JSONL + HTML", bundle: "CSV + JSON + JSONL + HTML"}},
     {label: "Deleted-only diff", values: {free: "—", starter: "✓", pro: "✓", studio: "✓", bundle: "✓"}},
     {label: "Replay text fetch", values: {free: "✓", starter: "✓", pro: "✓", studio: "✓", bundle: "✓"}},
-    {label: "archive.today / Ghostarchive fallback links", values: {free: "✓", starter: "✓", pro: "✓", studio: "✓", bundle: "✓"}},
+    {label: "Extra archive fallback links", values: {free: "✓", starter: "✓", pro: "✓", studio: "✓", bundle: "✓"}},
     {label: "Keyword search (over fetched text)", values: {free: "—", starter: "—", pro: "✓", studio: "✓", bundle: "✓"}},
     {label: "Evidence-pack reports included", values: {free: "—", starter: "—", pro: "—", studio: "10", bundle: "10"}},
     {label: "Seats", values: {free: "1", starter: "1", pro: "1", studio: "5", bundle: "5"}},

@@ -57,7 +57,7 @@ async function sha256Hex(bytes) {
 function sourceLabel(records) {
   let a = false, w = false;
   (records || []).forEach(function (r) { if (r.source === "arquivo") a = true; else w = true; });
-  return (a && w) ? "Wayback Machine CDX API + Arquivo.pt" : a ? "Arquivo.pt" : "Wayback Machine CDX API";
+  return "ArchiveCheck index";
 }
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -104,7 +104,7 @@ function readmeTxt(meta) {
     "=============================================\n" +
     "Network: " + meta.network + "\nHandle: @" + meta.identifier + "\n" +
     "Date range: " + meta.date_range + "\nGenerated: " + meta.generated_at + "\n" +
-    "Tool: ArchiveCheck web " + meta.tool_version + "\nSource: " + (meta.source_label || "Wayback Machine CDX API") + "\n\n" +
+    "Tool: ArchiveCheck web " + meta.tool_version + "\nSource: " + (meta.source_label || "ArchiveCheck index") + "\n\n" +
     "Contents: report.html (read this first), captures.csv, captures.json,\n" +
     "captures.jsonl, manifest.json (hashes + pack metadata),\n" +
     "manifest.sha256 (plain sha256sum checklist).\n\n" +

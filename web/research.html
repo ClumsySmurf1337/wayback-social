@@ -74,16 +74,14 @@ th{color:var(--muted)}td a{word-break:break-all}
 <main>
   <p class="research-summary" id="research-summary">Loading your last search…</p>
 
-  <div class="research-filter">
-    <label for="source">Capture source — which archives the citations and evidence pack below include</label>
-    <select id="source">
-      <option value="all" selected>All archives</option>
-      <option value="wayback">Wayback Machine</option>
-      <option value="arquivo">Arquivo.pt</option>
-      <option value="ghostarchive">Ghostarchive</option>
-      <option value="commoncrawl">Common Crawl</option>
+  <div class="research-filter" hidden>
+    <select id="source" aria-hidden="true" tabindex="-1">
+      <option value="all" selected>All</option>
+      <option value="wayback">Index</option>
+      <option value="arquivo">Full-text index</option>
+      <option value="ghostarchive">Social index</option>
+      <option value="commoncrawl">Broad index</option>
     </select>
-    <span class="muted">Every search already checks all archives. This filter only narrows the rows the tools below use — for proving which archive a capture came from.</span>
   </div>
 
   <section class="card" id="osint-tools">
@@ -118,7 +116,7 @@ th{color:var(--muted)}td a{word-break:break-all}
       </div>
 
       <div id="osint-panel-diff" hidden>
-        <p class="muted">One handle, one network — each archived post is checked live and marked <b>live</b>, <b>deleted</b>, or <b>unknown</b>. Unknown means the live site was login-walled or errored — it is never counted as deleted. Every row keeps its Wayback snapshot link. Deleted diff is a Starter feature (free tier: search + CSV only).</p>
+        <p class="muted">One handle, one network — each archived post is checked live and marked <b>live</b>, <b>deleted</b>, or <b>unknown</b>. Unknown means the live site was login-walled or errored — it is never counted as deleted. Every row keeps its archived snapshot link. Deleted diff is a Starter feature (free tier: search + CSV only).</p>
         <div class="row">
           <div><label>Network</label><select id="diff-network"></select></div>
           <div><label>Handle / username (no @)</label><input id="diff-handle" placeholder="jack" value="jack"></div>
@@ -142,8 +140,8 @@ th{color:var(--muted)}td a{word-break:break-all}
       </div>
 
       <div id="osint-panel-citations" hidden>
-        <p class="muted">Build a citable list from the results already on screen — a deleted-diff run's verdicts, or a plain search's captures. Each citation carries the archived URL, the Wayback timestamp, the snapshot link, the live verdict, and the retrieval date.</p>
-        <p class="limits-box"><b>Triage, not court-ready.</b> Found ≠ guilty. Not found ≠ not real. A citation proves a post existed on the archived date — not who wrote it, why it was deleted, or intent. Verify each snapshot yourself at web.archive.org before relying on it in a filing.</p>
+        <p class="muted">Build a citable list from the results already on screen — a deleted-diff run's verdicts, or a plain search's captures. Each citation carries the archived URL, the capture timestamp, the snapshot link, the live verdict, and the retrieval date.</p>
+        <p class="limits-box"><b>Triage, not court-ready.</b> Found ≠ guilty. Not found ≠ not real. A citation proves a post existed on the archived date — not who wrote it, why it was deleted, or intent. Verify each snapshot yourself before relying on it in a filing.</p>
         <p><label style="display:inline"><input type="checkbox" id="cite-live" style="width:auto"> Include live verdicts — check each post live now (takes a few seconds)</label></p>
         <p><button class="btn" id="cite-build">Build citation list</button></p>
         <p id="cite-status" class="muted"></p>
