@@ -89,7 +89,8 @@ def test_failed_search_shows_retry_not_fake_rows(page):
     assert page.locator("#results tbody tr").count() == 0
     assert page.locator("#retry").is_visible()
     assert page.locator("#sample").is_visible()
-    assert "web.archive.org/cdx" in page.locator("#cdx-link").get_attribute("href")
+    assert page.locator("#cdx-link").count() == 0
+    assert "Open this query in the archive" not in page.locator("body").inner_text()
     page.click("#retry")
     page.wait_for_selector("#fail-actions:not([hidden])", timeout=30_000)
     assert "didn't complete" in page.locator("#status").inner_text()

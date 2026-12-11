@@ -158,8 +158,7 @@ async function main() {
       ctx.status(), "didn't answer in time");
     check("stalled arquivo shows the failure actions (retry)", ctx.failHidden(), false);
     check("stalled arquivo renders no rows", ctx.renderedRows(), 0);
-    checkHas("stalled arquivo direct link goes to arquivo.pt, not Wayback",
-      ctx.cdxLink(), "arquivo.pt/wayback/cdx");
+    check("stalled arquivo archive link has no href", ctx.sandbox.document.getElementById("cdx-link").href, "");
   }
   console.log(failures === 0
     ? `\narquivo.test.js: ${checks} checks passed`
