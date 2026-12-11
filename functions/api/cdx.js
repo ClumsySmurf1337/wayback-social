@@ -25,7 +25,7 @@
 // check) — that is the state until the human step in
 // docs/clerk-auth.md §6.
 import { verifyTurnstile } from "../_lib/turnstile.js";
-import { resolveTier, clampLimit, corsHeaders } from "../_lib/tier.js";
+import { resolveTier, clampLimit, clampFromDate, corsHeaders } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 
 // Params forwarded to the CDX API. cf-turnstile-response /
@@ -77,6 +77,7 @@ export async function onRequest(context) {
   // Always send the clamped limit — an absent limit would return
   // every capture, far past the tier cap.
   target.searchParams.set("limit", String(limit));
+  target.searchParams.set("from", clampFromDate(tierInfo.tier, target.searchParams.get("from") || ""));
   let res;
   try {
     const signal = typeof AbortSignal.timeout === "function"

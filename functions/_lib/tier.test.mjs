@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHmac, createHash } from "node:crypto";
 import {
-  CAPS, resolveTier, tierGate, clampLimit, corsOrigin,
+  CAPS, resolveTier, tierGate, clampLimit, clampFromDate, corsOrigin,
 } from "./tier.js";
 
 const SECRET = "test-secret";
@@ -182,4 +182,13 @@ test("corsOrigin: our hosts only", () => {
   assert.equal(corsOrigin(withOrigin("https://evil.example.com")), null);
   assert.equal(corsOrigin(withOrigin("https://deletedproof.northforgelabs.dev.evil.com")), null);
   assert.equal(corsOrigin(req()), null);
+});
+
+test("clampFromDate: free last 2 years, paid all-time", () => {
+  const now = "2026-12-11T00:00:00Z";
+  assert.equal(clampFromDate("free", "", now), "20241211");
+  assert.equal(clampFromDate("free", "20130101", now), "20241211");
+  assert.equal(clampFromDate("free", "20260101", now), "20260101");
+  assert.equal(clampFromDate("starter", "20130101", now), "20130101");
+  assert.equal(clampFromDate("pro", "", now), "");
 });

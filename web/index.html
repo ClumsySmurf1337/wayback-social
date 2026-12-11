@@ -79,14 +79,14 @@ th{color:var(--muted)}td a{word-break:break-all}
 .search-tabs button,.results-tabs button{flex:0 0 auto;scroll-snap-align:start;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:9px 16px;font-size:15px}
 .search-tabs button[aria-selected="true"],.results-tabs button[aria-selected="true"]{background:var(--brand-accent,#1F9D63);color:#fff;border-color:transparent}
 .pro-badge{font-size:11px;background:var(--warn);color:#111;border-radius:99px;padding:1px 7px;margin-left:6px;font-weight:700}
-.trust-strip{color:var(--muted);font-size:14px;margin:12px 0 0}
+.demo-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0}.demo-row .muted{font-size:13px}
 details.advanced{margin:14px 0}details.advanced summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 0}
 .locked-stack{position:relative;margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .locked-rows{filter:blur(4px);opacity:.55;padding:12px;pointer-events:none}
 .locked-rows div{height:16px;background:var(--line);border-radius:6px;margin:10px 0}
 .locked-card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;background:rgba(15,18,32,.55)}
 .locked-card p{margin:0;font-weight:600}
-.skeleton div{height:18px;border-radius:6px;margin:10px 0;background:linear-gradient(90deg,var(--card),var(--line),var(--card));background-size:200% 100%;animation:sk 1.2s infinite}
+.skeleton{margin:10px 0}.skeleton div{height:14px;border-radius:6px;margin:8px 0;background:linear-gradient(90deg,var(--card),var(--line),var(--card));background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.skeleton div{animation:none}}
 #go.searching::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
@@ -94,6 +94,7 @@ details.advanced{margin:14px 0}details.advanced summary{cursor:pointer;color:var
 @media(prefers-reduced-motion:reduce){#go.searching::before{animation:none}}
 tr.net-group td{background:#0f1220;color:var(--muted);font-weight:700}
 @media(max-width:720px){
+  main{padding:12px}.card{padding:16px;margin:12px 0}header{padding:20px 16px 4px}
   #results thead{display:none}
   #results,#results tbody,#results tr,#results td{display:block;width:100%}
   #results tr{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}
@@ -140,7 +141,7 @@ tr.net-group td{background:#0f1220;color:var(--muted);font-weight:700}
   <h1>Archive<span>Check</span></h1>
   <p class="sub">Check the archive before you trust the profile.</p>
   <p class="muted">Every search checks the ArchiveCheck index — billions of archived captures across 14 networks — and merges everything into one dated list.</p>
-  <p><span class="pill" id="tier-badge">Free tier — 10 captures/search</span> <a href="dashboard.html">My dashboard</a> · <a href="#licence">Enter licence key</a></p>
+  <p><span class="pill" id="tier-badge">Free tier — 10 captures/search</span> <a href="dashboard.html">My dashboard</a> · <a href="pricing.html">Upgrade</a></p>
   <p id="auth-area"><span class="muted">Sign-in loading…</span></p>
 </header>
 <main>
@@ -166,19 +167,20 @@ tr.net-group td{background:#0f1220;color:var(--muted);font-weight:700}
       <div><label>Keyword — full-text search (Pro)</label><input id="keyword" placeholder="e.g. twttr"></div>
       <p class="muted">Search post text across the ArchiveCheck index. Keyword full-text search needs Pro; pick a network and handle on the Handle tab too.</p>
     </div>
+    <div class="row">
+      <div><label>From date</label><div class="date-wrap"><input id="from" placeholder="20240101" inputmode="numeric"><button type="button" class="btn2 date-clear" id="from-clear" title="Clear the From date">×</button></div></div>
+      <div><label>To date</label><div class="date-wrap"><input id="to" placeholder="20261231" inputmode="numeric"><button type="button" class="btn2 date-clear" id="to-clear" title="Clear the To date">×</button></div></div>
+    </div>
+    <p class="muted" id="date-note">Free: last 2 years · 🔒 All-time range: Starter+</p>
     <details class="advanced">
-      <summary>Advanced — dates, limit</summary>
+      <summary>Advanced — limit</summary>
       <div class="row">
         <div><label id="limit-label">Limit (Free: up to 10)</label><input id="limit" type="number" value="10" min="1" max="1000"></div>
-        <div><label>From (optional) — pick a date</label><div class="date-wrap"><input id="from" placeholder="20200101" inputmode="numeric"><button type="button" class="btn2 date-clear" id="from-clear" title="Clear the From date">×</button></div></div>
-        <div><label>To (optional) — pick a date</label><div class="date-wrap"><input id="to" placeholder="20231231" inputmode="numeric"><button type="button" class="btn2 date-clear" id="to-clear" title="Clear the To date">×</button></div></div>
       </div>
       <p class="muted">All-network search checks the ArchiveCheck index for each network your tier covers; free shows a slim preview, Pro checks all 14.</p>
     </details>
     <p><button class="btn" id="go" style="width:100%">Search archive</button></p>
-    <p class="trust-strip">Free search · No account needed · Packs from $9 once · The person searched is never notified</p>
-    <p style="margin:12px 0 0"><button class="btn2" id="demo">Try a demo search (jack, X)</button>
-    <span class="muted">Live search can take 20–60s. Nothing is uploaded.</span></p>
+    <p class="muted">Free, no account · 20–60s · nothing uploaded · the person searched is never notified</p>
     <div id="turnstile-widget"></div>
     <div id="job-progress" hidden>
       <div id="job-bar"><div id="job-fill"></div></div>
@@ -191,7 +193,7 @@ tr.net-group td{background:#0f1220;color:var(--muted);font-weight:700}
     <p id="notice"></p>
     <p id="fail-actions" hidden><button class="btn2" id="retry">Retry search</button> <button class="btn2" id="sample">Load a verified sample instead</button> <a id="cdx-link" href="#" target="_blank" rel="noopener">Open this query in the archive</a></p>
     <div class="stats" id="stats"></div>
-    <div id="search-skeleton" class="skeleton" hidden aria-hidden="true"><div></div><div></div><div></div><div></div><div></div></div>
+    <div id="search-skeleton" class="skeleton" hidden aria-hidden="true"><div></div><div></div><div></div></div>
     <div class="results-tabs" id="results-tabs" role="tablist" aria-label="Results" hidden></div>
     <div id="locked-stack" hidden></div>
     <div id="broad-results"></div>
@@ -224,20 +226,13 @@ tr.net-group td{background:#0f1220;color:var(--muted);font-weight:700}
 
   <section class="card" id="pricing-teaser">
     <h2 style="margin-top:0">Pricing — free search, packs from $9</h2>
-    <p class="muted">Real results free. Packs from $9 once — no $1 trial that renews, no subscription required. Free search on this page, forever — 10 captures per search, no account. Packs are one-time purchases (Starter $9, Pro $19, Studio $49, Bundle $59), and subscriptions are coming: Starter $9/mo, Pro $19/mo, Studio $49/mo, or $90/$190/$490 a year (two months free). Cheaper than the rivals: Social Catfish is $27.48/mo, Spokeo $19.95/mo, Hunchly $169/yr — our Pro launch pack is $19 <b>once</b>. <a href="pricing.html">See all pricing</a>.</p>
+    <p class="muted">Real results free (10 captures/search). Packs from $9 once — Starter $9, Pro $19, Studio $49, Bundle $59 — or subscribe from $9/mo. No $1 trial that renews. Cheaper than the rivals: Social Catfish is $27.48/mo, Spokeo $19.95/mo, Hunchly $169/yr — our Pro launch pack is $19 <b>once</b>. <a href="pricing.html">See all pricing</a>.</p>
   </section>
 
-  <section class="card" id="licence">
-    <h2 style="margin-top:0">Licence key — unlock your pack</h2>
-    <p class="muted">Licence keys unlock paid tiers. Keys are checked <b>in this browser</b> and stored on this device. When you search, the key is sent only to our own server (as a header) so it can apply your tier's caps — never to anyone else. Your tier unlocks higher caps, more networks, more export formats, the deleted-diff, keyword full-text search, and evidence packs in Studio.</p>
-    <div class="row">
-      <div><label>Licence key</label><input id="licence-key" placeholder="DP2-PRO-XXXXXXXXXXXXXXXX-…" autocomplete="off"></div>
-      <div><label>&nbsp;</label><button class="btn" id="licence-verify" style="width:100%">Verify key</button></div>
-      <div><label>&nbsp;</label><button class="btn2" id="licence-clear" style="width:100%">Remove key</button></div>
-    </div>
-    <p id="licence-status" class="muted"></p>
-    <p class="muted">Signed in? <a href="dashboard.html">Link this key to your account</a> in My account, so your tier follows you across devices.</p>
-    <p class="muted"><b>Demo keys (DP1-…)</b> are checked locally against a public demo secret, so you can try the tier UI end to end. A demo key is <b>not a purchase</b> and proves nothing about payment. <b>Real keys (DP2-…)</b> arrive by email after purchase and are verified in this browser against the production public key. When you search, the key goes only to our own server (as a header) so it can apply your tier's caps. Sign in and link a key on the <a href="dashboard.html">dashboard</a> and your tier follows you across devices.</p>
+  <section class="card" id="account">
+    <h2 style="margin-top:0">Your plan follows you</h2>
+    <p class="muted">Sign in, pick a plan, and it lands on your account automatically — higher caps, more networks, exports, deleted-diff, keyword search and Studio evidence packs, on every device. No keys to paste. Free search needs no account.</p>
+    <p><a href="pricing.html">See pricing</a> · <a href="dashboard.html">My dashboard</a></p>
   </section>
 </main>
 <nav class="footernav"><a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a> · <a href="dashboard.html">My dashboard</a></nav>

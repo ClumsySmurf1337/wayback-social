@@ -177,6 +177,10 @@ check("signed in: one-time link also gets it",
   UI.checkoutUrl("bundle", "deletedproof.northforgelabs.dev"),
   "https://buy.stripe.com/test-bundle?client_reference_id=user_abc123");
 delete sandbox.window.WS_AUTH;
+check("signed out: requireSignIn blocks checkout", UI.requireSignIn(), false);
+sandbox.window.WS_AUTH = { _state: () => ({ user: { id: "user_abc123" } }) };
+check("signed in: requireSignIn allows checkout", UI.requireSignIn(), true);
+delete sandbox.window.WS_AUTH;
 
 // Prod host render: placeholder sub buttons disabled + coming soon,
 // bundle (real link) stays enabled.

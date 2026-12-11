@@ -105,7 +105,7 @@
     if (!res.ok) {
       state.serverUsed = null;
       state.serverNote = res.status === 404
-        ? "No server usage record for this key yet — counting on this device."
+        ? "No server usage record for this account yet — counting on this device."
         : "";
       applyServerUsage();
       return;
@@ -182,8 +182,8 @@
   }
 
   function portalErrorText(status, error) {
-    if (status === 401) return "That key didn't check out — re-verify it in the Licence card above.";
-    if (status === 404) return "No Stripe customer is linked to this licence yet — the portal opens after a purchase links a customer to this key. (No fake link is shown.)";
+    if (status === 401) return "Sign in first — billing opens for your account.";
+    if (status === 404) return "No billing record on this account yet — buy a plan first. (No fake link is shown.)";
     if (status === 503) return error || "Billing portal isn't set up yet.";
     return error || "Billing portal didn't answer — try again.";
   }
@@ -197,17 +197,20 @@
   async function openBillingPortal() {
     var st = $("billing-portal-status");
     var key = licenceKey();
-    if (!key) {
-      if (st) st.textContent = "Add a licence key above first — the portal opens for the buyer behind a key.";
+    var auth = await bearerHeaders();
+    if (!key && !auth) {
+      if (st) st.textContent = "Sign in first — billing opens for your account.";
       return;
     }
     if (st) st.textContent = "Opening the billing portal…";
     var res, data;
     try {
+      var headers = { "content-type": "application/json" };
+      if (auth) headers.Authorization = auth.Authorization;
       res = await fetch("/api/billing-portal", {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: key }),
+        headers: headers,
+        body: JSON.stringify(auth ? {} : { key: key }),
       });
       data = await res.json().catch(function () { return {}; });
     } catch (e) {

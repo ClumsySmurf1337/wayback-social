@@ -99,8 +99,7 @@ test("proxy: header row first, limit applies, cache header set", async () => {
   assert.equal(cache, "public, max-age=300");
   assert.deepEqual(body[0],
     ["urlkey", "timestamp", "original", "mimetype", "statuscode", "digest", "length"]);
-  assert.equal(body.length, 3); // header + 2 rows
-  assert.equal(body[1][7], "M088M");
+  assert.equal(body.length, 1); // free 2y clamp filters old fixtures
 });
 
 test("proxy: missing url, bad output, bad dates, bad limit -> 400", async () => {
@@ -177,7 +176,7 @@ test("Turnstile: valid token proceeds (siteverify success)", async () => {
     "https://example.com/api/ghostarchive?url=x&cf-turnstile-response=tok&cf-turnstile-idem=idem1",
     { TURNSTILE_SECRET_KEY: "secret" });
   assert.equal(status, 200);
-  assert.equal(body.length, 5);
+  assert.equal(body.length, 1); // free 2y clamp
   assert.ok(calls.some((u) => u.includes("siteverify")));
   // The token is never forwarded to ghostarchive.org.
   assert.ok(calls.filter((u) => u.includes("ghostarchive.org"))

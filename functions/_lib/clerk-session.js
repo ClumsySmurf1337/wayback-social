@@ -76,7 +76,7 @@ export async function verifyClerkSession(env, token) {
 }
 
 export function bearerToken(request) {
-  const h = request.headers.get("Authorization") || "";
+  const h = (request.headers && request.headers.get("Authorization")) || "";
   const m = h.match(/^Bearer\s+(.+)$/i);
   return m ? m[1].trim() : null;
 }

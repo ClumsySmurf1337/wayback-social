@@ -155,7 +155,7 @@ test("no Stripe customer linked: honest 404, Stripe never called", async () => {
   const { env } = envWithRow(key, null);
   const { out, calls } = await withStripe(stripeOk(), () => call(postReq({ key }), env));
   assert.equal(out.status, 404);
-  assert.match(out.body.error, /no Stripe customer is linked/);
+  assert.match(out.body.error, /no Stripe customer/);
   assert.equal(calls.length, 0);
 });
 
@@ -212,7 +212,7 @@ test("valid key, no D1 row: 404", async () => {
   const { out, calls } = await withStripe(stripeOk(), () =>
     call(postReq({ key }), { ...BASE_ENV, DB: mockDb() }));
   assert.equal(out.status, 404);
-  assert.match(out.body.error, /no server record/);
+  assert.match(out.body.error, /no billing record/);
   assert.equal(calls.length, 0);
 });
 

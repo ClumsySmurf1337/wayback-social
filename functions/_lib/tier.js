@@ -221,6 +221,18 @@ export function clampLimit(raw, caps) {
   return Math.min(n, cap);
 }
 
+// Free date range: last 2 years. Wider/all-time is Starter+ (John
+// 2026-12-11). Returns clamped YYYYMMDD from (floor applied when
+// free and from is empty/older); paid tiers unchanged.
+export const FREE_RANGE_YEARS = 2;
+export function clampFromDate(tier, from, now) {
+  if (tier !== "free") return from || "";
+  const d = now ? new Date(now) : new Date();
+  d.setUTCFullYear(d.getUTCFullYear() - FREE_RANGE_YEARS);
+  const floor = d.toISOString().slice(0,10).replace(/-/g,"");
+  return (!from || from < floor) ? floor : from;
+}
+
 // CORS: our own hosts only (apex + branded subdomains, Pages preview,
 // localhost dev). Reflects an allowed Origin; anything else gets no
 // Access-Control-Allow-Origin header at all — other sites can no

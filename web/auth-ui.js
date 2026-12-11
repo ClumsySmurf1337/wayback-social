@@ -34,7 +34,7 @@
     if (!area) return;
     var st = uiState || A._state().status;
     if (st === "unconfigured") {
-      area.innerHTML = '<span class="muted">Sign-in coming soon — use a licence key below for now.</span>';
+      area.innerHTML = '<span class="muted">Sign-in coming soon — free search works without an account.</span>';
       return;
     }
     if (st === "loading") {
@@ -162,7 +162,7 @@
     } catch (e) {
       uiState = "unconfigured";
       var area = document.getElementById("auth-area");
-      if (area) area.textContent = "Sign-in failed to load (" + e.message + ") — licence keys still work.";
+      if (area) area.textContent = "Sign-in failed to load (" + e.message + ") — free search still works.";
     }
   }
 
@@ -177,7 +177,7 @@
   function authError(msg) {
     if (typeof document === "undefined") return;
     var area = document.getElementById("auth-area") || document.getElementById("account-status");
-    if (area) area.textContent = "Sign-in couldn't open (" + msg + ") — licence keys still work.";
+    if (area) area.textContent = "Sign-in couldn't open (" + msg + ") — free search still works.";
   }
   function openAuthModal(which) {
     if (typeof document === "undefined") return false;

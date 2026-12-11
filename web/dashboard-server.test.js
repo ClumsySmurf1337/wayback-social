@@ -166,7 +166,7 @@ async function main() {
     checkHas("404: stat keeps the local count",
       ctx.evidenceDiv().innerHTML, "<b>2 / 10</b>");
     checkHas("404: note says counting on this device",
-      ctx.els["usage-server-note"].textContent, "No server usage record for this key yet");
+      ctx.els["usage-server-note"].textContent, "No server usage record for this account yet");
   }
 
   // --- server unreachable: local-only, no crash -------------------
@@ -230,24 +230,24 @@ async function main() {
   {
     const noKey = freshCtx({ tier: "studio" });
     await noKey.mod.openBillingPortal();
-    checkHas("portal no key: asks for a key first",
-      noKey.els["billing-portal-status"].textContent, "Add a licence key above first");
+    checkHas("portal signed out: asks to sign in",
+      noKey.els["billing-portal-status"].textContent, "Sign in first");
     check("portal no key: nothing opened", noKey.opened.length, 0);
 
     const notLinked = freshCtx({ tier: "studio", key: KEY });
     notLinked.setFetch(async () => ({ ok: false, status: 404,
       json: async () => ({ error: "no Stripe customer is linked to this licence yet" }) }));
     await notLinked.mod.openBillingPortal();
-    checkHas("portal 404: says no customer linked",
-      notLinked.els["billing-portal-status"].textContent, "No Stripe customer is linked");
+    checkHas("portal 404: says no billing record",
+      notLinked.els["billing-portal-status"].textContent, "No billing record on this account");
     check("portal 404: nothing opened", notLinked.opened.length, 0);
 
     const badKey = freshCtx({ tier: "studio", key: KEY });
     badKey.setFetch(async () => ({ ok: false, status: 401,
       json: async () => ({ error: "Invalid key" }) }));
     await badKey.mod.openBillingPortal();
-    checkHas("portal 401: says the key didn't check out",
-      badKey.els["billing-portal-status"].textContent, "didn't check out");
+    checkHas("portal 401: says sign in first",
+      badKey.els["billing-portal-status"].textContent, "Sign in first");
     check("portal 401: nothing opened", badKey.opened.length, 0);
   }
 

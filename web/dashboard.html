@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard — ArchiveCheck</title>
-<meta name="description" content="Your ArchiveCheck dashboard: tier, usage this month, search history and licence. History stays on this device; a linked licence follows your account.">
+<meta name="description" content="Your ArchiveCheck dashboard: plan, usage this month and search history. History stays on this device; your plan follows your account.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://deletedproof.northforgelabs.dev/dashboard">
 <link rel="stylesheet" href="site.css">
@@ -47,7 +47,7 @@ footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:
 </nav>
 <header>
   <h1>My <span>dashboard</span></h1>
-  <p class="sub">Your tier, your usage, your history — search history and usage stay on this device (localStorage) and are never uploaded. Sign in and link a licence to carry your tier across devices. <a href="index.html">← Back to search</a></p>
+  <p class="sub">Your tier, your usage, your history — search history and usage stay on this device (localStorage) and are never uploaded. Sign in — your plan follows you across devices. <a href="index.html">← Back to search</a></p>
   <p><span class="pill" id="tier-badge">Free tier</span></p>
 </header>
 <main>
@@ -62,28 +62,17 @@ footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:
   </section>
 
   <section class="card">
-    <h2 style="margin-top:0">Licence</h2>
-    <label>Licence key</label>
-    <input id="licence-key" placeholder="DP2-PRO-XXXXXXXXXXXXXXXX-…" autocomplete="off">
-    <p><button class="btn" id="licence-verify">Verify key</button> <button class="btn2" id="licence-clear">Remove key</button></p>
-    <p id="licence-status" class="muted"></p>
-    <p class="muted"><b>Demo keys (DP1-…)</b> are checked locally against a public demo secret. A demo key is <b>not a purchase</b> and proves nothing about payment. <b>Real keys (DP2-…)</b> arrive by email after purchase and are verified in this browser against the production public key. Checking a key here sends nothing. When you search, the key is sent only to our own server (as a header) so it can apply your tier's caps — never to anyone else. Linking below also sends it to our server, to attach it to your account.</p>
-    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <h3 style="margin:0 0 8px">Billing</h3>
-    <p class="muted">Manage receipts and payment methods in the Stripe Billing Portal. It opens only if a Stripe customer is linked to this licence — otherwise you'll see why, not a dead link.</p>
+    <p class="muted">Manage receipts, cards and cancellation in the Stripe Billing Portal for the account you signed in with.</p>
     <p><button class="btn2" id="billing-portal-go">Manage billing</button></p>
     <p id="billing-portal-status" class="muted"></p>
   </section>
 
   <section class="card" id="account-card">
     <h2 style="margin-top:0">My account</h2>
-    <p class="muted" id="account-status">Sign in to link a licence key to your account, so your tier follows you across devices. Signing in is optional — the free search and licence keys work without it.</p>
+    <p class="muted" id="account-status">Sign in — your plan, passes and credits follow you across devices. Free search needs no account.</p>
     <p><span id="account-user"></span> <span id="account-actions"></span></p>
     <div id="link-licence-box" hidden>
-      <label>Link a licence key to this account</label>
-      <input id="link-licence-key" placeholder="DP2-PRO-XXXXXXXXXXXXXXXX-…" autocomplete="off">
-      <p><button class="btn" id="link-licence-go">Link key to my account</button></p>
-      <p id="link-licence-status" class="muted"></p>
       <p class="muted" id="linked-tier"></p>
       <p class="muted" id="seats-status"></p>
       <p class="muted" id="subscription-status"></p>
@@ -101,7 +90,7 @@ footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:
 
   <section class="card">
     <h2 style="margin-top:0">Analytics — what we track</h2>
-    <p class="muted">Page views only, via Cloudflare Web Analytics (free, cookieless) when it is enabled — currently off. We <b>never</b> track searched handles, search results, or licence keys. Sales come from Stripe (Paddle as the alternative).</p>
+    <p class="muted">Page views only, via Cloudflare Web Analytics (free, cookieless) when it is enabled — currently off. We <b>never</b> track searched handles or search results. Sales come from Stripe (Paddle as the alternative).</p>
   </section>
 </main>
 <nav style="max-width:1020px;margin:0 auto;padding:8px 20px 0;color:var(--muted);font-size:13px"><a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a> · <a href="index.html">Search</a></nav>
@@ -133,7 +122,7 @@ footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:
     var userEl = $("account-user");
     var actionsEl = $("account-actions");
     if (!st.user) {
-      if (status) status.textContent = "Not signed in. Sign in to link a licence key to your account, so your tier follows you across devices. Signing in is optional.";
+      if (status) status.textContent = "Not signed in. Sign in — your plan follows you across devices. Free search needs no account.";
       if (userEl) userEl.textContent = "";
       if (box) box.hidden = true;
       if (actionsEl) {
@@ -146,7 +135,7 @@ footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:
       return;
     }
     var label = A.userLabel() || "Signed in";
-    if (status) status.textContent = "Signed in — your linked licence (if any) unlocks your tier on every device.";
+    if (status) status.textContent = "Signed in — your plan unlocks on every device.";
     if (userEl) userEl.innerHTML = '<span class="pill good">' + label.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>";
     if (actionsEl) {
       actionsEl.innerHTML = '<button class="btn2" id="account-signout">Sign out</button>';
@@ -157,8 +146,8 @@ footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:
     var lt = $("linked-tier");
     var linked = A.linkedTier();
     if (lt) lt.textContent = linked
-      ? "Linked licence tier on this account: " + linked + "."
-      : "No licence linked to this account yet — link one below, or keep using a licence key on this device.";
+      ? "Plan on this account: " + linked + "."
+      : "No paid plan on this account yet — see Pricing; it lands here automatically after checkout.";
     // Seats on the linked licence (Studio includes 5 accounts;
     // other packs 1), from /api/link-licence — asked once per
     // user, shown only when linked. Absent = say nothing.
@@ -175,10 +164,10 @@ footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:
           }).then(function (res) { return res.ok ? res.json() : null; });
         }).then(function (data) {
           if (data && data.seats && data.seats.included) {
-            seatsEl.textContent = "Licence seats: " + data.seats.used +
+            seatsEl.textContent = Plan seats: " + data.seats.used +
               " of " + data.seats.included + " account(s) linked" +
               (data.seats.included > 1
-                ? " — link the same key on up to " + data.seats.included + " accounts."
+                ?  — up to " + data.seats.included + " accounts can share this plan."
                 : ".");
           }
         }).catch(function () { /* seats unknown — say nothing */ });
@@ -258,17 +247,6 @@ footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:
     // badge + usage caps (render is defined by the next script).
     if (typeof render === "function") render();
   });
-  var go = $("link-licence-go");
-  if (go) go.onclick = async function () {
-    var key = $("link-licence-key").value;
-    var st = $("link-licence-status");
-    st.textContent = "Linking…";
-    var res = await A.linkLicence(key);
-    st.textContent = res.ok
-      ? "Linked — this account now has the " + res.tier + " tier."
-      : "Could not link: " + res.error;
-    renderAccount();
-  };
   renderAccount();
 })();
 </script>
@@ -315,7 +293,7 @@ function isDemoKey(tier){
 }
 function render(){
   const tier = getTier(), caps = LIC.planCaps(tier), u = getUsage(), ev = getEvidenceUsed();
-  $("tier-badge").textContent = `${LIC.tierLabel(tier)} tier${isDemoKey(tier) ? " (demo key)" : ""} — ${caps.archive_limit} captures/search, ${caps.find_networks} networks in broad search, ${caps.exports.join("/")} export`;
+  $("tier-badge").textContent = `${LIC.tierLabel(tier)} tier${isDemoKey(tier) ? "" : ""} — ${caps.archive_limit} captures/search, ${caps.find_networks} networks in broad search, ${caps.exports.join("/")} export`;
   $("usage").innerHTML =
     `<div><b>${u.searches || 0}</b>web searches this month</div>` +
     `<div><b>${caps.archive_limit}</b>captures per search (cap)</div>` +
@@ -354,15 +332,6 @@ function render(){
     `<td><a href="index.html?network=${encodeURIComponent(h.network || "")}&handle=${encodeURIComponent(h.handle || "")}">${/^https?:\/\//.test(h.handle || "") ? (h.handle || "") : "@" + (h.handle || "")}</a></td>` +
     `<td>${h.captures == null ? "—" : h.captures}</td></tr>`).join("");
   $("history-empty").style.display = history.length ? "none" : "";
-  const lk = $("licence-key");
-  if (lk) {
-    try { lk.value = localStorage.getItem("ws_licence") || ""; } catch(e) {}
-    $("licence-status").textContent = tier === "free"
-      ? "No licence on this device — Free tier."
-      : isDemoKey(tier)
-        ? `Demo key active: ${LIC.tierLabel(tier)} tier preview (stored on this device). Not a purchase.`
-        : `Licence active: ${LIC.tierLabel(tier)} tier (stored on this device).`;
-  }
   // Server usage (web/dashboard-server.js): patches the evidence
   // stat to the honest combined count after every render, so a
   // re-render never loses the server view.
@@ -392,35 +361,6 @@ $("log-evidence").onclick = () => {
     $("usage-note").innerHTML = res.reason +
       ' <a href="index.html#pricing">See pricing</a> — extra reports are not sold separately; the top-up adds text-fetch credits only.';
   }
-};
-$("licence-verify").onclick = async () => {
-  const key = $("licence-key").value.trim();
-  const st = $("licence-status");
-  if (!key) { st.textContent = "Paste a key first."; return; }
-  st.textContent = "Checking key…";
-  try {
-    // verifyAnyKey dispatches DP1 (demo HMAC) vs DP2 (production Ed25519).
-    const res = await LIC.verifyAnyKey(key, cfg.LICENCE && cfg.LICENCE.demo_secret);
-    if (!res.valid) { st.textContent = "Invalid key: " + res.reason; return; }
-    // Only demo (DP1) keys get the demo flag — a real DP2 key is a purchase.
-    const isDemo = res.scheme !== "DP2";
-    try {
-      localStorage.setItem("ws_licence", key);
-      localStorage.setItem("ws_licence_tier", res.tier);
-      if (isDemo) localStorage.setItem("ws_licence_demo", "1");
-      else localStorage.removeItem("ws_licence_demo");
-    } catch(e) {}
-    st.textContent = isDemo
-      ? `Demo key accepted — ${LIC.tierLabel(res.tier)} tier preview unlocked on this device only. This is NOT a purchase: demo keys are checked locally against a public demo secret and prove nothing about payment.`
-      : `Licence active — ${LIC.tierLabel(res.tier)} tier unlocked on this device. Verified against the production public key. When you search, the key is sent only to our own server (as a header) so it can apply your tier's caps. Link it to your account below so the tier follows you.`;
-    render();
-  } catch(e) { st.textContent = "Verification failed: " + e.message; }
-};
-$("licence-clear").onclick = () => {
-  try { localStorage.removeItem("ws_licence"); localStorage.removeItem("ws_licence_tier"); localStorage.removeItem("ws_licence_demo"); } catch(e) {}
-  $("licence-key").value = "";
-  $("licence-status").textContent = "Licence removed — back to the Free tier.";
-  render();
 };
 render();
 </script>

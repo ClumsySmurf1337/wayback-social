@@ -245,9 +245,25 @@ async function handlePost(request, env) {
       tier: c.tier, status: c.status, source: "server",
       verified: true, duplicate: true });
   }
-  await env.DB.prepare(
-    "UPDATE licences SET reports_used = reports_used + 1 WHERE key_hash = ?"
-  ).bind(hash).run();
+  // Conditional increment: two concurrent POSTs with different
+  // idempotency keys both passed the used<included read above —
+  // only one may take the last report. Loser releases its claim.
+  const inc = await env.DB.prepare(
+    "UPDATE licences SET reports_used = reports_used + 1 WHERE key_hash = ? AND reports_used < ?"
+  ).bind(hash, c.included).run();
+  if (!inc.meta || inc.meta.changes === 0) {
+    await env.DB.prepare(
+      "DELETE FROM evidence_report_logs WHERE idempotency_key = ?"
+    ).bind(idem).run();
+    const fresh = await env.DB.prepare(
+      "SELECT reports_used FROM licences WHERE key_hash = ?"
+    ).bind(hash).first();
+    const usedNow = (fresh && fresh.reports_used) || c.included;
+    return json({ error: `evidence reports used up (${usedNow}/${c.included}) — the Studio pack includes 10; top up to continue`,
+      used: usedNow, included: c.included,
+      remaining: Math.max(0, c.included - usedNow),
+      tier: c.tier, status: c.status, source: "server", verified: true }, 403);
+  }
   const used = c.used + 1;
   return json({ ok: true, used, included: c.included,
     remaining: Math.max(0, c.included - used),
