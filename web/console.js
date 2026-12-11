@@ -32,9 +32,24 @@ const $ = id => document.getElementById(id);
 let activeJob = null;
 const sel = $("network");
 if (sel) {
+  // Plain network names only (John, 2026-12-11: no archive-quality
+  // labels in the dropdown) + an "All networks" option that drives
+  // the broad search (tier-capped: Free slim preview, Pro all 14).
+  const all = document.createElement("option");
+  all.value = "__all"; all.textContent = "All networks"; sel.appendChild(all);
   for (const [id,n] of Object.entries(NETWORKS)) {
-    const o = document.createElement("option"); o.value=id; o.textContent=`${n.name} — ${n.coverage} archive`; sel.appendChild(o);
+    const o = document.createElement("option"); o.value=id; o.textContent=n.name; sel.appendChild(o);
   }
+  sel.value = "x";
+  sel.addEventListener("change", () => {
+    const broad = $("broad");
+    if (broad) broad.checked = sel.value === "__all";
+  });
+  const broadEl = $("broad");
+  if (broadEl) broadEl.addEventListener("change", () => {
+    if (broadEl.checked) sel.value = "__all";
+    else if (sel.value === "__all") sel.value = "x";
+  });
 }
 let lastRows = [];
 let lastId = ""; // identifier of the last search: the handle, or the
@@ -171,7 +186,7 @@ async function verifyLicence(){
     } catch(e) {}
     st.textContent = isDemo
       ? `Demo key accepted — ${LIC.tierLabel(res.tier)} tier preview unlocked on this device only. This is NOT a purchase: demo keys are checked locally against a public demo secret and prove nothing about payment.`
-      : `Licence active — ${LIC.tierLabel(res.tier)} tier unlocked on this device. Verified against the production public key. When you search, the key is sent only to our own server (as a header) so it can apply your tier's caps — never to the archives or anyone else.`;
+      : `Licence active — ${LIC.tierLabel(res.tier)} tier unlocked on this device. Verified against the production public key. When you search, the key is sent only to our own server (as a header) so it can apply your tier's caps — never to anyone else.`;
     applyTier();
   } catch(e) { st.textContent = "Verification failed: " + e.message; }
 }
@@ -218,7 +233,12 @@ async function searchBroad(id, limit, from, to){
 // note at the top of this file). search() below calls them as
 // before; modes.js fetchPatternTimed wraps fetchPattern the same way.
 async function search(demo){
-  let net = demo?"x":sel.value, id=(demo?"jack":$("handle").value.trim().replace(/^@/,""))||"jack";
+  let net = demo?"x":sel.value, id=(demo?"jack":$("handle").value.trim().replace(/^@/,""));
+  if (!demo && !id && !($("post-url") && $("post-url").value.trim())) {
+    $("status").textContent = "Enter a handle to search (or paste a post URL).";
+    $("handle").focus();
+    return;
+  }
   const caps = currentCaps();
   const limit = Math.min(parseInt($("limit").value)||20, caps.archive_limit); // tier cap
   const from=$("from").value.trim(), to=$("to").value.trim();
@@ -242,7 +262,7 @@ async function search(demo){
   const keyword = (!demo && AQ && keywordEl && !keywordEl.disabled) ? keywordEl.value.trim() : "";
   if (keyword && !caps.keyword_search) {
     showDlg("Keyword search needs Pro",
-      "Arquivo.pt keyword search — full-text search filtered to this handle — is a Pro Pack feature ($19 launch, once). Searching all archives without a keyword works on every plan.");
+      "Keyword full-text search — searching inside archived post text for this handle — is a Pro feature. Searching without a keyword works on every plan.");
     return;
   }
   // Single-post-URL mode (Track K item 2, web/url-mode.js): a pasted
@@ -267,7 +287,8 @@ async function search(demo){
     net = urlNet; id = postUrl;
   }
   if (!await ensureSearchToken()) return; // bot check first (no-op when unconfigured)
-  if ($("broad") && $("broad").checked && !demo && !postUrl) { await searchBroad(id, limit, from, to); return; }
+  if ((($("broad") && $("broad").checked) || net === "__all") && !demo && !postUrl) { await searchBroad(id, limit, from, to); return; }
+  if (net === "__all") net = "x";
   // Which sources run. Arquivo.pt CDX mode only lists X, Bluesky and
   // Mastodon per handle; other networks need a keyword (Pro) or fall
   // back to Wayback-only for Both. Keyword mode is network-agnostic.
@@ -286,11 +307,11 @@ async function search(demo){
   // limit does not apply (same as the package's --url).
   if (runArquivo && !keyword && !arquivoPatterns && !postUrl) {
     if (source === "arquivo") {
-      $("status").textContent = "Arquivo.pt can't list " + NETWORKS[net].name + " posts by handle — its per-handle index covers X, Bluesky and Mastodon only. Type a keyword to search its full text (Pro), or search the Wayback Machine instead.";
+      $("status").textContent = "Full-text search can't list " + NETWORKS[net].name + " posts by handle — per-handle full-text covers X, Bluesky and Mastodon only. Type a keyword to search post text (Pro).";
       return;
     }
     runArquivo = false;
-    arquivoNote = "Arquivo.pt has no per-handle listing for " + NETWORKS[net].name + " — Wayback results only.";
+    arquivoNote = "Full-text per-handle listing doesn't cover " + NETWORKS[net].name + " — those captures may be missing.";
   }
   // Ghostarchive: X and Bluesky only (same gate shape as Arquivo.pt).
   // URL mode skips the gate: Ghostarchive search answers any exact URL.
@@ -298,11 +319,11 @@ async function search(demo){
   let ghostarchiveNote = "";
   if (runGhostarchive && !ghostarchivePatterns && !postUrl) {
     if (source === "ghostarchive") {
-      $("status").textContent = "Ghostarchive can't list " + NETWORKS[net].name + " posts by handle — its per-handle index covers X and Bluesky only. Search the Wayback Machine instead.";
+      $("status").textContent = "That part of the index can't list " + NETWORKS[net].name + " posts by handle — it covers X and Bluesky only.";
       return;
     }
     runGhostarchive = false;
-    ghostarchiveNote = "Ghostarchive has no per-handle listing for " + NETWORKS[net].name + " — its captures are missing from these results.";
+    ghostarchiveNote = "Part of the index has no per-handle listing for " + NETWORKS[net].name + " — some captures may be missing.";
   }
   // Common Crawl: every supported network has a prefix, so the gate
   // only fires when the module failed to load. URL mode skips it:
@@ -311,14 +332,14 @@ async function search(demo){
   let commoncrawlNote = "";
   if (runCommoncrawl && !commoncrawlPatterns && !postUrl) {
     if (source === "commoncrawl") {
-      $("status").textContent = "Common Crawl isn't available — the page didn't finish loading. Reload and try again.";
+      $("status").textContent = "Part of the index isn't available — the page didn't finish loading. Reload and try again.";
       return;
     }
     runCommoncrawl = false;
-    commoncrawlNote = "Common Crawl isn't available — its captures are missing from these results.";
+    commoncrawlNote = "Part of the index isn't available — some captures may be missing.";
   }
   if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
-  $("go").disabled=true; $("status").textContent="Searching the archives — this can take 20–60s…"; $("notice").textContent="";
+  $("go").disabled=true;  $("status").textContent="Searching the ArchiveCheck index — this can take 20–60s…"; $("notice").textContent="";
   const fa = $("fail-actions"); if (fa) fa.hidden = true;
   const seen=new Set(); let rows=[]; let rowSources=[];
   const counts = {wayback: 0, arquivo: 0, ghostarchive: 0, commoncrawl: 0};
@@ -464,9 +485,9 @@ async function search(demo){
       await job.settled();
       const failedSteps = job.results.filter((r) => !r.ok && !r.aborted);
       const failed = failedSteps.length;
-      const failedArquivo = failedSteps.filter((r) => (r.label || "").indexOf("Arquivo.pt") === 0).length;
-      const failedGhostarchive = failedSteps.filter((r) => (r.label || "").indexOf("Ghostarchive") === 0).length;
-      const failedCommoncrawl = failedSteps.filter((r) => (r.label || "").indexOf("Common Crawl") === 0).length;
+      const failedArquivo = failedSteps.filter((r) => (r.label || "").indexOf("Full-text index") === 0).length;
+      const failedGhostarchive = failedSteps.filter((r) => (r.label || "").indexOf("Social index") === 0).length;
+      const failedCommoncrawl = failedSteps.filter((r) => (r.label || "").indexOf("Broad index") === 0).length;
       const failedWayback = failed - failedArquivo - failedGhostarchive - failedCommoncrawl;
       if (job.state === "failed") { fail(failQ); return; }
       finish(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,

@@ -111,10 +111,10 @@
   }
 
   function ghostarchiveErrorText(status, error) {
-    if (status === 504) return "Ghostarchive didn't answer in time — try again.";
-    if (status === 502) return "Ghostarchive didn't answer — try again.";
-    if (status === 429) return "Ghostarchive is rate-limiting us — try again in a minute.";
-    return (error || "Ghostarchive didn't answer — try again.");
+    if (status === 504) return "Part of the index didn't answer in time — try again.";
+    if (status === 502) return "Part of the index didn't answer — try again.";
+    if (status === 429) return "The index is rate-limiting us — try again in a minute.";
+    return (error || "Part of the index didn't answer — try again.");
   }
 
   // The proxy URL for one Ghostarchive fetch. Proxy-only (see
@@ -159,7 +159,7 @@
       // Our gate / rate-limit / suspended answers surface as-is;
       // upstream failures keep the friendly source text.
       if (typeof window !== "undefined" && window.WS_API_AUTH) {
-        var perr = window.WS_API_AUTH.proxyError(res.status, body, "Ghostarchive");
+        var perr = window.WS_API_AUTH.proxyError(res.status, body, "The index");
         if (perr.gate || perr.rateLimited || perr.suspended) throw perr;
       }
       throw new Error(ghostarchiveErrorText(res.status, (body && body.error) || ""));
@@ -189,7 +189,7 @@
       return await fetchGhostarchive(opts, ctrl.signal);
     } catch (e) {
       if (timedOut && e && e.name === "AbortError") {
-        var err = new Error("Ghostarchive fetch timed out after " + Math.round(ms / 1000) + "s");
+        var err = new Error("Index fetch timed out after " + Math.round(ms / 1000) + "s");
         err.name = "TimeoutError";
         throw err;
       }
@@ -216,7 +216,7 @@
     var steps = [];
     if (ctx.urlPattern) {
       steps.push({
-        label: "Ghostarchive — this post",
+        label: "Social index — this post",
         run: async function (signal) {
           var rows = await fetchGhostarchiveTimed(
             { pattern: ctx.urlPattern, handle: ctx.id,
@@ -234,7 +234,7 @@
     var patterns = patternsFor(ctx.net) || [];
     patterns.forEach(function (pat, i) {
       steps.push({
-        label: "Ghostarchive — pattern " + (i + 1) + "/" + patterns.length,
+        label: "Social index — pattern " + (i + 1) + "/" + patterns.length,
         run: async function (signal) {
           var rows = await fetchGhostarchiveTimed(
             { pattern: pat, handle: ctx.id,

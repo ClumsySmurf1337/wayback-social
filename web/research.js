@@ -29,7 +29,7 @@
     var perSource = {};
     (bundle.sources || []).forEach(function (s) { perSource[s || "wayback"] = (perSource[s || "wayback"] || 0) + 1; });
     var parts = Object.keys(perSource).sort().map(function (s) {
-      var label = { wayback: "Wayback", arquivo: "Arquivo.pt", ghostarchive: "Ghostarchive", commoncrawl: "Common Crawl" }[s] || s;
+      var label = "ArchiveCheck index";
       return label + ": " + perSource[s];
     });
     return "<b>" + n + " capture" + (n === 1 ? "" : "s") + "</b> from " + what + where +

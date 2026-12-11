@@ -24,6 +24,7 @@
 import { verifyKey, keyHash } from "../_lib/dp2.js";
 import { SUSPENDED_ERROR, suspensionForKey } from "../_lib/suspension.js";
 import { createHash } from "node:crypto";
+import { checkRateLimit } from "../_lib/rate-limit.js";
 
 const REPORTS_INCLUDED = { free: 0, starter: 0, pro: 0, studio: 10 };
 
@@ -41,6 +42,10 @@ function sha256Hex(text) {
 export async function onRequest(context) {
   const { request, env } = context;
   if (request.method !== "POST") return json({ error: "POST only" }, 405);
+  // Key-guessing brake per IP (anonymous bucket, fail-open).
+  const limited = await checkRateLimit(env, request,
+    { tier: "free", source: "anonymous" });
+  if (limited) return json({ error: limited.body.error }, 429);
   let body;
   try {
     body = await request.json();

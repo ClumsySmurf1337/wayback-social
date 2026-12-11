@@ -68,7 +68,7 @@ async function main() {
     ctx.setFetch(routeBoth());
     await ctx.sandbox.search(false);
     checkHas("instagram + arquivo-only explains the gap",
-      ctx.status(), "Arquivo.pt can't list Instagram");
+      ctx.status(), "Full-text search can't list Instagram");
     check("instagram + arquivo-only runs no fetch", ctx.fetchCalls.length, 0);
     check("instagram + arquivo-only renders no rows", ctx.renderedRows(), 0);
   }
@@ -81,7 +81,7 @@ async function main() {
     await ctx.sandbox.search(false);
     check("both + instagram still finds Wayback rows", ctx.status().includes("Found 2 capture(s)"), true);
     checkHas("both + instagram notes the Arquivo.pt gap",
-      ctx.status(), "Arquivo.pt has no per-handle listing for Instagram");
+      ctx.status(), "Full-text per-handle listing doesn't cover Instagram");
     check("both + instagram never calls /api/arquivo",
       ctx.fetchCalls.filter((u) => u.includes("/api/arquivo")).length, 0);
   }

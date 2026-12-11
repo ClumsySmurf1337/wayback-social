@@ -134,10 +134,10 @@
   }
 
   function commoncrawlErrorText(status, error) {
-    if (status === 504) return "Common Crawl index didn't answer in time — try again.";
-    if (status === 502) return "Common Crawl index didn't answer — try again.";
-    if (status === 429) return "Common Crawl index is rate-limiting us — try again in a minute.";
-    return (error || "Common Crawl index didn't answer — try again.");
+    if (status === 504) return "Part of the index didn't answer in time — try again.";
+    if (status === 502) return "Part of the index didn't answer — try again.";
+    if (status === 429) return "The index is rate-limiting us — try again in a minute.";
+    return (error || "Part of the index didn't answer — try again.");
   }
 
   // The proxy URL for one Common Crawl fetch. Proxy-only (see
@@ -186,7 +186,7 @@
       // Our gate / rate-limit / suspended answers surface as-is;
       // upstream failures keep the friendly source text.
       if (typeof window !== "undefined" && window.WS_API_AUTH) {
-        var perr = window.WS_API_AUTH.proxyError(res.status, body, "Common Crawl index");
+        var perr = window.WS_API_AUTH.proxyError(res.status, body, "The index");
         if (perr.gate || perr.rateLimited || perr.suspended) throw perr;
       }
       throw new Error(commoncrawlErrorText(res.status, (body && body.error) || ""));
@@ -217,7 +217,7 @@
       return await fetchCommoncrawl(opts, ctrl.signal);
     } catch (e) {
       if (timedOut && e && e.name === "AbortError") {
-        var err = new Error("Common Crawl fetch timed out after " + Math.round(ms / 1000) + "s");
+        var err = new Error("Index fetch timed out after " + Math.round(ms / 1000) + "s");
         err.name = "TimeoutError";
         throw err;
       }
@@ -243,7 +243,7 @@
     var steps = [];
     if (ctx.urlPattern) {
       steps.push({
-        label: "Common Crawl — this post",
+        label: "Broad index — this post",
         run: async function (signal) {
           var rows = await fetchCommoncrawlTimed(
             { pattern: ctx.urlPattern, handle: ctx.id,
@@ -261,7 +261,7 @@
     var patterns = patternsFor(ctx.net) || [];
     patterns.forEach(function (pat, i) {
       steps.push({
-        label: "Common Crawl — pattern " + (i + 1) + "/" + patterns.length,
+        label: "Broad index — pattern " + (i + 1) + "/" + patterns.length,
         run: async function (signal) {
           var rows = await fetchCommoncrawlTimed(
             { pattern: pat, handle: ctx.id,

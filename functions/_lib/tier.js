@@ -46,8 +46,8 @@ import { isUserSuspended } from "./suspension.js";
 import { activePass } from "./passes.js";
 
 export const CAPS = {
-  free:    { archive_limit: 25,    find_networks: 3,  batch_targets: 3,
-             fetch_text: 5,     evidence_reports: 0,  seats: 1 },
+  free:    { archive_limit: 10,    find_networks: 2,  batch_targets: 1,
+             fetch_text: 2,     evidence_reports: 0,  seats: 1 },
   starter: { archive_limit: 250,   find_networks: 7,  batch_targets: 10,
              fetch_text: 100,   evidence_reports: 0,  seats: 1 },
   pro:     { archive_limit: 2500,  find_networks: 14, batch_targets: 50,

@@ -36,7 +36,7 @@ function cdxRowToArray(row) {
 // (the same shape as /api/cdx, so the client parses both the same
 // way). Returns CDX-array rows (no header).
 function parseArquivoCdxArray(data) {
-  if (!Array.isArray(data)) throw new Error("Arquivo.pt answered with an unexpected format");
+  if (!Array.isArray(data)) throw new Error("The index answered with an unexpected format");
   return data.slice(1).filter(function (r) { return Array.isArray(r) && r.length >= 7; });
 }
 

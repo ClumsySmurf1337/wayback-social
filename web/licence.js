@@ -56,7 +56,7 @@
     // caps stay in sync with plans.py (see
     // test_js_caps_match_python_caps); these two booleans are the only
     // extra fields, and they change no price or cap.
-    free:    {archive_limit: 25,    find_networks: 3,  batch_targets: 3,   fetch_text: 5,    evidence_reports: 0,  seats: 1, exports: ["csv"], deleted_diff: false, keyword_search: false},
+    free:    {archive_limit: 10,    find_networks: 2,  batch_targets: 1,   fetch_text: 2,    evidence_reports: 0,  seats: 1, exports: ["csv"], deleted_diff: false, keyword_search: false},
     starter: {archive_limit: 250,   find_networks: 7,  batch_targets: 10,  fetch_text: 100,  evidence_reports: 0,  seats: 1, exports: ["csv", "json"], deleted_diff: true, keyword_search: false},
     pro:     {archive_limit: 2500,  find_networks: 14, batch_targets: 50,  fetch_text: 1000, evidence_reports: 0,  seats: 1, exports: ["csv", "json", "jsonl", "html"], deleted_diff: true, keyword_search: true},
     studio:  {archive_limit: 25000, find_networks: 14, batch_targets: 200, fetch_text: 10000, evidence_reports: 10, seats: 5, exports: ["csv", "json", "jsonl", "html"], deleted_diff: true, keyword_search: true},

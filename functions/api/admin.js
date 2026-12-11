@@ -35,6 +35,7 @@ import {
   isMissingSchema, suspendUser, unsuspendUser,
   suspendLicence, unsuspendLicence,
 } from "../_lib/suspension.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
 
 const ACTIONS = [
   "suspend_user", "unsuspend_user",
@@ -141,6 +142,12 @@ export async function onRequest(context) {
     if (!env || !env.ADMIN_SECRET) {
       return json({ ok: false, error: "admin endpoint not configured (ADMIN_SECRET env var)" }, 503);
     }
+    // Brute-force brake: count attempts per IP before checking the
+    // secret (anonymous bucket, fail-open if D1 is down; the WAF
+    // rule is the outer layer).
+    const limited = await checkRateLimit(env, request,
+      { tier: "free", source: "anonymous" });
+    if (limited) return json({ ok: false, error: limited.body.error }, 429);
     const provided = request.headers.get("x-admin-secret") || "";
     if (!(await secretMatches(provided, env.ADMIN_SECRET))) {
       return json({ ok: false, error: "unauthorized" }, 401);

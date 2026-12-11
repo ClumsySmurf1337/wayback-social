@@ -22,7 +22,7 @@ LAUNCH_NOTE = 'Launch pricing — early-bird offer for our first buyers: launch 
 TOPUP = {'price': 15, 'credits': 500}
 PLAN_IDS = ('free', 'starter', 'pro', 'studio')
 PLAN_CAPS = {
-    'free': {'archive_limit': 25, 'find_networks': 3, 'batch_targets': 3, 'fetch_text': 5, 'evidence_reports': 0, 'seats': 1},
+    'free': {'archive_limit': 10, 'find_networks': 2, 'batch_targets': 1, 'fetch_text': 2, 'evidence_reports': 0, 'seats': 1},
     'starter': {'archive_limit': 250, 'find_networks': 7, 'batch_targets': 10, 'fetch_text': 100, 'evidence_reports': 0, 'seats': 1},
     'pro': {'archive_limit': 2500, 'find_networks': 14, 'batch_targets': 50, 'fetch_text': 1000, 'evidence_reports': 0, 'seats': 1},
     'studio': {'archive_limit': 25000, 'find_networks': 14, 'batch_targets': 200, 'fetch_text': 10000, 'evidence_reports': 10, 'seats': 5},

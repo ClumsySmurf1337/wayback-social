@@ -69,7 +69,7 @@ test("anonymous resolves free, source anonymous", async () => {
   const info = await resolveTier({}, req());
   assert.equal(info.tier, "free");
   assert.equal(info.source, "anonymous");
-  assert.equal(info.caps.archive_limit, 25);
+  assert.equal(info.caps.archive_limit, 10);
 });
 
 test("valid licence key (header and query) resolves its tier", async () => {
@@ -162,10 +162,10 @@ test("tierGate: keyword needs pro, deleted_diff needs starter", () => {
 });
 
 test("clampLimit: cap, default, malformed", () => {
-  assert.equal(clampLimit("5000", CAPS.free), 25);
+  assert.equal(clampLimit("5000", CAPS.free), 10);
   assert.equal(clampLimit("5000", CAPS.pro), 2500);
   assert.equal(clampLimit("10", CAPS.free), 10);
-  assert.equal(clampLimit(null, CAPS.free), 25);
+  assert.equal(clampLimit(null, CAPS.free), 10);
   assert.equal(clampLimit(null, CAPS.pro), 50);
   assert.equal(clampLimit("abc", CAPS.free), null);
   assert.equal(clampLimit("0", CAPS.free), null);

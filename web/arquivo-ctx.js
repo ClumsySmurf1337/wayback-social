@@ -56,7 +56,7 @@ function makeCtx() {
       ARQUIVO_CDX_BASE: "https://arquivo.pt/wayback/cdx",
       ARQUIVO_TEXTSEARCH_BASE: "https://arquivo.pt/textsearch",
       PRICING: [
-        { id: "free", name: "Free", price: "$0", cadence: "forever", blurb: "Try it.", features: ["25 captures"], cta: "Start free", checkout: null },
+        { id: "free", name: "Free", price: "$0", cadence: "forever", blurb: "Try it.", features: ["10 captures"], cta: "Start free", checkout: null },
         { id: "pro", name: "Pro", price: "$19", regular: "$29", cadence: "one-time", blurb: "More.", features: ["2,500 captures"], cta: "Buy Pro", checkout: "pro" },
       ],
       FEATURE_CHART: [],

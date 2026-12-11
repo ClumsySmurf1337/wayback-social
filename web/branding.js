@@ -71,7 +71,7 @@
     "hero": "What did they post — and what did they delete?",
     "jsonLdName": "ArchiveCheck",
     "key": "apex",
-    "metaDescription": "Search archived posts from X, Instagram, TikTok, YouTube & more — Wayback Machine, Arquivo.pt, Ghostarchive, Common Crawl + live APIs. Free search; packs $9+.",
+    "metaDescription": "Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.",
     "name": "ArchiveCheck",
     "preset": null,
     "seoTitle": "ArchiveCheck — Find deleted posts & check any profile in the archive",

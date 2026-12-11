@@ -21,7 +21,7 @@ var CITATION_DISCLAIMER = "Triage, not court-ready. Public archived posts only. 
   "Found ≠ guilty. Not found ≠ not real. A citation proves a post existed " +
   "on the archived date — not who wrote it, why it was deleted, or intent. " +
   "Verify each snapshot yourself at the archive that captured it " +
-  "(web.archive.org or arquivo.pt) before relying on it in a filing.";
+  "before relying on it in a filing.";
 
 function fmtDate(ts) {
   if (!ts || ts.length < 8) return ts || "";
@@ -73,7 +73,7 @@ function recordsFromRows(rows, nets, sources) {
 }
 
 function sourceSuffix(r) {
-  return r.source === "arquivo" ? " — source: Arquivo.pt" : "";
+  return " — source: ArchiveCheck index";
 }
 
 function citeLine(i, r) {

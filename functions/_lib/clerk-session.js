@@ -39,6 +39,19 @@ export async function verifyClerkSession(env, token) {
   if (!payload || !payload.sid || !payload.sub) {
     throw { status: 401, message: "invalid session token" };
   }
+  // JWT lifetime: Clerk session tokens live ~60s and the client
+  // fetches a fresh one per call (getToken). Without this check a
+  // captured token replayed for as long as the Clerk session stayed
+  // "active" (days) — the sid lookup alone does not expire it.
+  // 60s skew for clock drift. Tokens without exp (test fixtures)
+  // still rely on the sid lookup below.
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (typeof payload.exp === "number" && payload.exp < nowSec - 60) {
+    throw { status: 401, message: "session token expired" };
+  }
+  if (typeof payload.nbf === "number" && payload.nbf > nowSec + 60) {
+    throw { status: 401, message: "session token not yet valid" };
+  }
   const sessionRes = await fetch(`https://api.clerk.com/v1/sessions/${payload.sid}`, {
     headers: { Authorization: `Bearer ${env.CLERK_SECRET_KEY}` },
   });

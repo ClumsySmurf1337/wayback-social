@@ -139,7 +139,7 @@ def build_chart(data: dict) -> list[dict]:
         ("Exports", {t: exps(t) for t in TIER_ORDER}),
         ("Deleted-only diff", {t: check(feat(t, "deleted_diff")) for t in TIER_ORDER}),
         ("Replay text fetch", {t: check(feat(t, "replay_text")) for t in TIER_ORDER}),
-        ("archive.today / Ghostarchive fallback links", {t: check(feat(t, "archive_fallbacks")) for t in TIER_ORDER}),
+        ("Extra archive fallback links", {t: check(feat(t, "archive_fallbacks")) for t in TIER_ORDER}),
         ("Keyword search (over fetched text)", {t: check(feat(t, "keyword_search")) for t in TIER_ORDER}),
         ("Evidence-pack reports included", {t: reps(t) for t in TIER_ORDER}),
         ("Seats", {t: str(cap(t, "seats")) for t in TIER_ORDER}),

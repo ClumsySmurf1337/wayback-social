@@ -120,7 +120,7 @@ test("proxy: missing url, bad output, bad dates, bad limit -> 400", async () => 
   }
 });
 
-test("proxy: limit clamps to the tier cap (anonymous 25)", async () => {
+test("proxy: limit clamps to the tier cap (anonymous 10)", async () => {
   const calls = stubFetch();
   const { status } = await call(
     "https://example.com/api/ghostarchive?url=x&limit=5000");

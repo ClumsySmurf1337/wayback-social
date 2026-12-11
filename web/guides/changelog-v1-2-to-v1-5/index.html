@@ -10,19 +10,19 @@
   docs/canonical-decision.md — the retarget, if John picks it, must
   cover these pages too. -->
 <title>Changelog v1.2–v1.5 — ArchiveCheck</title>
-<meta name="description" content="What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks, Arquivo, and the CDX proxy.">
+<meta name="description" content="What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks, full-text search, and the search proxy.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://deletedproof.northforgelabs.dev/guides/changelog-v1-2-to-v1-5/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="ArchiveCheck">
 <meta property="og:title" content="Changelog v1.2–v1.5 — ArchiveCheck">
-<meta property="og:description" content="What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks, Arquivo, and the CDX proxy.">
+<meta property="og:description" content="What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks, full-text search, and the search proxy.">
 <meta property="og:url" content="https://deletedproof.northforgelabs.dev/guides/changelog-v1-2-to-v1-5/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Changelog v1.2–v1.5 — ArchiveCheck">
-<meta name="twitter:description" content="What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks, Arquivo, and the CDX proxy.">
+<meta name="twitter:description" content="What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks, full-text search, and the search proxy.">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Article","headline":"Changelog v1.2–v1.5","description":"What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks, Arquivo, and the CDX proxy.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/changelog-v1-2-to-v1-5/"}
+{"@context":"https://schema.org","@type":"Article","headline":"Changelog v1.2–v1.5","description":"What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks, full-text search, and the search proxy.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/changelog-v1-2-to-v1-5/"}
 </script>
 <link rel="stylesheet" href="../../site.css">
 <style>
@@ -72,7 +72,7 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
     <h2>v1.5 — live crawling, more archives, web tiers, CDX proxy</h2>
     <ul>
       <li><b>Live crawling:</b> Bluesky and Mastodon public APIs, YouTube oEmbed and channel RSS, X/TikTok oEmbed existence checks — the live half of the deleted diff. Reddit live is dead without OAuth, and stays labelled archive-only.</li>
-      <li><b>More archives:</b> Arquivo.pt full-text and CDX search, Ghostarchive result parsing with capture dates, MemGator multi-archive TimeMaps, Common Crawl as async jobs only (its index 504s too often for the live path).</li>
+      <li><b>Bigger index:</b> full-text search, extra social captures with dates, and a broad monthly crawl merged into every search.</li>
       <li><b>Web tiers that work:</b> licence keys checked in the browser, per-tier caps enforced in the search, export formats gated by tier, and a dashboard with usage, history, and a licence box.</li>
       <li><b>CDX proxy:</b> the live site's search used to fail on archive.org CORS and fall back to demo data. A Pages Function now proxies CDX same-origin — the search on the deployed site is real.</li>
       <li><b>Analytics:</b> Cloudflare Web Analytics (free, cookieless) + a weekly SEO report format. Never tracks searched handles, results, or keys.</li>
@@ -80,10 +80,10 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
   </section>
 
   <section class="card">
-    <h2>v1.4 — live checks, Arquivo, evidence pack</h2>
+    <h2>v1.4 — live checks, full-text search, evidence pack</h2>
     <ul>
       <li><b>Bluesky / Mastodon live checks</b> with feed-completeness verdicts, wired into the deleted diff.</li>
-      <li><b>Arquivo.pt keyword search</b> (Pro) and CDX mode — the one archive with real full-text search.</li>
+      <li><b>Keyword full-text search</b> (Pro) — search inside archived post text.</li>
       <li><b>Evidence-pack ZIP</b> (Studio): report.html, captures, and a SHA-256 manifest. Two bugs found by live testing and fixed on the way: a Mastodon URL bug that faked a "deleted" verdict, and a README that pointed at the wrong manifest file.</li>
       <li><b>Export-format gating</b> enforced: Free exports CSV only; Starter adds JSON; Pro adds JSONL/HTML; Studio adds the evidence pack.</li>
       <li><b>Playwright end-to-end suite</b> added, run against the local site.</li>
@@ -105,7 +105,7 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
     <ul>
       <li><b>Deleted-only diff, two ways:</b> compare two exports, or check a handle's captures live — live / deleted / unknown, with unknown never counted as deleted.</li>
       <li><b>Replay text fetch:</b> post text pulled from the archived replay, after oEmbed and snapshot meta.</li>
-      <li><b>Archive fallback links</b> on every result (archive.today, Ghostarchive).</li>
+      <li><b>Archive fallback links</b> on every result.</li>
       <li><b>Capped free tier:</b> free 25 captures, 3 networks, 3 batch targets, text for 5 posts; caps printed on every run.</li>
       <li><b>SEO + Cloudflare hosting:</b> title/meta/OG/JSON-LD, robots.txt, sitemap, the SEO check (12/12), and the Pages deployment.</li>
     </ul>

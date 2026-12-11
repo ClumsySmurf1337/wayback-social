@@ -30,7 +30,7 @@ const PRESETS = {
     fcra: "FCRA: this is not a consumer report — do not use it for employment decisions without a compliant screening provider. See Trust & safety." },
   legal: { name: "Evidence preservation",
     blurb: "Preserve a dated, citable record of a public post before it is deleted.",
-    ethics: "Triage, not court-ready. Verify the snapshot yourself at web.archive.org before relying on it in a filing." },
+    ethics: "Triage, not court-ready. Verify the snapshot yourself before relying on it in a filing." },
   journalist: { name: "Journalist / OSINT",
     blurb: "Verify a claim, find deleted posts, trace a handle across networks.",
     ethics: "Public archived posts only. Cross-check every archived post against a second source; the capture date proves the post existed then, not when it was written." },

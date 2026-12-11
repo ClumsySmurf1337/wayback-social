@@ -33,11 +33,11 @@ window.WAYBACK_SOCIAL_CONFIG = {
                  studio: "https://checkout.paddle.com/REPLACE_PADDLE_STUDIO",
                  bundle: "https://checkout.paddle.com/REPLACE_PADDLE_BUNDLE",
                  topup: "https://checkout.paddle.com/REPLACE_PADDLE_TOPUP" },
-      stripe:  { starter: "https://buy.stripe.com/6oUaEX3Xm3NB16E8Ik3sI04",
-                 pro: "https://buy.stripe.com/eVq6oHdxWck7dTqf6I3sI00",
-                 studio: "https://buy.stripe.com/28EeVd79ydobeXu2jW3sI01",
-                 bundle: "https://buy.stripe.com/4gM9AT3XmdobbLie2E3sI03",
-                 topup: "https://buy.stripe.com/bJe7sLdxW4RF02Ae2E3sI02",
+      stripe:  { starter: { test: "https://buy.stripe.com/test_00w4gz5YB0dZ9qA1SU9Ve01", live: "https://buy.stripe.com/6oUaEX3Xm3NB16E8Ik3sI04" },
+                 pro: { test: "https://buy.stripe.com/test_7sYeVdev7e4PgT21SU9Ve00", live: "https://buy.stripe.com/eVq6oHdxWck7dTqf6I3sI00" },
+                 studio: { test: "https://buy.stripe.com/test_28EcN54Ux5yj6eo2WY9Ve02", live: "https://buy.stripe.com/28EeVd79ydobeXu2jW3sI01" },
+                 bundle: { test: "https://buy.stripe.com/test_3cI6oHfzb3qb0U42WY9Ve03", live: "https://buy.stripe.com/4gM9AT3XmdobbLie2E3sI03" },
+                 topup: { test: "https://buy.stripe.com/test_cNidR93QtgcX9qA2WY9Ve04", live: "https://buy.stripe.com/bJe7sLdxW4RF02Ae2E3sI02" },
                  // Subscriptions (#33): sandbox Payment Links exist;
                  // live links are created at switch-to-live. Host
                  // selection in pricing-ui.js: *.pages.dev + localhost
@@ -45,12 +45,12 @@ window.WAYBACK_SOCIAL_CONFIG = {
                  // live — a REPLACE_* live value keeps the button
                  // honestly disabled on production, never a test
                  // checkout taking real visitors.
-                 starter_monthly: { test: "https://buy.stripe.com/test_cNicN52Mp1i35ak7de9Ve05", live: "REPLACE_STRIPE_LIVE_STARTER_MONTHLY" },
-                 starter_annual:  { test: "https://buy.stripe.com/test_fZu00j3Qt5yjauE8hi9Ve06", live: "REPLACE_STRIPE_LIVE_STARTER_ANNUAL" },
-                 pro_monthly:     { test: "https://buy.stripe.com/test_4gM7sL5YB0dZ5akfJK9Ve07", live: "REPLACE_STRIPE_LIVE_PRO_MONTHLY" },
-                 pro_annual:      { test: "https://buy.stripe.com/test_4gM9ATaeRd0LeKU0OQ9Ve08", live: "REPLACE_STRIPE_LIVE_PRO_ANNUAL" },
-                 studio_monthly:  { test: "https://buy.stripe.com/test_8x2eVd9aNd0LbyI7de9Ve09", live: "REPLACE_STRIPE_LIVE_STUDIO_MONTHLY" },
-                 studio_annual:   { test: "https://buy.stripe.com/test_dRmdR9ev70dZ9qA7de9Ve0a", live: "REPLACE_STRIPE_LIVE_STUDIO_ANNUAL" },
+                 starter_monthly: { test: "https://buy.stripe.com/test_cNicN52Mp1i35ak7de9Ve05", live: "https://buy.stripe.com/6oU7sLeC0ck74iQ2jW3sI05" },
+                 starter_annual:  { test: "https://buy.stripe.com/test_fZu00j3Qt5yjauE8hi9Ve06", live: "https://buy.stripe.com/fZu6oH3XmabZ16E6Ac3sI06" },
+                 pro_monthly:     { test: "https://buy.stripe.com/test_4gM7sL5YB0dZ5akfJK9Ve07", live: "https://buy.stripe.com/dRm9AT2Ti2Jx6qYgaM3sI07" },
+                 pro_annual:      { test: "https://buy.stripe.com/test_4gM9ATaeRd0LeKU0OQ9Ve08", live: "https://buy.stripe.com/14AcN53Xm6ZN2aIbUw3sI08" },
+                 studio_monthly:  { test: "https://buy.stripe.com/test_8x2eVd9aNd0LbyI7de9Ve09", live: "https://buy.stripe.com/fZu9AT1Pe2Jx4iQgaM3sI09" },
+                 studio_annual:   { test: "https://buy.stripe.com/test_dRmdR9ev70dZ9qA7de9Ve0a", live: "https://buy.stripe.com/5kQ4gz51qgAn7v20bO3sI0a" },
                  // Trial/sample passes (#34): time-limited passes,
                  // same {test, live} host selection as subscriptions.
                  // Links do not exist yet in either mode — REPLACE_*
@@ -59,9 +59,9 @@ window.WAYBACK_SOCIAL_CONFIG = {
                  // Payment Link metadata must carry kind + tier
                  // (sample/starter, taster/starter, week_pro/pro)
                  // so the webhook grants the pass, not a licence.
-                 sample:   { test: "https://buy.stripe.com/test_7sY7sL1Il5yjbyI9lm9Ve0b",   live: "REPLACE_STRIPE_LIVE_SAMPLE" },
-                 taster:   { test: "https://buy.stripe.com/test_bJecN5aeRgcXgT27de9Ve0c",   live: "REPLACE_STRIPE_LIVE_TASTER" },
-                 week_pro: { test: "https://buy.stripe.com/test_fZucN54UxaSDbyI2WY9Ve0d", live: "REPLACE_STRIPE_LIVE_WEEK_PRO" } },
+                 sample:   { test: "https://buy.stripe.com/test_7sY7sL1Il5yjbyI9lm9Ve0b",   live: "https://buy.stripe.com/dRm8wP65u0Bp02A1fS3sI0b" },
+                 taster:   { test: "https://buy.stripe.com/test_bJecN5aeRgcXgT27de9Ve0c",   live: "https://buy.stripe.com/bJe8wP9hGesf02Ae2E3sI0c" },
+                 week_pro: { test: "https://buy.stripe.com/test_fZucN54UxaSDbyI2WY9Ve0d", live: "https://buy.stripe.com/00w7sLgK8dob6qY6Ac3sI0d" } },
       gumroad: { starter: "https://gumroad.com/l/REPLACE_GUMROAD_STARTER",
                  pro: "https://gumroad.com/l/REPLACE_GUMROAD_PRO",
                  studio: "https://gumroad.com/l/REPLACE_GUMROAD_STUDIO",
@@ -93,8 +93,8 @@ window.WAYBACK_SOCIAL_CONFIG = {
   PRICING: [
     {
       id: "free", name: "Free", price: "$0", cadence: "forever",
-      blurb: "Try it. Capped, but genuinely useful.",
-      features: ["25 captures per search", "3 networks per broad search", "3 targets per batch", "Text fetch for 5 posts", "CSV export"],
+      blurb: "Try it. A taste — paid tiers do the real digging.",
+      features: ["10 captures per search", "2 networks per broad search", "1 targets per batch", "Text fetch for 2 posts", "CSV export"],
       cta: "Start free", checkout: null, featured: false,
     },
     {
@@ -134,14 +134,14 @@ window.WAYBACK_SOCIAL_CONFIG = {
     studio: { monthly: 49, annual: 490, monthly_label: "$49/mo", annual_label: "$490/yr", checkout_monthly: "studio_monthly", checkout_annual: "studio_annual" },
   },
   FEATURE_CHART: [
-    {label: "Captures per search", values: {free: "25", starter: "250", pro: "2,500", studio: "25,000", bundle: "25,000"}},
-    {label: "Networks per broad search (find)", values: {free: "3", starter: "7", pro: "All 14", studio: "All 14", bundle: "All 14"}},
-    {label: "Batch targets per run", values: {free: "3", starter: "10", pro: "50", studio: "200", bundle: "200"}},
-    {label: "Replay-text fetches per search", values: {free: "5", starter: "100", pro: "1,000", studio: "10,000", bundle: "10,000"}},
+    {label: "Captures per search", values: {free: "10", starter: "250", pro: "2,500", studio: "25,000", bundle: "25,000"}},
+    {label: "Networks per broad search (find)", values: {free: "2", starter: "7", pro: "All 14", studio: "All 14", bundle: "All 14"}},
+    {label: "Batch targets per run", values: {free: "1", starter: "10", pro: "50", studio: "200", bundle: "200"}},
+    {label: "Replay-text fetches per search", values: {free: "2", starter: "100", pro: "1,000", studio: "10,000", bundle: "10,000"}},
     {label: "Exports", values: {free: "CSV", starter: "CSV + JSON", pro: "CSV + JSON + JSONL + HTML", studio: "CSV + JSON + JSONL + HTML", bundle: "CSV + JSON + JSONL + HTML"}},
     {label: "Deleted-only diff", values: {free: "—", starter: "✓", pro: "✓", studio: "✓", bundle: "✓"}},
     {label: "Replay text fetch", values: {free: "✓", starter: "✓", pro: "✓", studio: "✓", bundle: "✓"}},
-    {label: "archive.today / Ghostarchive fallback links", values: {free: "✓", starter: "✓", pro: "✓", studio: "✓", bundle: "✓"}},
+    {label: "Extra archive fallback links", values: {free: "✓", starter: "✓", pro: "✓", studio: "✓", bundle: "✓"}},
     {label: "Keyword search (over fetched text)", values: {free: "—", starter: "—", pro: "✓", studio: "✓", bundle: "✓"}},
     {label: "Evidence-pack reports included", values: {free: "—", starter: "—", pro: "—", studio: "10", bundle: "10"}},
     {label: "Seats", values: {free: "1", starter: "1", pro: "1", studio: "5", bundle: "5"}},

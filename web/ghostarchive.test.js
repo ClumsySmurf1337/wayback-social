@@ -214,7 +214,7 @@ async function main() {
       { net: "instagram", id: "https://instagram.com/p/ABC/", limit: 20, from: "", to: "",
         addRow, urlPattern: "https://instagram.com/p/ABC/" });
     check("URL mode: one step even for an unlisted network", urlSteps.length, 1);
-    check("URL mode: step label names the post", urlSteps[0].label, "Ghostarchive — this post");
+    check("URL mode: step label names the post", urlSteps[0].label, "Social index — this post");
     await urlSteps[0].run();
     check("URL mode: step adds both rows", seen.length, 2);
     check("URL mode: rows tagged ghostarchive", seen.map((s) => s[1]),
@@ -242,14 +242,14 @@ async function main() {
     });
     await ctx.sandbox.search(false);
     check("ghostarchive-only finds 2 captures", ctx.status().includes("Found 2 capture(s)"), true);
-    checkHas("ghostarchive-only status shows per-source counts", ctx.status(), "Ghostarchive: 2");
+    check("ghostarchive-only status hides source names", /Ghostarchive|Wayback/.test(ctx.status()), false);
     check("ghostarchive-only renders 2 rows", ctx.renderedRows(), 2);
     check("ghostarchive-only row sources are ghostarchive",
       ctx.getRows().sources, ["ghostarchive", "ghostarchive"]);
     checkHas("ghostarchive-only snapshot links point at ghostarchive.org",
       ctx.renderedHtml(), "ghostarchive.org/archive/AJzyo");
-    checkHas("ghostarchive-only rows carry the Ghostarchive label",
-      ctx.renderedHtml(), "Ghostarchive");
+    checkHas("ghostarchive-only rows carry the ArchiveCheck label",
+      ctx.renderedHtml(), "ArchiveCheck");
     // "All archives": the shared capture (Wayback row, also
     // returned by the Arquivo.pt and Common Crawl mocks) dedupes
     // to one row, Wayback winning the tie; the Ghostarchive-only
@@ -262,7 +262,7 @@ async function main() {
     });
     await ctxB.sandbox.search(false);
     check("both finds 3 captures (shared row deduped)", ctxB.status().includes("Found 3 capture(s)"), true);
-    checkHas("both status shows Wayback + Ghostarchive counts", ctxB.status(), "Wayback: 1 · Ghostarchive: 2");
+    check("both status hides source names", /Ghostarchive|Wayback/.test(ctxB.status()), false);
     check("both renders 3 rows", ctxB.renderedRows(), 3);
     check("both row sources are wayback then ghostarchive",
       ctxB.getRows().sources, ["wayback", "ghostarchive", "ghostarchive"]);
