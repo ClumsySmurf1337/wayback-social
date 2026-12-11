@@ -17,6 +17,11 @@
  *      og/twitter tags, JSON-LD name/description (+ offers preserved),
  *      h1/wordmark/tagline/footer on the index page, canonical + og:url
  *      on production hosts only, unchanged on test/unknown/localhost.
+ *      For /pricing.html + /research.html: the title is "<Page> —
+ *      <Brand>" and og/twitter titles match it, while the page's own
+ *      meta description, canonical, og:url and h1 are untouched
+ *      (rewriting the pricing canonical to the brand root would tell
+ *      crawlers the pricing page IS the homepage).
  *   3. Passthrough: non-HTML paths, non-HTML content-type, non-GET,
  *      non-200 responses are returned byte-identical.
  *   4. The static files themselves carry the apex brand (no
@@ -45,6 +50,8 @@ const DASHBOARD_HTML = await readFile(
   join(ROOT, "web", "dashboard.html"),
   "utf-8",
 );
+const PRICING_HTML = await readFile(join(ROOT, "web", "pricing.html"), "utf-8");
+const RESEARCH_HTML = await readFile(join(ROOT, "web", "research.html"), "utf-8");
 
 let passed = 0;
 let failed = 0;
@@ -219,6 +226,33 @@ for (const [host, key] of HOSTS) {
   } else {
     check(`${host} /dashboard.html canonical untouched`, canonicalOf(dash.text), STATIC_CANONICAL_DASH);
   }
+  // Clean URL: Pages 308-redirects /dashboard.html -> /dashboard, so
+  // the served path is the clean one — the title rewrite must fire
+  // there too (this failed live on every subdomain until the
+  // clean URLs were added to HTML_PATHS, 2026-11-27).
+  const dashClean = await served(host, "/dashboard", DASHBOARD_HTML);
+  check(`${host} /dashboard title`, titleOf(dashClean.text), brand.dashboardTitle);
+  check(`${host} /dashboard meta description`, metaContent(dashClean.text, "description"), brand.metaDescription);
+  // Pricing + research pages: per-page title, own copy untouched.
+  for (const [pagePath, pageHtml, pageTitle] of [
+    ["/pricing.html", PRICING_HTML, "Pricing"],
+    ["/pricing", PRICING_HTML, "Pricing"],
+    ["/research.html", RESEARCH_HTML, "Research tools"],
+    ["/research", RESEARCH_HTML, "Research tools"],
+  ]) {
+    const page = await served(host, pagePath, pageHtml);
+    const wantTitle = `${pageTitle} — ${brand.name}`;
+    check(`${host} ${pagePath} title`, titleOf(page.text), wantTitle);
+    check(`${host} ${pagePath} og:title`, metaContent(page.text, "og:title"), wantTitle);
+    check(`${host} ${pagePath} twitter:title`, metaContent(page.text, "twitter:title"), wantTitle);
+    check(`${host} ${pagePath} og:site_name`, metaContent(page.text, "og:site_name"), brand.name);
+    check(`${host} ${pagePath} meta description untouched`,
+      metaContent(page.text, "description"), metaContent(pageHtml, "description"));
+    check(`${host} ${pagePath} h1 untouched`, h1Of(page.text), h1Of(pageHtml));
+    check(`${host} ${pagePath} canonical untouched`, canonicalOf(page.text), canonicalOf(pageHtml));
+    check(`${host} ${pagePath} og:url untouched`,
+      metaContent(page.text, "og:url"), metaContent(pageHtml, "og:url"));
+  }
 }
 
 // --- passthrough: nothing else is rewritten ---
@@ -267,6 +301,10 @@ check("static index meta is the apex brand", metaContent(INDEX_HTML, "descriptio
 check("static index JSON-LD name is the apex brand", jsonLd(INDEX_HTML).name, "ArchiveCheck");
 check("static dashboard <title> has no wayback-social", titleOf(DASHBOARD_HTML).includes("wayback-social"), false);
 check("static dashboard <title> is the apex brand", titleOf(DASHBOARD_HTML), serverBrands.BRANDS.apex.dashboardTitle);
+check("static pricing <title> has no wayback-social", titleOf(PRICING_HTML).includes("wayback-social"), false);
+check("static pricing <title> is the apex brand", titleOf(PRICING_HTML), "Pricing — ArchiveCheck");
+check("static research <title> has no wayback-social", titleOf(RESEARCH_HTML).includes("wayback-social"), false);
+check("static research <title> is the apex brand", titleOf(RESEARCH_HTML), "Research tools — ArchiveCheck");
 
 console.log(`\n${passed}/${passed + failed} checks passed.`);
 if (failed) {
