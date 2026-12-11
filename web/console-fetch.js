@@ -13,7 +13,7 @@
  * the vm test harnesses (console-timeout.test.js, arquivo.test.js)
  * load this file the same way. They are also exposed on
  * window.WS_FETCH for anything that prefers the namespace.
- * No build step. No CLI text.
+ * No build step. No external-tool text.
  */
 function el(id) { return document.getElementById(id); }
 
@@ -60,7 +60,10 @@ async function ensureSearchToken(){
     await window.WS_TURNSTILE.ensureToken(window.WAYBACK_SOCIAL_CONFIG);
     return true;
   } catch (e) {
-    el("status").textContent = "Bot check didn't complete (" + e.message + ") — no search was run. Try again.";
+    // #status only exists on the homepage — the research tools call
+    // this too, and report the failure on their own status line.
+    const st = el("status");
+    if (st) st.textContent = "Bot check didn't complete (" + e.message + ") — no search was run. Try again.";
     return false;
   }
 }

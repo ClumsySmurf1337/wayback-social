@@ -180,7 +180,7 @@
    * in the browser beyond the existing localStorage licence slot. */
   async function linkLicence(key, fetchFn) {
     var clean = (key || "").trim();
-    if (!clean) return { ok: false, error: "Paste a licence key first (DP1-…)." };
+    if (!clean) return { ok: false, error: "Paste a licence key first." };
     var LIC = (typeof window !== "undefined" && window.WAYBACK_LICENCE) || null;
     if (LIC) {
       var local = await LIC.verifyKey(clean);

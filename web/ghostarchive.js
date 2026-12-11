@@ -19,7 +19,7 @@
 // Function parses them server-side). A row with no parsable date
 // keeps an empty timestamp — never faked. When a date range is
 // given, undated rows are dropped server-side (they cannot be
-// proven in range). Same rule as the CLI.
+// proven in range). Same rule as the package.
 //
 // COVERAGE: Ghostarchive coverage is uneven by network — it holds
 // captures Wayback and Arquivo.pt missed, and misses plenty they

@@ -126,19 +126,24 @@
    * environment's public keys come from /api/config
    * (web/runtime-config.js). It wins when it returns a real key;
    * otherwise the static config.js value (the dev key) applies.
+   * EXCEPT on a production host whose endpoint answered without a
+   * key: runtime-config sets clerkStaticFallbackBlocked, and the
+   * static dev key must NOT be used — production sign-ins would
+   * silently run on the dev Clerk instance (found live 2026-11-27).
    * Never throws — a missing module or a failed fetch just means
    * the static fallback. */
-  async function runtimePublishableKey() {
+  async function runtimeConfig() {
     try {
       var RC = (typeof window !== "undefined" && window.WS_RUNTIME_CONFIG) || null;
       if (!RC || typeof RC.get !== "function") return null;
-      var rc = await RC.get();
-      return (rc && rc.clerk && rc.clerk.publishable_key) || null;
+      return await RC.get();
     } catch (e) { return null; }
   }
 
   async function initAuth(cfg) {
-    var key = (await runtimePublishableKey()) || A.resolvePublishableKey(cfg);
+    var rc = await runtimeConfig();
+    var key = (rc && rc.clerk && rc.clerk.publishable_key) ||
+      (rc && rc.clerkStaticFallbackBlocked ? null : A.resolvePublishableKey(cfg));
     if (!key) { uiState = "unconfigured"; renderAuth(); return; }
     uiState = "loading";
     renderAuth();

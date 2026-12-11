@@ -71,7 +71,7 @@
     "hero": "What did they post — and what did they delete?",
     "jsonLdName": "ArchiveCheck",
     "key": "apex",
-    "metaDescription": "Search archived posts from X, Instagram, TikTok, YouTube, Reddit and more — Wayback Machine, Arquivo.pt, Common Crawl and live APIs. Free search; packs from $9.",
+    "metaDescription": "Search archived posts from X, Instagram, TikTok, YouTube & more — Wayback Machine, Arquivo.pt, Ghostarchive, Common Crawl + live APIs. Free search; packs $9+.",
     "name": "ArchiveCheck",
     "preset": null,
     "seoTitle": "ArchiveCheck — Find deleted posts & check any profile in the archive",
@@ -86,7 +86,7 @@
     "hero": "The full console — broad search, batch, deleted-only diff and evidence packs.",
     "jsonLdName": "DeletedProof by ArchiveCheck",
     "key": "app",
-    "metaDescription": "The ArchiveCheck console: broad search across 14 networks, batch watchlists, deleted-only diff and evidence-pack export.",
+    "metaDescription": "The ArchiveCheck console: broad search across 14 networks, batch searches, deleted-only diff and evidence-pack export.",
     "name": "DeletedProof",
     "preset": null,
     "seoTitle": "DeletedProof — ArchiveCheck console: deleted posts, batch, evidence",
@@ -131,7 +131,7 @@
     "hero": "Check their past before you meet them — old posts, old bios, old handles.",
     "jsonLdName": "HandleHistory by ArchiveCheck",
     "key": "verify",
-    "metaDescription": "Before you meet them, check what they posted before. HandleHistory searches the archive for a dating profile's posts, bios and handles — and what was deleted.",
+    "metaDescription": "Before you meet them, check what they posted before. HandleHistory searches the archive for a dating profile's posts and handles — and what was deleted.",
     "name": "HandleHistory",
     "preset": "catfish",
     "seoTitle": "HandleHistory — Is this a catfish? Check a dating profile's past posts",
@@ -188,6 +188,12 @@
    *   script[type="application/ld+json"], h1 (wordmark),
    *   .sub (tagline), #search-hero (hero line), footer (footer line),
    *   [data-preset="<id>"] (default preset control, button-scoped).
+   * Those page-copy rewrites only run on a page that opts in with
+   * <body data-brand-page="full"> (the homepage). Every other page
+   * keeps its own title and headings — branding.js still sets
+   * --brand-accent, body[data-brand] / [data-umbrella] /
+   * [data-default-preset], and the nav wordmark (.nav-wordmark),
+   * so the nav and the accent follow the subdomain everywhere.
    * It also sets --brand-accent on :root and body[data-brand] /
    * body[data-default-preset] for CSS and for tests to read.
    */
@@ -196,56 +202,74 @@
     if (!doc) return null;
     var brand = getBrand(hostname || (doc.location && doc.location.hostname) || "");
     var root = doc.documentElement;
+    var body = doc.body;
+    // Full page-brand rewriting (title, wordmark, tagline, meta,
+    // JSON-LD, footer, default preset) only on a page that opts in
+    // with <body data-brand-page="full"> — the homepage. Without it
+    // a page keeps its own title and headings (the dashboard's "My
+    // dashboard", the pricing page's "Pricing", ...); the old code
+    // rewrote the first h1 and the title on every page that loaded
+    // this file, which clobbered exactly those headings.
+    var fullPage = !!(body && body.getAttribute && body.getAttribute("data-brand-page") === "full");
 
-    if (doc.title !== undefined) doc.title = brand.seoTitle;
+    if (fullPage && doc.title !== undefined) doc.title = brand.seoTitle;
 
     function setMeta(selector, attr, value) {
       var el = doc.querySelector && doc.querySelector(selector);
       if (el && el.setAttribute) el.setAttribute(attr, value);
     }
-    setMeta('meta[name="description"]', "content", brand.metaDescription);
-    setMeta('meta[property="og:title"]', "content", brand.seoTitle);
-    setMeta('meta[property="og:description"]', "content", brand.metaDescription);
-    setMeta('meta[property="og:site_name"]', "content", brand.name);
-    setMeta('meta[name="twitter:title"]', "content", brand.seoTitle);
-    setMeta('meta[name="twitter:description"]', "content", brand.metaDescription);
-    // Canonical only on production hosts — test hosts keep theirs.
-    var host = String(hostname || (doc.location && doc.location.hostname) || "").toLowerCase();
-    if (host === "deletedproof.northforgelabs.dev" || /\.deletedproof\.northforgelabs\.dev$/.test(host)) {
-      setMeta('link[rel="canonical"]', "href", brand.canonical);
-      setMeta('meta[property="og:url"]', "content", brand.canonical);
+    if (fullPage) {
+      setMeta('meta[name="description"]', "content", brand.metaDescription);
+      setMeta('meta[property="og:title"]', "content", brand.seoTitle);
+      setMeta('meta[property="og:description"]', "content", brand.metaDescription);
+      setMeta('meta[property="og:site_name"]', "content", brand.name);
+      setMeta('meta[name="twitter:title"]', "content", brand.seoTitle);
+      setMeta('meta[name="twitter:description"]', "content", brand.metaDescription);
+      // Canonical only on production hosts — test hosts keep theirs.
+      var host = String(hostname || (doc.location && doc.location.hostname) || "").toLowerCase();
+      if (host === "deletedproof.northforgelabs.dev" || /\.deletedproof\.northforgelabs\.dev$/.test(host)) {
+        setMeta('link[rel="canonical"]', "href", brand.canonical);
+        setMeta('meta[property="og:url"]', "content", brand.canonical);
+      }
     }
 
-    var ld = doc.querySelector && doc.querySelector('script[type="application/ld+json"]');
-    if (ld) {
-      try {
-        var data = JSON.parse(ld.textContent || "{}");
-        data.name = brand.jsonLdName;
-        data.description = brand.metaDescription;
-        ld.textContent = JSON.stringify(data);
-      } catch (e) { /* leave the JSON-LD untouched if it will not parse */ }
+    if (fullPage) {
+      var ld = doc.querySelector && doc.querySelector('script[type="application/ld+json"]');
+      if (ld) {
+        try {
+          var data = JSON.parse(ld.textContent || "{}");
+          data.name = brand.jsonLdName;
+          data.description = brand.metaDescription;
+          ld.textContent = JSON.stringify(data);
+        } catch (e) { /* leave the JSON-LD untouched if it will not parse */ }
+      }
     }
 
-    var h1 = doc.querySelector && doc.querySelector("h1");
-    if (h1) h1.innerHTML = brand.wordmarkHtml;
-    var sub = doc.querySelector && doc.querySelector(".sub");
-    if (sub) sub.textContent = brand.tagline;
-    var hero = doc.getElementById && doc.getElementById("search-hero");
-    if (hero) hero.textContent = brand.hero;
-    var foot = doc.querySelector && doc.querySelector("footer");
-    if (foot) foot.textContent = brand.footer;
+    if (fullPage) {
+      var h1 = doc.querySelector && doc.querySelector("h1");
+      if (h1) h1.innerHTML = brand.wordmarkHtml;
+      var sub = doc.querySelector && doc.querySelector(".sub");
+      if (sub) sub.textContent = brand.tagline;
+      var hero = doc.getElementById && doc.getElementById("search-hero");
+      if (hero) hero.textContent = brand.hero;
+      var foot = doc.querySelector && doc.querySelector("footer");
+      if (foot) foot.textContent = brand.footer;
+    }
+
+    // Nav wordmark — every page that carries the nav (web/nav.html).
+    var navWord = doc.querySelector && doc.querySelector(".nav-wordmark");
+    if (navWord) navWord.innerHTML = brand.wordmarkHtml;
 
     if (root && root.style && root.style.setProperty) {
       root.style.setProperty("--brand-accent", brand.accent);
     }
-    var body = doc.body;
     if (body) {
       if (body.setAttribute) {
         body.setAttribute("data-brand", brand.key);
         body.setAttribute("data-umbrella", UMBRELLA);
         if (brand.preset) body.setAttribute("data-default-preset", brand.preset);
       }
-      if (brand.preset && doc.querySelector) {
+      if (fullPage && brand.preset && doc.querySelector) {
         var presetEl = doc.querySelector('button[data-preset="' + brand.preset + '"]');
         if (presetEl && presetEl.click) presetEl.click();
       }

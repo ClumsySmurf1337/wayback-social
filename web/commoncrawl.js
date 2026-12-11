@@ -49,7 +49,7 @@
 
   // The crawl id the console queries by default. This must match
   // the Function's default (functions/api/commoncrawl.js
-  // DEFAULT_CRAWL) and the CLI's (wayback_social/cc_jobs.py
+  // DEFAULT_CRAWL) and the package's (wayback_social/cc_jobs.py
   // DEFAULT_CRAWL); scripts/sync_config.py checks the three
   // agree.
   function commoncrawlCrawl(cfg) {

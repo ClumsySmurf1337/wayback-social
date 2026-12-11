@@ -5,4 +5,7 @@
 /osint   /#presets  302
 /legal   /#presets  302
 /app     /#search   302
-/pricing /#pricing  302
+# Pricing and Research tools are real pages now (2026-11-27 layout
+# split) — the old /#pricing anchor no longer exists.
+/pricing /pricing.html  302
+/research /research.html  302

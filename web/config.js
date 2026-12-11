@@ -43,11 +43,11 @@ window.WAYBACK_SOCIAL_CONFIG = {
                  studio: "https://gumroad.com/l/REPLACE_GUMROAD_STUDIO",
                  bundle: "https://gumroad.com/l/REPLACE_GUMROAD_BUNDLE",
                  topup: "https://gumroad.com/l/REPLACE_GUMROAD_TOPUP" },
-      email:   { starter: "mailto:sales@example.com?subject=ArchiveCheck%20Starter%20(%249)",
-                 pro: "mailto:sales@example.com?subject=ArchiveCheck%20Pro%20Pack%20(%2419)",
-                 studio: "mailto:sales@example.com?subject=ArchiveCheck%20Studio%20(%2449)",
-                 bundle: "mailto:sales@example.com?subject=ArchiveCheck%20All-in%20Bundle%20(%2459)",
-                 topup: "mailto:sales@example.com?subject=ArchiveCheck%20Text-fetch%20top-up%20(%2415)" },
+      email:   { starter: "mailto:sales@deletedproof.northforgelabs.dev?subject=ArchiveCheck%20Starter%20(%249)",
+                 pro: "mailto:sales@deletedproof.northforgelabs.dev?subject=ArchiveCheck%20Pro%20Pack%20(%2419)",
+                 studio: "mailto:sales@deletedproof.northforgelabs.dev?subject=ArchiveCheck%20Studio%20(%2449)",
+                 bundle: "mailto:sales@deletedproof.northforgelabs.dev?subject=ArchiveCheck%20All-in%20Bundle%20(%2459)",
+                 topup: "mailto:sales@deletedproof.northforgelabs.dev?subject=ArchiveCheck%20Text-fetch%20top-up%20(%2415)" },
       // Lemon Squeezy is closed (see header) — no links here on purpose.
       lemon:   { starter: "", pro: "", studio: "", bundle: "", topup: "" },
     },
@@ -144,7 +144,7 @@ window.WAYBACK_SOCIAL_CONFIG = {
   GHOSTARCHIVE_PROXY: "/api/ghostarchive",
   COMMONCRAWL_PROXY: "/api/commoncrawl",
   // The Common Crawl index the console queries by default. Must
-  // match the /api/commoncrawl default and the CLI's
+  // match the /api/commoncrawl default and the package's
   // DEFAULT_CC_CRAWL (wayback_social/archives.py) — the sync
   // script (scripts/sync_config.py) checks the three agree.
   CC_CRAWL: "CC-MAIN-2026-47",
@@ -192,5 +192,11 @@ window.WAYBACK_SOCIAL_CONFIG = {
   // Official test site keys (Cloudflare docs): always-pass
   // 1x00000000000000000000AA, always-block 2x00000000000000000000AB,
   // force-challenge 3x00000000000000000000FF.
-  TURNSTILE: { site_key: "0x4AAAAAAGV8UGE-2rGL9e1L", enabled: true },
+  // DISABLED 2026-12-11 (John's call): the widget never completes
+  // ("Turnstile challenge error", free search down since 2026-11-27),
+  // so the bot check is off until the widget config is sorted.
+  // Pairs with TURNSTILE_DISABLED=1 in Pages env vars (both envs),
+  // which makes /api/config report no site key and the proxies skip
+  // verification. Re-enable: remove that env var + enabled:true here.
+  TURNSTILE: { site_key: "0x4AAAAAAGV8UGE-2rGL9e1L", enabled: false },
 };

@@ -1,5 +1,5 @@
 /* Evidence pack in the browser (issue #13 follow-up) — the osint.
- * evidence button, Studio-gated. Builds the same pack the CLI
+ * evidence button, Studio-gated. Builds the same pack the package
  * builds (wayback_social/evidence.py), in the browser:
  * report.html, captures.csv/.json/.jsonl, manifest.json,
  * manifest.sha256, README.txt — same manifest fields, same

@@ -5,7 +5,7 @@
  * unknown never counted as deleted; every row keeps its Wayback
  * snapshot link. Non-post captures (profile / listing pages) are
  * skipped and counted, never live-checked — a 404 on a profile page
- * is not a deleted post (same rule as the CLI diff).
+ * is not a deleted post (same rule as the package diff).
  *
  * Deleted diff is a paid feature (pricing.yaml
  * features.deleted_diff: false on free, true on Starter/Pro/Studio/
@@ -18,13 +18,13 @@
  * ($, showDlg, recordHistory, recordUsage, activeJob).
  *
  * No build step. Browser + Node for the pure helpers (module.exports
- * guard at the bottom). No CLI text anywhere on the page.
+ * guard at the bottom). No external-tool text anywhere on the page.
  */
 "use strict";
 
 /* --- Pure helpers (node-testable) ---------------------------------- */
 // One post key per archived URL, or null when the row is not a post
-// (profile / listing page). Mirrors the CLI's post_id extraction
+// (profile / listing page). Mirrors the package's post_id extraction
 // closely enough for the web: a post URL has a post-shaped path.
 const POST_PATTERNS = {
   x: /\/status\/(\d+)/,
@@ -128,9 +128,16 @@ async function runDiff() {
   // can search the archive and download captures, but live/deleted
   // verdicts need a paid key. Same gate as the pricing chart shows.
   if (!caps.deleted_diff) {
-    $("diff-status").textContent = "Deleted diff is a Starter feature — the free tier can search the archive and download captures, but live / deleted verdicts need Starter ($9 launch) or above. See Pricing below.";
+    $("diff-status").textContent = "Deleted diff is a Starter feature — the free tier can search the archive and download captures, but live / deleted verdicts need Starter ($9 launch) or above. See Pricing in the menu.";
     showDlg("Deleted diff needs Starter",
-      "Live / deleted verdicts are a paid feature (Starter $9 launch, Pro $19, Studio $49, or the All-in Bundle $59). The free tier still searches the archive and downloads captures — see Pricing below.");
+      "Live / deleted verdicts are a paid feature (Starter $9 launch, Pro $19, Studio $49, or the All-in Bundle $59). The free tier still searches the archive and downloads captures — see Pricing in the menu.");
+    return;
+  }
+  // Bot check first (no-op when unconfigured): same reason as
+  // batch.js — the diff runs its own fetches, and on research.html
+  // there may never have been a console search to obtain a token.
+  if (!await ensureSearchToken()) {
+    $("diff-status").textContent = "Bot check didn't complete — no search was run. Try again.";
     return;
   }
   const limit = Math.min(caps.archive_limit, 100);

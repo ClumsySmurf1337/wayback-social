@@ -3,7 +3,7 @@
  * globals ($, currentCaps, showDlg) and the SearchJob machinery
  * (window.WS_SEARCH_JOB) — the same machinery the Wayback search
  * uses, so progress + Pause / Stop / Resume work identically.
- * No build step. No CLI text anywhere in this file or on the page.
+ * No build step. No external-tool text anywhere in this file or on the page.
  *
  * Arquivo.pt is the only archive with real full-text search, and
  * its CDX goes back to 1996. Two modes:
@@ -13,7 +13,7 @@
  *     search says so honestly instead of running a doomed query.
  *   - Keyword mode (Pro+): full-text search, filtered to URLs
  *     containing the handle — a URL match, not authorship (same
- *     honest rule as the CLI arquivo --keyword). Gated in the UI
+ *     honest rule as the package arquivo --keyword). Gated in the UI
  *     on licence.js keyword_search (false on free/starter).
  *
  * Honest limits, shown in the source note under the form:
@@ -183,7 +183,7 @@
     // Single-post-URL mode (Track K item 2): one CDX step for the
     // exact URL — no {id} substitution (the URL has none), no
     // per-handle-listing gate (Arquivo.pt CDX answers any exact
-    // URL). Mirrors the CLI's --url pattern [post_url].
+    // URL). Mirrors the package's --url pattern [post_url].
     if (ctx.urlPattern) {
       steps.push({
         label: "Arquivo.pt — this post",
@@ -238,7 +238,16 @@
     return steps;
   }
 
-  // --- Source selector UI (index.html) --------------------------------
+  // --- Source selector UI ------------------------------------------------
+  // The #source select used to be the console's archive picker on the
+  // homepage. Since auto-search-all it is gone from there: every
+  // search runs all archives. The select now lives on research.html
+  // only, as a filter on the rows the tools there see (for evidence
+  // provenance) — it never changes what a search runs. syncSourceUI
+  // still syncs the keyword input and the note wherever those
+  // elements exist; the research page has neither (its filter has a
+  // static hint instead, and search-source notes would mislead
+  // there), so on that page this only leaves the select enabled.
   // The selector is disabled while All-network search is on: broad
   // search is Wayback-only (Arquivo.pt has no per-network listing
   // beyond X / Bluesky / Mastodon). The keyword input is disabled
@@ -263,7 +272,7 @@
     if (src) src.disabled = !!broadOn;
     if (!note) return;
     if (broadOn) {
-      note.textContent = "All-network search checks the Wayback Machine only — uncheck it to search the other archives too.";
+      note.textContent = "All-network search checks the Wayback Machine only for each network. A single-network search always checks all archives.";
     } else if (v === "arquivo") {
       note.textContent = "Arquivo.pt — the only archive with full-text search. Results are at least a year old (embargo) and Portuguese-weighted; per-handle listing covers X, Bluesky and Mastodon — type a keyword (Pro) for other networks.";
     } else if (v === "ghostarchive") {

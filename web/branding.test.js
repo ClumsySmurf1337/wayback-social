@@ -49,13 +49,19 @@ for (const [key, b] of Object.entries(BRANDS)) {
 }
 
 // Fake-DOM applyBranding: one fake document per subdomain.
-function fakeDoc(hostname) {
+// fullPage=true mimics the homepage (<body data-brand-page="full">):
+// title / wordmark / tagline / meta / JSON-LD / footer are rewritten.
+// fullPage=false mimics any other page (pricing, research,
+// dashboard): those stay untouched, but the nav wordmark, the
+// accent var and body[data-brand] still follow the subdomain.
+function fakeDoc(hostname, fullPage) {
   const metas = {};
   const els = {
     h1: { innerHTML: "" },
     sub: { textContent: "" },
     hero: { textContent: "" },
     footer: { textContent: "" },
+    nav: { innerHTML: "" },
     ld: { textContent: JSON.stringify({ "@type": "SoftwareApplication", name: "wayback-social", description: "old" }) },
   };
   let clickedPreset = null;
@@ -66,11 +72,13 @@ function fakeDoc(hostname) {
     body: {
       _attrs: {},
       setAttribute(k, v) { this._attrs[k] = v; },
+      getAttribute(k) { return k === "data-brand-page" ? (fullPage === false ? null : "full") : null; },
     },
     querySelector(sel) {
       if (sel === "h1") return els.h1;
       if (sel === ".sub") return els.sub;
       if (sel === "footer") return els.footer;
+      if (sel === ".nav-wordmark") return els.nav;
       if (sel === 'script[type="application/ld+json"]') return els.ld;
       if (sel.startsWith('button[data-preset="')) {
         return { click() { clickedPreset = sel; } };
@@ -98,6 +106,7 @@ for (const [host, key] of [
   check("applyBranding(" + host + ") tagline", doc._els.sub.textContent, brand.tagline);
   check("applyBranding(" + host + ") hero", doc._els.hero.textContent, brand.hero);
   check("applyBranding(" + host + ") footer", doc._els.footer.textContent, brand.footer);
+  check("applyBranding(" + host + ") nav wordmark", doc._els.nav.innerHTML, brand.wordmarkHtml);
   check("applyBranding(" + host + ") accent var",
     doc.documentElement.style._props["--brand-accent"], brand.accent);
   check("applyBranding(" + host + ") body data-brand", doc.body._attrs["data-brand"], key);
@@ -107,6 +116,29 @@ for (const [host, key] of [
     check("applyBranding(" + host + ") preset clicked",
       doc.clickedPreset, 'button[data-preset="' + brand.preset + '"]');
   }
+}
+
+// Non-full pages (pricing, research, dashboard): the page's own
+// title and headings survive, but the nav wordmark, the accent var
+// and body[data-brand] still follow the subdomain.
+for (const [host, key] of [
+  ["app.deletedproof.northforgelabs.dev", "app"],
+  ["deletedproof.northforgelabs.dev", "apex"],
+]) {
+  const doc = fakeDoc(host, false);
+  doc.title = "Pricing — ArchiveCheck";
+  doc._els.h1.innerHTML = "Pricing";
+  const brand = applyBranding(doc, host);
+  check("non-full " + host + " title untouched", doc.title, "Pricing — ArchiveCheck");
+  check("non-full " + host + " h1 untouched", doc._els.h1.innerHTML, "Pricing");
+  check("non-full " + host + " tagline untouched", doc._els.sub.textContent, "");
+  check("non-full " + host + " footer untouched", doc._els.footer.textContent, "");
+  check("non-full " + host + " meta untouched", doc._metas['meta[name="description"]'], undefined);
+  check("non-full " + host + " nav wordmark", doc._els.nav.innerHTML, brand.wordmarkHtml);
+  check("non-full " + host + " accent var",
+    doc.documentElement.style._props["--brand-accent"], brand.accent);
+  check("non-full " + host + " body data-brand", doc.body._attrs["data-brand"], key);
+  check("non-full " + host + " preset not clicked", doc.clickedPreset, null);
 }
 
 console.log(failures === 0 ? "\nAll branding checks passed." : "\n" + failures + " check(s) FAILED.");
