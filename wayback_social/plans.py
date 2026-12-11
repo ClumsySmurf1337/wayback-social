@@ -47,6 +47,13 @@ PLAN_EXPORTS = {
     'pro': ['csv', 'json', 'jsonl', 'html'],
     'studio': ['csv', 'json', 'jsonl', 'html'],
 }
+# Subscriptions (issue #33): monthly/annual USD per tier;
+# caps are PLAN_CAPS above. Bundle/free: no subscription.
+SUBSCRIPTION_PRICES = {
+    'starter': {'monthly': 9, 'annual': 90},
+    'pro': {'monthly': 19, 'annual': 190},
+    'studio': {'monthly': 49, 'annual': 490},
+}
 # __GENERATED_END__
 
 
