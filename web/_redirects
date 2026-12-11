@@ -5,7 +5,7 @@
 /osint   /#presets  302
 /legal   /#presets  302
 /app     /#search   302
-# Pricing and Research tools are real pages now (2026-11-27 layout
-# split) — the old /#pricing anchor no longer exists.
-/pricing /pricing.html  302
-/research /research.html  302
+# Pricing and Research tools are real pages (2026-11-27 layout split).
+# NO /pricing -> /pricing.html rule here: Pages clean URLs already serve
+# pricing.html at /pricing and 308-redirect /pricing.html -> /pricing,
+# so an explicit rule loops forever (found live on preview 2026-12-11).
