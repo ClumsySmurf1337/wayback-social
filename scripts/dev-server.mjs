@@ -61,6 +61,8 @@ import { onRequest as arquivoProxy } from "../functions/api/arquivo.js";
 import { onRequest as ghostarchiveProxy } from "../functions/api/ghostarchive.js";
 import { onRequest as commoncrawlProxy } from "../functions/api/commoncrawl.js";
 import { onRequest as evidenceUsage } from "../functions/api/evidence-usage.js";
+import { onRequest as creditsBalance } from "../functions/api/credits/balance.js";
+import { onRequest as creditsSpend } from "../functions/api/credits/spend.js";
 import { onRequest as billingPortal } from "../functions/api/billing-portal.js";
 import { onRequest as liveCheck } from "../functions/api/live-check.js";
 import { onRequest as licenceCheck } from "../functions/api/licence-check.js";
@@ -182,6 +184,21 @@ const server = http.createServer(async (req, res) => {
       // real endpoint behaviour without a database, which is
       // exactly what the dashboard wiring must handle honestly.
       await callFunction(req, res, evidenceUsage, { body: true });
+      return;
+    }
+    if (url.pathname === "/api/credits/balance") {
+      // GET with ?key= or a Clerk session Bearer token. No D1 here,
+      // so the real endpoint answers its honest 503 — the CLI and
+      // the dashboard both treat that as "credits unavailable",
+      // never as a zero balance.
+      await callFunction(req, res, creditsBalance);
+      return;
+    }
+    if (url.pathname === "/api/credits/spend") {
+      // POST {key, fetched, idempotency_key}. No D1 here, so the
+      // real endpoint answers its honest 503 — the CLI reports the
+      // spend as NOT debited and keeps the run's output.
+      await callFunction(req, res, creditsSpend, { body: true });
       return;
     }
     if (url.pathname === "/api/billing-portal") {
