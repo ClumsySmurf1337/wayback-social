@@ -133,7 +133,7 @@ test("proxy: missing url, bad output, bad dates, bad limit, bad crawl -> 400", a
   }
 });
 
-test("proxy: limit clamps to 1000 and the pattern loses its *", async () => {
+test("proxy: limit clamps to the tier cap and the pattern loses its *", async () => {
   const calls = stubFetch();
   const { status } = await call(
     "https://example.com/api/commoncrawl?url=twitter.com%2Fjack%2Fstatus%2F*&limit=5000");

@@ -10,10 +10,11 @@
 //
 // SAFETY: allowlisted query params only, no credentials, no POST,
 // no request body is forwarded, responses are public and cached
-// 5 minutes at the edge. Rate limits: the proxy shares the
-// Workers/Pages Functions free budget (100k requests/day) — the
-// page's Free-tier cap (25 captures/search) keeps one visitor from
-// hammering archive.org through it.
+// 5 minutes at the edge. Caps + rate limits are enforced server-side
+// (../_lib/tier.js + ../_lib/rate-limit.js): `limit` is clamped to
+// the caller's tier archive_limit (anonymous = Free 25) and hourly
+// per-IP/per-licence buckets bound abuse of the shared 100k/day
+// Functions budget. CORS reflects our own hosts only.
 //
 // TURNSTILE (bot check, web/turnstile.js): when the
 // TURNSTILE_SECRET_KEY env var is set, every request must carry a
@@ -24,41 +25,84 @@
 // check) — that is the state until the human step in
 // docs/clerk-auth.md §6.
 import { verifyTurnstile } from "../_lib/turnstile.js";
+import { resolveTier, clampLimit, corsHeaders } from "../_lib/tier.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
 
 // Params forwarded to the CDX API. cf-turnstile-response /
 // cf-turnstile-idem are deliberately NOT here — they are consumed
-// by verifyTurnstile and never leave Cloudflare.
+// by verifyTurnstile and never leave Cloudflare. licence_key is
+// consumed by resolveTier and never forwarded either.
 const ALLOWED = new Set([
   "url", "output", "limit", "from", "to", "collapse", "matchtype",
   "showResumeKey", "resumptionKey", "filter", "fl",
 ]);
 
+const FETCH_TIMEOUT_MS = 120_000;
+
+function jsonError(request, message, status, extra, headers) {
+  return new Response(JSON.stringify({ error: message, ...(extra || {}) }), {
+    status,
+    headers: {
+      "content-type": "application/json",
+      ...corsHeaders(request),
+      ...(headers || {}),
+    },
+  });
+}
+
 export async function onRequest(context) {
-  const reqUrl = new URL(context.request.url);
+  const request = context.request;
+  const reqUrl = new URL(request.url);
   if (!reqUrl.searchParams.get("url")) {
-    return new Response(JSON.stringify({ error: "missing ?url=" }), {
-      status: 400,
-      headers: { "content-type": "application/json" },
-    });
+    return jsonError(request, "missing ?url=", 400);
   }
-  const botCheck = await verifyTurnstile(context.env, context.request);
+  const botCheck = await verifyTurnstile(context.env, request);
   if (botCheck) {
-    return new Response(JSON.stringify({ error: botCheck.error }), {
-      status: 403,
-      headers: { "content-type": "application/json" },
-    });
+    return jsonError(request, botCheck.error, 403);
+  }
+  const tierInfo = await resolveTier(context.env, request);
+  const limit = clampLimit(reqUrl.searchParams.get("limit"), tierInfo.caps);
+  if (limit === null) {
+    return jsonError(request, "limit must be a positive integer", 400);
+  }
+  const limited = await checkRateLimit(context.env, request, tierInfo);
+  if (limited) {
+    const { error, ...extra } = limited.body;
+    return jsonError(request, error, limited.status, extra, limited.headers);
   }
   const target = new URL("https://web.archive.org/cdx/search/cdx");
   for (const [k, v] of reqUrl.searchParams) {
     if (ALLOWED.has(k)) target.searchParams.set(k, v);
   }
-  const res = await fetch(target.toString(), {
-    headers: { "User-Agent": "wayback-social/1.0" },
-  });
+  // Always send the clamped limit — an absent limit would return
+  // every capture, far past the tier cap.
+  target.searchParams.set("limit", String(limit));
+  let res;
+  try {
+    const signal = typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(FETCH_TIMEOUT_MS)
+      : undefined;
+    res = await fetch(target.toString(), {
+      headers: { "User-Agent": "wayback-social/1.0" },
+      signal,
+    });
+  } catch (e) {
+    if (e && e.name === "AbortError") {
+      return jsonError(request,
+        "Wayback CDX didn't answer in time — try again", 504);
+    }
+    return jsonError(request,
+      "Wayback CDX didn't answer: " +
+        (e && e.message ? e.message : "fetch failed"), 502);
+  }
   const headers = new Headers();
-  headers.set("Access-Control-Allow-Origin", "*");
+  for (const [k, v] of Object.entries(corsHeaders(request))) {
+    headers.set(k, v);
+  }
   const ct = res.headers.get("content-type");
   if (ct) headers.set("content-type", ct);
   headers.set("cache-control", "public, max-age=300");
   return new Response(res.body, { status: res.status, headers });
 }
+
+export { FETCH_TIMEOUT_MS };

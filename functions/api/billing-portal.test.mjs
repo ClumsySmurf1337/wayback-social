@@ -48,9 +48,11 @@ function dp1Key(tier, random = "ABCDEFGH23456789") {
 
 function mockDb({ throwNoColumn = false } = {}) {
   const licences = new Map(); // key_hash -> {tier, status, stripe_customer_id}
+  const subscriptions = new Map(); // email -> {stripe_customer_id}
   return {
-    licences,
+    licences, subscriptions,
     prepare(sql) {
+      sql = sql.replace(/\s+/g, " ");
       return {
         bind(...args) {
           return {
@@ -60,6 +62,9 @@ function mockDb({ throwNoColumn = false } = {}) {
               }
               if (sql.includes("FROM licences WHERE key_hash")) {
                 return licences.get(args[0]) || null;
+              }
+              if (sql.includes("FROM subscriptions WHERE email")) {
+                return subscriptions.get(args[0]) || null;
               }
               throw new Error("unexpected SELECT in mock: " + sql);
             },
@@ -237,4 +242,33 @@ test("GET: 405", async () => {
   const { out } = await withStripe(stripeOk(), () =>
     call({ method: "GET", url: "https://example.com/api/billing-portal" }, BASE_ENV));
   assert.equal(out.status, 405);
+});
+
+test("live key + STRIPE_PORTAL_LIVE_OK=1: session opens, no test config sent", async () => {
+  const key = mintKey("studio", PRIVATE_PEM);
+  const { env } = envWithRow(key, "cus_live123");
+  env.STRIPE_SECRET_KEY = "sk_live_51FakeLiveKey";
+  env.STRIPE_PORTAL_LIVE_OK = "1";
+  delete env.STRIPE_PORTAL_CONFIGURATION;
+  const { out, calls } = await withStripe(stripeOk(), () => call(postReq({ key }), env));
+  assert.equal(out.status, 200);
+  assert.equal(out.body.portal_url, PORTAL_SESSION_URL);
+  const params = new URLSearchParams(calls[0].opts.body);
+  assert.equal(params.get("customer"), "cus_live123");
+  assert.equal(params.get("configuration"), null); // never the test config on live
+});
+
+test("subscription customer fallback: customer id from the subscription row", async () => {
+  const key = mintKey("pro", PRIVATE_PEM);
+  const db = mockDb();
+  db.licences.set(sha(key), {
+    tier: "pro", status: "active", email: "buyer@example.com",
+    stripe_customer_id: null,
+  });
+  db.subscriptions.set("buyer@example.com", { stripe_customer_id: "cus_sub123" });
+  const env = { ...BASE_ENV, DB: db };
+  const { out, calls } = await withStripe(stripeOk(), () => call(postReq({ key }), env));
+  assert.equal(out.status, 200);
+  const params = new URLSearchParams(calls[0].opts.body);
+  assert.equal(params.get("customer"), "cus_sub123");
 });

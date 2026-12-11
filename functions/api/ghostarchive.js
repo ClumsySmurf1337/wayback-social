@@ -47,12 +47,14 @@
 // _lib/turnstile.js is the follow-up). When TURNSTILE_SECRET_KEY is
 // not set, the proxy is open — that is the state until the human
 // step in docs/clerk-auth.md §6.
+import { resolveTier, clampLimit, corsHeaders } from "../_lib/tier.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
+
 const TURNSTILE_VERIFY_URL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 const GHOSTARCHIVE_SEARCH = "https://ghostarchive.org/search";
 const FETCH_TIMEOUT_MS = 120_000;
-const MAX_LIMIT = 1000;
 const CDX_HEADER = ["urlkey", "timestamp", "original", "mimetype",
   "statuscode", "digest", "length"];
 
@@ -95,12 +97,13 @@ async function verifyTurnstile(env, request) {
   return null;
 }
 
-function jsonError(message, status) {
-  return new Response(JSON.stringify({ error: message }), {
+function jsonError(request, message, status, extra, headers) {
+  return new Response(JSON.stringify({ error: message, ...(extra || {}) }), {
     status,
     headers: {
       "content-type": "application/json",
-      "Access-Control-Allow-Origin": "*",
+      ...corsHeaders(request),
+      ...(headers || {}),
     },
   });
 }
@@ -126,13 +129,6 @@ function inRange(ts, from, to) {
 
 function validDate(s) {
   return !s || /^\d{8}$/.test(s) || /^\d{14}$/.test(s);
-}
-
-function parseLimit(raw) {
-  if (raw == null || raw === "") return 50;
-  const n = Number(raw);
-  if (!Number.isInteger(n) || n <= 0) return null;
-  return Math.min(n, MAX_LIMIT);
 }
 
 // The search page HTML -> CDX-array rows (8 columns: the standard
@@ -185,46 +181,54 @@ export async function onRequest(context) {
   const params = reqUrl.searchParams;
   const output = params.get("output");
   if (output && output !== "json") {
-    return jsonError("output must be json", 400);
+    return jsonError(request, "output must be json", 400);
   }
   const from = params.get("from") || "";
   const to = params.get("to") || "";
   if (!validDate(from) || !validDate(to)) {
-    return jsonError("from/to must be YYYYMMDD", 400);
+    return jsonError(request, "from/to must be YYYYMMDD", 400);
   }
-  const limit = parseLimit(params.get("limit"));
+  const tierInfo = await resolveTier(context.env, request);
+  const limit = clampLimit(params.get("limit"), tierInfo.caps);
   if (limit === null) {
-    return jsonError("limit must be a positive integer", 400);
+    return jsonError(request, "limit must be a positive integer", 400);
   }
   const url = params.get("url");
-  if (!url) return jsonError("missing ?url=", 400);
+  if (!url) return jsonError(request, "missing ?url=", 400);
   const target = new URL(GHOSTARCHIVE_SEARCH);
   target.searchParams.set("term", url);
   const botCheck = await verifyTurnstile(context.env, request);
   if (botCheck) {
-    return jsonError(botCheck.error, 403);
+    return jsonError(request, botCheck.error, 403);
+  }
+  const limited = await checkRateLimit(context.env, request, tierInfo);
+  if (limited) {
+    const { error, ...extra } = limited.body;
+    return jsonError(request, error, limited.status, extra, limited.headers);
   }
   let res;
   try {
     res = await fetchUpstream(target.toString());
   } catch (e) {
     if (e && e.name === "AbortError") {
-      return jsonError("Ghostarchive didn't answer in time — try again", 504);
+      return jsonError(request, "Ghostarchive didn't answer in time — try again", 504);
     }
-    return jsonError("Ghostarchive didn't answer: " + (e && e.message ? e.message : "fetch failed"), 502);
+    return jsonError(request, "Ghostarchive didn't answer: " + (e && e.message ? e.message : "fetch failed"), 502);
   }
   if (!res.ok) {
-    return jsonError("Ghostarchive answered HTTP " + res.status, res.status);
+    return jsonError(request, "Ghostarchive answered HTTP " + res.status, res.status);
   }
   let html = "";
   try {
     html = await res.text();
   } catch (e) {
-    return jsonError("Ghostarchive answered with an unreadable page", 502);
+    return jsonError(request, "Ghostarchive answered with an unreadable page", 502);
   }
   const rows = parseSearchPage(html, from, to).slice(0, limit);
   const headers = new Headers();
-  headers.set("Access-Control-Allow-Origin", "*");
+  for (const [k, v] of Object.entries(corsHeaders(request))) {
+    headers.set(k, v);
+  }
   headers.set("content-type", "application/json");
   headers.set("cache-control", "public, max-age=300");
   return new Response(JSON.stringify([CDX_HEADER, ...rows]), {
@@ -233,4 +237,4 @@ export async function onRequest(context) {
   });
 }
 
-export { GHOSTARCHIVE_SEARCH, FETCH_TIMEOUT_MS, MAX_LIMIT, parseSearchPage, parseGhostDate };
+export { GHOSTARCHIVE_SEARCH, FETCH_TIMEOUT_MS, parseSearchPage, parseGhostDate };

@@ -40,6 +40,93 @@
 // hash and the tier are stored. No searched handles, no results.
 import { keyHash } from "../_lib/dp2.js";
 import { verifyLicenceKey } from "../_lib/verify-key.js";
+import {
+  SUSPENDED_ERROR, isUserSuspended, suspensionForKey,
+} from "../_lib/suspension.js";
+import { effectiveTier, maxTier } from "../_lib/subscription.js";
+import { activePass, claimPasses, passState } from "../_lib/passes.js";
+import { tierSeats } from "../_lib/stripe-tier.js";
+
+/* Seats (pricing.yaml: Studio/Bundle 5, everything else 1): a
+ * licence key may be linked to at most `seats` distinct Clerk
+ * accounts. The licences row's seats column is authoritative
+ * when present; a DP2 key with no row (minted before the webhook
+ * recorded it) falls back to the tier default. DP1 keys are
+ * demo/local keys — always 1 seat, whatever tier they claim, so
+ * a shared demo key cannot multi-link. Counting is distinct
+ * clerk_user_id in users for this key hash; re-linking an
+ * account already on the key never needs a new seat. Read
+ * failures degrade to used:0 (never block a link on a count
+ * error — the upsert below is the real write). */
+async function seatState(env, hash, tier, scheme, userId) {
+  let included = scheme === "DP1" ? 1 : tierSeats(tier);
+  try {
+    const row = await env.DB.prepare(
+      "SELECT seats FROM licences WHERE key_hash = ?"
+    ).bind(hash).first();
+    if (row && Number(row.seats) > 0) included = Number(row.seats);
+  } catch (e) { /* no licences table/row: tier default stands */ }
+  let used = 0;
+  let mine = false;
+  try {
+    const c = await env.DB.prepare(
+      `SELECT COUNT(DISTINCT clerk_user_id) AS used,
+              SUM(CASE WHEN clerk_user_id = ? THEN 1 ELSE 0 END) AS mine
+       FROM users WHERE licence_key_hash = ?`
+    ).bind(userId, hash).first();
+    if (c) {
+      used = Number(c.used) || 0;
+      mine = Number(c.mine) > 0;
+    }
+  } catch (e) { /* count unavailable: allow, see header note */ }
+  return { used, included, mine };
+}
+
+/* Subscription state for the dashboard (migration 0006). Guest
+ * purchases carry email only — claim them onto this account on
+ * first signed-in read (mirror of claimPendingCredits), then
+ * report the entitled subscription, if any. Missing table
+ * (pre-0006) degrades to null, never an error. */
+async function subscriptionState(env, session, licenceTier) {
+  try {
+    if (session.email) {
+      await env.DB.prepare(
+        `UPDATE subscriptions SET clerk_user_id = ?, updated_at = ?
+         WHERE clerk_user_id IS NULL AND lower(email) = lower(?)`
+      ).bind(session.userId, Math.floor(Date.now() / 1000), session.email).run();
+    }
+    const eff = await effectiveTier(env.DB, {
+      clerkUserId: session.userId, email: session.email, licenceTier,
+    });
+    const row = eff && eff.subscription;
+    // Pass state (#34, migration 0007): claim guest passes, then
+    // the live pass (if any) joins the effective-tier max. A
+    // missing passes table degrades to pass:null (activePass
+    // already tolerates it; claimPasses no-ops).
+    await claimPasses(env.DB, { clerkUserId: session.userId, email: session.email });
+    const pass = await activePass(env.DB, {
+      clerkUserId: session.userId, email: session.email,
+    });
+    const effective = maxTier(eff ? eff.tier : licenceTier, pass ? pass.tier : "free");
+    if (!row) {
+      return { effective_tier: effective, subscription: null, pass: passState(pass) };
+    }
+    return {
+      effective_tier: effective,
+      subscription: {
+        tier: row.tier,
+        status: row.status,
+        billing_period: row.billing_period,
+        current_period_end: row.current_period_end,
+        cancel_at_period_end: !!row.cancel_at_period_end,
+        grace_until: row.grace_until || null,
+      },
+      pass: passState(pass),
+    };
+  } catch (e) {
+    return { effective_tier: licenceTier, subscription: null, pass: null };
+  }
+}
 
 function json(obj, status) {
   return new Response(JSON.stringify(obj), {
@@ -113,12 +200,34 @@ export async function onRequest(context) {
     if (!token) return json({ error: "sign in first — no session token sent" }, 401);
     const session = await verifyClerkSession(env, token);
 
+    // Suspension (migration 0009): a suspended account gets
+    // neither its linked tier nor a new link. Checked by Clerk id
+    // AND email, so a pre-emptive email ban bites here too.
+    if (await isUserSuspended(env.DB, {
+      clerkUserId: session.userId, email: session.email,
+    })) {
+      return json({ ok: false, error: SUSPENDED_ERROR }, 403);
+    }
+
     if (request.method === "GET") {
       const row = await env.DB.prepare(
-        "SELECT tier, email FROM users WHERE clerk_user_id = ?"
+        "SELECT tier, email, licence_key_hash FROM users WHERE clerk_user_id = ?"
       ).bind(session.userId).first();
-      if (!row) return json({ linked: false, tier: null, email: session.email });
-      return json({ linked: true, tier: row.tier, email: row.email });
+      const sub = await subscriptionState(env, session, row ? row.tier : "free");
+      if (!row) {
+        return json({
+          linked: false, tier: null, email: session.email,
+          effective_tier: sub.effective_tier, subscription: sub.subscription, pass: sub.pass,
+        });
+      }
+      const seats = row.licence_key_hash
+        ? await seatState(env, row.licence_key_hash, row.tier, null, session.userId)
+        : null;
+      return json({
+        linked: true, tier: row.tier, email: row.email,
+        effective_tier: sub.effective_tier, subscription: sub.subscription, pass: sub.pass,
+        ...(seats ? { seats: { used: seats.used, included: seats.included } } : {}),
+      });
     }
 
     if (request.method === "POST") {
@@ -134,6 +243,24 @@ export async function onRequest(context) {
         return json({ error: "Invalid key: " + check.reason }, 400);
       }
       const hash = await keyHash(key);
+      // A suspended licence cannot be linked to dodge the
+      // suspension by moving it to a fresh account.
+      if ((await suspensionForKey(env.DB, hash, session.email)).suspended) {
+        return json({ ok: false, error: SUSPENDED_ERROR }, 403);
+      }
+      // Seats: a NEW account on this key needs a free seat;
+      // re-linking an account already counted always works.
+      const seats = await seatState(env, hash, check.tier, check.scheme, session.userId);
+      if (!seats.mine && seats.used >= seats.included) {
+        const tierName = check.tier.charAt(0).toUpperCase() + check.tier.slice(1);
+        return json({
+          ok: false,
+          error: seats.included === 1
+            ? `the seat on this ${tierName} licence is already in use by another account — unlink that account first, or contact sales@deletedproof.northforgelabs.dev`
+            : `all ${seats.included} seats on this ${tierName} licence are in use — unlink a device/account or contact sales@deletedproof.northforgelabs.dev`,
+          seats: { used: seats.used, included: seats.included },
+        }, 403);
+      }
       const now = Math.floor(Date.now() / 1000);
       await env.DB.prepare(
         `INSERT INTO users (clerk_user_id, email, licence_key_hash, tier, created_at, updated_at)
@@ -144,7 +271,13 @@ export async function onRequest(context) {
            tier = excluded.tier,
            updated_at = excluded.updated_at`
       ).bind(session.userId, session.email || "", hash, check.tier, now, now).run();
-      return json({ ok: true, linked: true, tier: check.tier, email: session.email });
+      return json({
+        ok: true, linked: true, tier: check.tier, email: session.email,
+        seats: {
+          used: seats.mine ? seats.used : seats.used + 1,
+          included: seats.included,
+        },
+      });
     }
 
     return json({ error: "method not allowed" }, 405);

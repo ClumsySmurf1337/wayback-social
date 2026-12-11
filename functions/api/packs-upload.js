@@ -42,6 +42,7 @@
 // 1M Class A / 10M Class B ops/mo, free egress. Never Infrequent
 // Access (no free tier), never a paid plan, until paying customers.
 import { verifyKey, keyHash } from "../_lib/dp2.js";
+import { SUSPENDED_ERROR, suspensionForKey } from "../_lib/suspension.js";
 
 export const MAX_PACK_BYTES = 10 * 1024 * 1024;
 export const URL_TTL_SECONDS = 900; // 15 minutes
@@ -165,9 +166,17 @@ export async function onRequest(context) {
   if (env.DB) {
     const hash = await keyHash(key);
     const row = await env.DB.prepare(
-      "SELECT status FROM licences WHERE key_hash = ?").bind(hash).first();
+      "SELECT status, email FROM licences WHERE key_hash = ?").bind(hash).first();
     if (row) {
       status = row.status;
+      // Suspension (migration 0009): 403 with the suspended
+      // error. Revoked/refunded keeps the existing shape below.
+      if (row.status === "suspended" ||
+          (await suspensionForKey(env.DB, hash, row.email)).suspended) {
+        return json({ ok: false, valid: false, tier: check.tier,
+          status: "suspended", error: SUSPENDED_ERROR,
+          reason: SUSPENDED_ERROR }, 403);
+      }
       if (row.status !== "active") {
         return json({ valid: false, tier: check.tier, status: row.status,
           reason: `licence ${row.status}` });

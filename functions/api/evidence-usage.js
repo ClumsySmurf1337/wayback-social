@@ -7,6 +7,21 @@
 // incremented here once per report with an idempotency key so a
 // retried POST never double-counts.
 //
+// ACCOUNT PATH (no key, Authorization: Bearer <Clerk token>):
+// pass holders and Studio subscribers have no licence key, so a
+// signed-in account consumes from its own allowance — active pass
+// first (it expires soonest; passes.reports_used, migration 0007),
+// then the Studio subscription's monthly allowance
+// (subscriptions.reports_used_period, migration 0006, lazy
+// calendar-month roll via _lib/subscription.js reportsAllowance).
+// GET returns the combined {used, included, remaining} plus a
+// per-source breakdown ({pass, subscription}); POST
+// {idempotency_key} consumes one from the first source with
+// reports left. Suspended account: 403. The idempotency log's
+// key_hash column carries the owner ref ("pass:<id>" /
+// "sub:<stripe_subscription_id>") on this path — same table, same
+// claim-then-increment pattern, no second log.
+//
 // GET ?key=<licence key>[&local_used=<n>]
 //   - no key: the local-first count as an unverified hint
 //     {used: local_used|0, included: 0, remaining: 0, tier: "free",
@@ -29,6 +44,8 @@
 //   - missing idempotency_key: 400 (the client must supply one —
 //     the browser generates one per report with crypto.randomUUID()).
 //   - licence not active: 403 (revoked/refunded).
+//   - licence/account suspended (migration 0009): 403 with the
+//     suspended error, on GET and POST alike.
 //   - tier with included 0: 403 (evidence packs are Studio-only).
 //   - used >= included: 403, with the counts so the UI can offer
 //     the top-up prompt.
@@ -58,6 +75,13 @@
 //   + the licences.reports_used counter from migration 0001.
 import { keyHash } from "../_lib/dp2.js";
 import { verifyLicenceKey } from "../_lib/verify-key.js";
+import {
+  SUSPENDED_ERROR, suspensionForKey,
+} from "../_lib/suspension.js";
+import { bearerToken } from "../_lib/clerk-session.js";
+import {
+  handleAccountGet, handleAccountPost,
+} from "../_lib/evidence-account.js";
 
 // Must match pricing.yaml (studio evidence_reports: 10) and
 // functions/api/licence-check.js REPORTS_INCLUDED.
@@ -101,6 +125,8 @@ async function handleGet(request, env) {
   const key = (url.searchParams.get("key") || "").trim();
   const localUsed = Math.max(0, parseInt(url.searchParams.get("local_used") || "0", 10) || 0);
   if (!key) {
+    const token = request.headers ? bearerToken(request) : null;
+    if (token) return handleAccountGet(env, token, localUsed, { json, localHint });
     return localHint(localUsed, "free", false,
       "no licence key sent — local-first count shown");
   }
@@ -120,10 +146,18 @@ async function handleGet(request, env) {
   }
   const hash = await keyHash(key);
   const row = await env.DB.prepare(
-    "SELECT tier, status, reports_used FROM licences WHERE key_hash = ?"
+    "SELECT tier, status, reports_used, email FROM licences WHERE key_hash = ?"
   ).bind(hash).first();
   if (!row) {
     return json({ error: "no server record for this key — the key has no D1 licences row (dev keys need one; see docs/paddle-webhook.md)" }, 404);
+  }
+  // Suspension (migration 0009): refused with the counts attached
+  // so the dashboard can show why. Revoked rows keep the
+  // read-only counts behaviour below.
+  if (row.status === "suspended" ||
+      (await suspensionForKey(env.DB, hash, row.email)).suspended) {
+    return json({ ok: false, error: SUSPENDED_ERROR,
+      ...counts({ ...row, status: "suspended" }), verified: true }, 403);
   }
   return json({ ...counts(row), verified: true });
 }
@@ -139,8 +173,16 @@ async function handlePost(request, env) {
     return json({ error: "invalid JSON" }, 400);
   }
   const key = (body && body.key ? String(body.key) : "").trim();
-  if (!key) return json({ error: "licence key is required" }, 400);
   const idem = (body && body.idempotency_key ? String(body.idempotency_key) : "").trim();
+  if (!key) {
+    // Account path: signed-in pass/subscriber, no licence key.
+    const token = request.headers ? bearerToken(request) : null;
+    if (!token) return json({ error: "licence key is required" }, 400);
+    if (!idem) {
+      return json({ error: "idempotency_key is required — generate one per report (crypto.randomUUID())" }, 400);
+    }
+    return handleAccountPost(env, token, idem, { json });
+  }
   if (!idem) {
     return json({ error: "idempotency_key is required — generate one per report (crypto.randomUUID())" }, 400);
   }
@@ -153,12 +195,20 @@ async function handlePost(request, env) {
   }
   const hash = await keyHash(key);
   const row = await env.DB.prepare(
-    "SELECT tier, status, reports_used FROM licences WHERE key_hash = ?"
+    "SELECT tier, status, reports_used, email FROM licences WHERE key_hash = ?"
   ).bind(hash).first();
   if (!row) {
     return json({ error: "no server record for this key — the key has no D1 licences row (dev keys need one; see docs/paddle-webhook.md)" }, 404);
   }
   const c = counts(row);
+  // Suspension (migration 0009) refuses before idempotency: a
+  // suspended licence/account records no new report, and a retry
+  // of an old one does not slip past the suspension either.
+  if (row.status === "suspended" ||
+      (await suspensionForKey(env.DB, hash, row.email)).suspended) {
+    return json({ ok: false, error: SUSPENDED_ERROR,
+      ...counts({ ...row, status: "suspended" }), verified: true }, 403);
+  }
   // Idempotency first: a retried POST returns the current count
   // without incrementing, even if the pack is used up by now.
   const seen = await env.DB.prepare(
@@ -207,10 +257,12 @@ async function handlePost(request, env) {
 export async function onRequest(context) {
   const { request, env } = context;
   try {
-    if (request.method === "GET") return handleGet(request, env);
-    if (request.method === "POST") return handlePost(request, env);
+    if (request.method === "GET") return await handleGet(request, env);
+    if (request.method === "POST") return await handlePost(request, env);
     return json({ error: "method not allowed" }, 405);
   } catch (e) {
+    // Clerk session throws carry their own status (401/503).
+    if (e && e.status) return json({ error: e.message }, e.status);
     return json({ error: "evidence-usage failed: " + (e && e.message ? e.message : String(e)) }, 500);
   }
 }

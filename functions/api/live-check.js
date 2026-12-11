@@ -20,6 +20,14 @@
 // forwarded, no credentials, no caching (live status changes).
 // Only http(s) URLs are checked; anything else is "unknown".
 // The response never claims more than the check found.
+//
+// GATE: deleted diff is a Starter+ feature (pricing.yaml
+// deleted_diff), enforced server-side via ../_lib/tier.js, plus
+// hourly rate limiting (../_lib/rate-limit.js). Anonymous/free
+// callers get an honest 403 with tier + required_tier for the UI.
+import { resolveTier, tierGate } from "../_lib/tier.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
+
 const MAX_URLS = 25;
 const FETCH_TIMEOUT_MS = 10_000;
 const HEADERS = { "user-agent": "wayback-social/1.0" };
@@ -137,6 +145,20 @@ export async function onRequest(context) {
     return new Response(JSON.stringify({
       error: "at most " + MAX_URLS + " URLs per request",
     }), { status: 400, headers: { "content-type": "application/json" } });
+  }
+  const tierInfo = await resolveTier(context.env, request);
+  const gate = tierGate(tierInfo, "deleted_diff", "Deleted diff");
+  if (gate) {
+    return new Response(JSON.stringify(gate.body), {
+      status: gate.status, headers: { "content-type": "application/json" },
+    });
+  }
+  const limited = await checkRateLimit(context.env, request, tierInfo);
+  if (limited) {
+    return new Response(JSON.stringify(limited.body), {
+      status: limited.status,
+      headers: { "content-type": "application/json", ...limited.headers },
+    });
   }
   const results = await Promise.all(urls.map(async (url) => ({
     url, ...(await checkOne(url)),

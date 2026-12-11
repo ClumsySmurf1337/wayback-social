@@ -24,9 +24,10 @@
 //   - mode=keyword: Arquivo.pt textsearch (full text), then the
 //     results are filtered to URLs containing the handle — the
 //     handle filter is a URL match, not authorship (same honest rule
-//     as the package arquivo --keyword). Keyword search is a Pro feature
-//     in the package and in the web UI; the proxy itself does not check
-//     tiers (same as /api/cdx — caps are enforced client-side).
+//     as the package arquivo --keyword). Keyword search is a Pro
+//     feature, enforced server-side (../_lib/tier.js), as is the
+//     tier archive_limit clamp and hourly rate limiting
+//     (../_lib/rate-limit.js).
 //
 // SAFETY: allowlisted query params only, no credentials, no POST,
 // no request body is forwarded, responses are public and cached
@@ -45,11 +46,12 @@
 // open — that is the state until the human step in
 // docs/clerk-auth.md §6.
 import { verifyTurnstile } from "../_lib/turnstile.js";
+import { resolveTier, clampLimit, tierGate, corsHeaders } from "../_lib/tier.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
 
 const ARQUIVO_CDX = "https://arquivo.pt/wayback/cdx";
 const ARQUIVO_TEXTSEARCH = "https://arquivo.pt/textsearch";
 const FETCH_TIMEOUT_MS = 120_000;
-const MAX_LIMIT = 1000;
 const CDX_HEADER = ["urlkey", "timestamp", "original", "mimetype",
   "statuscode", "digest", "length"];
 
@@ -61,12 +63,13 @@ const ALLOWED = new Set([
   "mode", "url", "q", "handle", "from", "to", "limit", "output",
 ]);
 
-function jsonError(message, status) {
-  return new Response(JSON.stringify({ error: message }), {
+function jsonError(request, message, status, extra, headers) {
+  return new Response(JSON.stringify({ error: message, ...(extra || {}) }), {
     status,
     headers: {
       "content-type": "application/json",
-      "Access-Control-Allow-Origin": "*",
+      ...corsHeaders(request),
+      ...(headers || {}),
     },
   });
 }
@@ -88,13 +91,6 @@ function inRange(ts, from, to) {
 
 function validDate(s) {
   return !s || /^\d{8}$/.test(s) || /^\d{14}$/.test(s);
-}
-
-function parseLimit(raw) {
-  if (raw == null || raw === "") return 50;
-  const n = Number(raw);
-  if (!Number.isInteger(n) || n <= 0) return null;
-  return Math.min(n, MAX_LIMIT);
 }
 
 // One Arquivo.pt CDX JSONL row -> a CDX-array row (or null).
@@ -153,26 +149,27 @@ export async function onRequest(context) {
   const params = reqUrl.searchParams;
   const mode = params.get("mode") || "cdx";
   if (mode !== "cdx" && mode !== "keyword") {
-    return jsonError("mode must be cdx or keyword", 400);
+    return jsonError(request, "mode must be cdx or keyword", 400);
   }
   const output = params.get("output");
   if (output && output !== "json") {
-    return jsonError("output must be json", 400);
+    return jsonError(request, "output must be json", 400);
   }
   const from = params.get("from") || "";
   const to = params.get("to") || "";
   if (!validDate(from) || !validDate(to)) {
-    return jsonError("from/to must be YYYYMMDD", 400);
+    return jsonError(request, "from/to must be YYYYMMDD", 400);
   }
-  const limit = parseLimit(params.get("limit"));
+  const tierInfo = await resolveTier(context.env, request);
+  const limit = clampLimit(params.get("limit"), tierInfo.caps);
   if (limit === null) {
-    return jsonError("limit must be a positive integer", 400);
+    return jsonError(request, "limit must be a positive integer", 400);
   }
   let target;
   let handle = "";
   if (mode === "cdx") {
     const url = params.get("url");
-    if (!url) return jsonError("missing ?url=", 400);
+    if (!url) return jsonError(request, "missing ?url=", 400);
     target = new URL(ARQUIVO_CDX);
     target.searchParams.set("url", url);
     target.searchParams.set("output", "json");
@@ -182,27 +179,39 @@ export async function onRequest(context) {
   } else {
     const q = params.get("q");
     handle = (params.get("handle") || "").replace(/^@/, "");
-    if (!q) return jsonError("missing ?q=", 400);
-    if (!handle) return jsonError("missing ?handle=", 400);
+    if (!q) return jsonError(request, "missing ?q=", 400);
+    if (!handle) return jsonError(request, "missing ?handle=", 400);
     target = new URL(ARQUIVO_TEXTSEARCH);
     target.searchParams.set("q", q);
     target.searchParams.set("maxItems", String(limit));
   }
   const botCheck = await verifyTurnstile(context.env, request);
   if (botCheck) {
-    return jsonError(botCheck.error, 403);
+    return jsonError(request, botCheck.error, 403);
+  }
+  if (mode === "keyword") {
+    const gate = tierGate(tierInfo, "keyword_search", "Keyword search");
+    if (gate) {
+      const { error, ...extra } = gate.body;
+      return jsonError(request, error, gate.status, extra);
+    }
+  }
+  const limited = await checkRateLimit(context.env, request, tierInfo);
+  if (limited) {
+    const { error, ...extra } = limited.body;
+    return jsonError(request, error, limited.status, extra, limited.headers);
   }
   let res;
   try {
     res = await fetchUpstream(target.toString());
   } catch (e) {
     if (e && e.name === "AbortError") {
-      return jsonError("Arquivo.pt didn't answer in time — try again", 504);
+      return jsonError(request, "Arquivo.pt didn't answer in time — try again", 504);
     }
-    return jsonError("Arquivo.pt didn't answer: " + (e && e.message ? e.message : "fetch failed"), 502);
+    return jsonError(request, "Arquivo.pt didn't answer: " + (e && e.message ? e.message : "fetch failed"), 502);
   }
   if (!res.ok) {
-    return jsonError("Arquivo.pt answered HTTP " + res.status, res.status);
+    return jsonError(request, "Arquivo.pt answered HTTP " + res.status, res.status);
   }
   let rows = [];
   try {
@@ -232,12 +241,14 @@ export async function onRequest(context) {
       }
     }
   } catch (e) {
-    return jsonError("Arquivo.pt answered with an unexpected format", 502);
+    return jsonError(request, "Arquivo.pt answered with an unexpected format", 502);
   }
   rows.sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
   rows = rows.slice(0, limit);
   const headers = new Headers();
-  headers.set("Access-Control-Allow-Origin", "*");
+  for (const [k, v] of Object.entries(corsHeaders(request))) {
+    headers.set(k, v);
+  }
   headers.set("content-type", "application/json");
   headers.set("cache-control", "public, max-age=300");
   return new Response(JSON.stringify([CDX_HEADER, ...rows]), {
@@ -246,4 +257,4 @@ export async function onRequest(context) {
   });
 }
 
-export { ARQUIVO_CDX, ARQUIVO_TEXTSEARCH, FETCH_TIMEOUT_MS, MAX_LIMIT };
+export { ARQUIVO_CDX, ARQUIVO_TEXTSEARCH, FETCH_TIMEOUT_MS };

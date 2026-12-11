@@ -49,6 +49,9 @@
 // shared _lib/turnstile.js is the follow-up). When
 // TURNSTILE_SECRET_KEY is not set, the proxy is open — that is
 // the state until the human step in docs/clerk-auth.md §6.
+import { resolveTier, clampLimit, corsHeaders } from "../_lib/tier.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
+
 const TURNSTILE_VERIFY_URL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
@@ -58,7 +61,6 @@ const CRAWL_RE = /^CC-MAIN-\d{4}-\d{2}$/;
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_ATTEMPTS = 3;
 const BACKOFF_MS = [2000, 8000];
-const MAX_LIMIT = 1000;
 const CDX_HEADER = ["urlkey", "timestamp", "original", "mimetype",
   "statuscode", "digest", "length"];
 
@@ -91,12 +93,13 @@ async function verifyTurnstile(env, request) {
   return null;
 }
 
-function jsonError(message, status) {
-  return new Response(JSON.stringify({ error: message }), {
+function jsonError(request, message, status, extra, headers) {
+  return new Response(JSON.stringify({ error: message, ...(extra || {}) }), {
     status,
     headers: {
       "content-type": "application/json",
-      "Access-Control-Allow-Origin": "*",
+      ...corsHeaders(request),
+      ...(headers || {}),
     },
   });
 }
@@ -115,13 +118,6 @@ function inRange(ts, from, to) {
 
 function validDate(s) {
   return !s || /^\d{8}$/.test(s) || /^\d{14}$/.test(s);
-}
-
-function parseLimit(raw) {
-  if (raw == null || raw === "") return 50;
-  const n = Number(raw);
-  if (!Number.isInteger(n) || n <= 0) return null;
-  return Math.min(n, MAX_LIMIT);
 }
 
 // One index JSONL row -> a CDX-array row (or null). The crawl id
@@ -186,26 +182,32 @@ export async function onRequest(context) {
   const params = reqUrl.searchParams;
   const output = params.get("output");
   if (output && output !== "json") {
-    return jsonError("output must be json", 400);
+    return jsonError(request, "output must be json", 400);
   }
   const from = params.get("from") || "";
   const to = params.get("to") || "";
   if (!validDate(from) || !validDate(to)) {
-    return jsonError("from/to must be YYYYMMDD", 400);
+    return jsonError(request, "from/to must be YYYYMMDD", 400);
   }
-  const limit = parseLimit(params.get("limit"));
+  const tierInfo = await resolveTier(context.env, request);
+  const limit = clampLimit(params.get("limit"), tierInfo.caps);
   if (limit === null) {
-    return jsonError("limit must be a positive integer", 400);
+    return jsonError(request, "limit must be a positive integer", 400);
   }
   const crawl = params.get("crawl") || DEFAULT_CRAWL;
   if (!CRAWL_RE.test(crawl)) {
-    return jsonError("crawl must look like CC-MAIN-2026-47", 400);
+    return jsonError(request, "crawl must look like CC-MAIN-2026-47", 400);
   }
   const url = params.get("url");
-  if (!url) return jsonError("missing ?url=", 400);
+  if (!url) return jsonError(request, "missing ?url=", 400);
   const botCheck = await verifyTurnstile(context.env, request);
   if (botCheck) {
-    return jsonError(botCheck.error, 403);
+    return jsonError(request, botCheck.error, 403);
+  }
+  const limited = await checkRateLimit(context.env, request, tierInfo);
+  if (limited) {
+    const { error, ...extra } = limited.body;
+    return jsonError(request, error, limited.status, extra, limited.headers);
   }
   const target = indexUrl(url, crawl);
   let lastStatus = 0;
@@ -223,7 +225,7 @@ export async function onRequest(context) {
     if (res.status === 404) {
       // Definitive: the index has no captures for this URL.
       // Honest empty — header only, not an error, not retried.
-      return okResponse([]);
+      return okResponse(request, []);
     }
     if (!res.ok) {
       lastStatus = res.status;
@@ -239,19 +241,21 @@ export async function onRequest(context) {
       continue;
     }
     const rows = parseIndexJsonl(text, crawl, from, to).slice(0, limit);
-    return okResponse(rows);
+    return okResponse(request, rows);
   }
   if (sawTimeout) {
-    return jsonError("Common Crawl index didn't answer in time — try again", 504);
+    return jsonError(request, "Common Crawl index didn't answer in time — try again", 504);
   }
-  return jsonError(
+  return jsonError(request, 
     "Common Crawl index answered HTTP " + (lastStatus || 502) + " — try again",
     lastStatus >= 500 ? lastStatus : 502);
 }
 
-function okResponse(rows) {
+function okResponse(request, rows) {
   const headers = new Headers();
-  headers.set("Access-Control-Allow-Origin", "*");
+  for (const [k, v] of Object.entries(corsHeaders(request))) {
+    headers.set(k, v);
+  }
   headers.set("content-type", "application/json");
   headers.set("cache-control", "public, max-age=300");
   return new Response(JSON.stringify([CDX_HEADER, ...rows]), {
@@ -260,4 +264,4 @@ function okResponse(rows) {
   });
 }
 
-export { CC_INDEX_BASE, DEFAULT_CRAWL, FETCH_TIMEOUT_MS, MAX_ATTEMPTS, MAX_LIMIT, indexUrl, parseIndexJsonl };
+export { CC_INDEX_BASE, DEFAULT_CRAWL, FETCH_TIMEOUT_MS, MAX_ATTEMPTS, indexUrl, parseIndexJsonl };
