@@ -92,13 +92,13 @@ window.WAYBACK_SOCIAL_CONFIG = {
     {
       id: "free", name: "Free", price: "$0", cadence: "forever",
       blurb: "Try it. A taste — paid tiers do the real digging.",
-      features: ["10 captures per search", "2 networks per broad search", "1 targets per batch", "Text fetch for 2 posts", "CSV export"],
+      features: ["10 captures per search", "All 14 networks checked, results from 2", "1 targets per batch", "Text fetch for 2 posts", "CSV export"],
       cta: "Start free", checkout: null, featured: false,
     },
     {
       id: "starter", name: "Starter", price: "$9", regular: "$19", cadence: "one-time",
       blurb: "The cheap pack. One deleted post is worth $9.",
-      features: ["250 captures per search", "7 networks per broad search", "10 targets per batch", "Text fetch for 100 posts", "CSV + JSON export", "Deleted-only diff + live check"],
+      features: ["250 captures per search", "All 14 networks checked, results from 7", "10 targets per batch", "Text fetch for 100 posts", "CSV + JSON export", "Deleted-only diff + live check"],
       cta: "Buy Starter — $9", checkout: "starter", featured: false,
     },
     {
@@ -133,7 +133,7 @@ window.WAYBACK_SOCIAL_CONFIG = {
   },
   FEATURE_CHART: [
     {label: "Captures per search", values: {free: "10", starter: "250", pro: "2,500", studio: "25,000", bundle: "25,000"}},
-    {label: "Networks per broad search (find)", values: {free: "2", starter: "7", pro: "All 14", studio: "All 14", bundle: "All 14"}},
+    {label: "Networks shown per broad search (all 14 checked)", values: {free: "2", starter: "7", pro: "All 14", studio: "All 14", bundle: "All 14"}},
     {label: "Batch targets per run", values: {free: "1", starter: "10", pro: "50", studio: "200", bundle: "200"}},
     {label: "Replay-text fetches per search", values: {free: "2", starter: "100", pro: "1,000", studio: "10,000", bundle: "10,000"}},
     {label: "Exports", values: {free: "CSV", starter: "CSV + JSON", pro: "CSV + JSON + JSONL + HTML", studio: "CSV + JSON + JSONL + HTML", bundle: "CSV + JSON + JSONL + HTML"}},

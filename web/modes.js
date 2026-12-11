@@ -148,10 +148,19 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
   }
   return { net, count, samples, failed: count === 0 && failedPatterns > 0, failedPatterns };
 }
+// All 14 networks are CHECKED for every tier (John 2026-12-11);
+// find_networks now caps how many networks' RESULTS are shown:
+// Free 2, Starter 7, Pro/Studio all. Locked networks contribute
+// only an aggregate count teaser — no rows, names or samples leak
+// into the DOM, saved rows or exports.
+function splitBroad(perNet, showMax){
+  const found = perNet.filter(p => p.count);
+  return { found, visible: found.slice(0, showMax), locked: found.slice(showMax) };
+}
 async function searchBroad(id, limit, from, to){
   if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
   const caps = currentCaps();
-  const nets = Object.keys(NETWORKS).slice(0, caps.find_networks);
+  const nets = Object.keys(NETWORKS);
   const perNet = [];
   const br = $("broad-results");
   if (br) br.innerHTML = "";
@@ -161,25 +170,27 @@ async function searchBroad(id, limit, from, to){
   let job = null;
   const SJ = window.WS_SEARCH_JOB;
   function renderBroad(){
-    const found = perNet.filter(p => p.count);
+    const { found, visible, locked } = splitBroad(perNet, caps.find_networks);
+    const lockedCount = locked.reduce((a, p) => a + p.count, 0);
     const failedNets = perNet.filter(p => p.failed);
     const failedPatterns = perNet.reduce((a, p) => a + (p.failedPatterns || 0), 0);
     const stopped = job && job.state === "stopped";
-    const bits = [`Handle @${id} found on ${found.length}/${nets.length} networks (${currentTier()} tier — ${caps.find_networks} networks max).`];
-    const lockedNets = Object.keys(NETWORKS).length - nets.length;
-    if (lockedNets > 0) bits.push(`Slim preview: ${lockedNets} more networks are locked on ${currentTier()} — Pro checks all 14.`);
+    const bits = [`Handle @${id} found on ${found.length}/${nets.length} networks checked (all 14, every tier).`];
+    if (locked.length) bits.push(`🔒 ${lockedCount} capture${lockedCount === 1 ? "" : "s"} on ${locked.length} more network${locked.length === 1 ? "" : "s"} — ${currentTier()} shows ${caps.find_networks} networks; Starter shows 7, Pro shows all 14.`);
     if (stopped) bits.push("Search stopped early — partial results.");
     if (failedNets.length) bits.push(failedNets.length + " network(s) didn't answer (" + failedNets.map(p => NETWORKS[p.net].name).join(", ") + ") — results may be incomplete.");
     else if (failedPatterns) bits.push(failedPatterns + " request(s) to the archive didn't answer — results may be incomplete.");
     const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
     if (gateMsg) bits.push(gateMsg);
     $("status").textContent = bits.join(" ");
-    $("stats").innerHTML = perNet.map(p =>
-      `<div><b>${p.failed ? "—" : p.count}</b>${NETWORKS[p.net].name}${p.failed ? " (failed)" : ""}</div>`).join("");
+    const lockedSet = new Set(locked.map(p => p.net));
+    $("stats").innerHTML = perNet.filter(p => !lockedSet.has(p.net)).map(p =>
+      `<div><b>${p.failed ? "—" : p.count}</b>${NETWORKS[p.net].name}${p.failed ? " (failed)" : ""}</div>`).join("") +
+      (locked.length ? `<div><b>🔒 ${lockedCount}</b>${locked.length} more networks</div>` : "");
     // Grouped results: per network, up to 3 sample rows with links.
     const flat = [], flatNets = [];
     if (br) {
-      br.innerHTML = found.map(p => {
+      br.innerHTML = visible.map(p => {
         const rowsHtml = p.samples.map(r => {
           const ts = r[1], orig = r[2];
           return `<tr><td>${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}</td>` +
@@ -190,9 +201,14 @@ async function searchBroad(id, limit, from, to){
         return `<h3>${NETWORKS[p.net].name} — ${p.count} capture${p.count === 1 ? "" : "s"}${p.count > SAMPLES_PER_NETWORK ? ` (showing ${p.samples.length})` : ""}</h3>` +
           `<div style="overflow-x:auto"><table><thead><tr><th>Archived</th><th>Post</th><th>Archived snapshot</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
       }).join("") ||
-      `<p class="muted">No captures found for @${id} on any of these ${nets.length} networks. Check the spelling, or widen the range (🔒 all-time: Starter+) — some networks are barely archived.</p>`;
+      (locked.length
+        ? `<p class="muted">🔒 ${lockedCount} captures found on ${locked.length} more networks — upgrade to see them (Starter shows 7 networks, Pro all 14).</p>`
+        : `<p class="muted">No captures found for @${id} on any of the ${nets.length} networks checked. Check the spelling, or widen the range (🔒 all-time: Starter+) — some networks are barely archived.</p>`);
     }
-    for (const p of found) for (const r of p.samples) { flat.push(r); flatNets.push(p.net); }
+    if (br && visible.length && locked.length) {
+      br.innerHTML += `<div class="locked-stack"><p>🔒 <b>${lockedCount} more captures</b> on ${locked.length} more networks — Starter shows 7 networks, Pro shows all 14. <a href="pricing.html">See plans</a></p></div>`;
+    }
+    for (const p of visible) for (const r of p.samples) { flat.push(r); flatNets.push(p.net); }
     setLastRows(flat, flatNets);
     // Cross-page rows (web/state.js): broad search has no
     // finishSearch, so persist here — the setLastRows call above
@@ -284,5 +300,5 @@ async function searchBroad(id, limit, from, to){
 window.WS_MODES = { searchBroad, showFailure, loadSample, activatePreset, PRESETS, LIMITS_LINE, fetchPatternTimed };
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { fetchPatternTimed, checkNetwork, FETCH_TIMEOUT_MS, searchBroad, SAMPLES_PER_NETWORK };
+  module.exports = { fetchPatternTimed, checkNetwork, FETCH_TIMEOUT_MS, searchBroad, SAMPLES_PER_NETWORK, splitBroad };
 }

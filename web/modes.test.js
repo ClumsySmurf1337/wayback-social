@@ -211,6 +211,42 @@ async function main() {
       modes.activatePreset("bogus"), false);
   }
 
+
+  // --- all-network: all checked, find_networks caps results SHOWN ---
+  {
+    const { api } = makeCtx(async () => [ROW], { x: { name: "X", patterns: ["p"] } });
+    const perNet = [
+      { net: "x", count: 5 }, { net: "ig", count: 0 },
+      { net: "fb", count: 3 }, { net: "tt", count: 7 },
+      { net: "yt", count: 1 },
+    ];
+    const free = api.splitBroad(perNet, 2);
+    check("free shows first 2 networks with results",
+      free.visible.map((p) => p.net).join(","), "x,fb");
+    check("free locks the rest (count only)",
+      free.locked.map((p) => p.net).join(","), "tt,yt");
+    const starter = api.splitBroad(perNet, 7);
+    check("starter shows up to 7, nothing locked here",
+      starter.visible.length + "/" + starter.locked.length, "4/0");
+  }
+  {
+    // searchBroad fetches EVERY network even on free (find_networks=3
+    // in this harness): 5 networks in, 5 pattern fetches out.
+    let fetches = 0;
+    const nets = {};
+    for (const n of ["a", "b", "c", "d", "e"]) nets[n] = { name: n.toUpperCase(), patterns: ["p-" + n] };
+    const { sandbox, api } = makeCtx(async () => { fetches += 1; return [ROW]; }, nets);
+    sandbox.activeJob = null;
+    await api.searchBroad("jack", 10, "", "");
+    check("broad checks all networks regardless of tier", fetches, 5);
+    const status = sandbox.document.getElementById("status").textContent;
+    check("status reports all checked + locked teaser",
+      /5\/5 networks checked/.test(status) && status.includes("🔒"), true);
+    const br = sandbox.document.getElementById("broad-results").innerHTML;
+    check("locked teaser block rendered, locked rows not rendered",
+      br.includes("locked-stack") && (br.match(/<h3>/g) || []).length === 3, true);
+  }
+
   console.log(failures === 0
     ? `\nmodes: ${checks} checks passed`
     : `\nmodes: ${failures}/${checks} checks FAILED`);

@@ -153,7 +153,7 @@ function applyTier(){
   const tier = currentTier(), caps = currentCaps();
   const demo = isDemoKey();
   const badge = $("tier-badge");
-  if (badge) badge.textContent = `${LIC.tierLabel(tier)} tier${demo ? " (demo key)" : ""} — ${caps.archive_limit} captures/search, ${caps.find_networks} networks in broad search, ${caps.exports.join("/")} export`;
+  if (badge) badge.textContent = `${LIC.tierLabel(tier)} tier${demo ? " (demo key)" : ""} — ${caps.archive_limit} captures/search, all 14 checked, ${caps.find_networks} shown, ${caps.exports.join("/")} export`;
   const ll = $("limit-label");
   if (ll) ll.textContent = `Limit (${LIC.tierLabel(tier)}: up to ${caps.archive_limit})`;
   const lim = $("limit");
