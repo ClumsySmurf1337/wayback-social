@@ -5,10 +5,14 @@
 // the verify-key.js precedent).
 //
 // verifyTurnstile(env, request) returns:
-//   null — the check passed, or Turnstile is not configured
+//   null — the check passed, Turnstile is not configured
 //   (no TURNSTILE_SECRET_KEY env var: the proxy works exactly as
 //   before, open — that is the state until the human step in
-//   docs/clerk-auth.md §6).
+//   docs/clerk-auth.md §6), or the bot check is switched off
+//   (TURNSTILE_DISABLED=1 env var — John's call 2026-12-11 while
+//   the widget config is sorted; /api/config then reports no site
+//   key and web/config.js has enabled:false, so no token is sent.
+//   Remove the env var + flip enabled back to re-enable).
 //   { ok: false, error } — the caller answers 403 with the error.
 //
 // The token (cf-turnstile-response) + idempotency key
@@ -24,6 +28,7 @@ const TURNSTILE_VERIFY_URL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 export async function verifyTurnstile(env, request) {
+  if (env && env.TURNSTILE_DISABLED === "1") return null; // switched off (2026-12-11)
   if (!env || !env.TURNSTILE_SECRET_KEY) return null; // not configured — open
   const reqUrl = new URL(request.url);
   const token = reqUrl.searchParams.get("cf-turnstile-response");
