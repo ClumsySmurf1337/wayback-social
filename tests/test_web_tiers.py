@@ -49,6 +49,41 @@ const L = require("./web/licence.js");
     assert res["malformed"]["valid"] is False
 
 
+def test_js_verify_any_key_dispatches_dp2():
+    # 2026-11-27: the homepage/dashboard verify handlers called
+    # LIC.verifyKey (DP1-only), so a real bought DP2 key failed with
+    # "malformed key". They now call verifyAnyKey, which dispatches
+    # DP1 (demo HMAC) vs DP2 (production Ed25519). This pins that.
+    res = _node("""
+const L = require("./web/licence.js");
+const crypto = require("node:crypto");
+(async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
+  const jwk = publicKey.export({ format: "jwk" });
+  const random = "ABCDEFGHIJKLMNOP";
+  const sig = crypto.sign(null, Buffer.from("DP2:PRO:" + random), privateKey);
+  const b64 = sig.toString("base64").replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
+  const key = "DP2-PRO-" + random + "-" + b64;
+  const orig = L.DP2_KEY.jwk;
+  L.DP2_KEY.jwk = { kty: "OKP", crv: "Ed25519", x: jwk.x };
+  const viaDispatcher = await L.verifyAnyKey(key);
+  const direct = await L.verifyKeyDP2(key);
+  const oldPath = await L.verifyKey(key);
+  L.DP2_KEY.jwk = orig;
+  const demoKey = await L.mintKey("starter", L.DEMO_SECRET);
+  const demoViaDispatcher = await L.verifyAnyKey(demoKey, L.DEMO_SECRET);
+  console.log(JSON.stringify({ viaDispatcher, direct, oldPath, demoViaDispatcher }));
+})();""")
+    assert res["viaDispatcher"]["valid"] is True
+    assert res["viaDispatcher"]["tier"] == "pro"
+    assert res["viaDispatcher"]["scheme"] == "DP2"
+    assert res["direct"]["valid"] is True
+    assert res["oldPath"]["valid"] is False  # the pre-fix bug, pinned
+    assert res["demoViaDispatcher"]["valid"] is True
+    assert res["demoViaDispatcher"]["tier"] == "starter"
+    assert res["demoViaDispatcher"].get("scheme") != "DP2"
+
+
 def test_python_key_verifies_in_js():
     key = licence_mod.make_key("studio", DEMO_SECRET)
     res = _node(f"""
