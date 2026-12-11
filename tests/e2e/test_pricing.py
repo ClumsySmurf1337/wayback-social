@@ -74,7 +74,9 @@ def test_subscription_period_default_monthly(page):
     text = page.locator("#plans").inner_text()
     for price in ("$0", "$9", "$19", "$49", "$59"):
         assert price in text, f"{price} missing from monthly cards: {text[:400]}"
-    assert "issue #33" in plans_note(page)
+    # Subscriptions are built (#33): on a preview/local host the
+    # buttons open Stripe TEST checkout and the note says so.
+    assert "test checkout" in plans_note(page)
     show_annual(page)
     text = page.locator("#plans").inner_text()
     for price in ("$90", "$190", "$490"):
@@ -84,15 +86,16 @@ def test_subscription_period_default_monthly(page):
 
 
 def test_trial_strip_present_with_disabled_buttons(page):
-    """Issue #34 entry points sit with the subscription pricing:
-    visible, honest, and taking no payment until the build lands."""
+    """Issue #34 passes are built: on a preview/local host the strip
+    buttons are live (trial sign-in prompt + Stripe test checkout);
+    production hosts keep them disabled until live links exist."""
     goto_pricing(page)
     strip = page.locator(".trial-strip")
     assert "7-day free trial" in strip.inner_text()
     for label in ("$0.50", "$1", "$5"):
         assert label in strip.inner_text(), strip.inner_text()[:300]
-    assert strip.locator("button:disabled").count() == 4
-    assert "issue #34" in strip.inner_text()
+    assert strip.locator("button:disabled").count() == 0
+    assert "no card" in strip.inner_text().lower()
 
 
 def test_feature_chart(page):
