@@ -25,7 +25,7 @@
 // a test, not a generator.
 export const CREDITS_PER_TOPUP = 500;
 export const TOPUP_PRICE = 15;
-export const FETCH_TEXT_INCLUDED = { free: 5, starter: 100, pro: 1000, studio: 10000 };
+export const FETCH_TEXT_INCLUDED = { free: 2, starter: 100, pro: 1000, studio: 10000 };
 
 function isNoSuchTable(err) {
   return /no such table/i.test(err?.message || "");
