@@ -125,4 +125,11 @@ function finishSearch(rows, rowSources, limit, meta){
   }
   renderRows(rows.slice(0, limit), rowSources.slice(0, limit));
   if (rows.length) { recordHistory(meta.net, meta.id, rows.length); recordUsage(); }
+  // Cross-page rows (web/state.js): persist the full sorted list so
+  // the research tools on research.html see the same captures. The
+  // setLastRows call inside renderRows already saved the rows
+  // without meta; this overwrites it with what the search was.
+  if (typeof window !== "undefined" && window.WS_STATE) {
+    try { window.WS_STATE.saveRows(rows, rows.map(function () { return null; }), rowSources, { id: meta.id, net: meta.net, url: meta.url || null, mode: meta.url ? "url" : "search" }); } catch (e) {}
+  }
 }

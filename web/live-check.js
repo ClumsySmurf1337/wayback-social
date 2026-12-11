@@ -2,7 +2,7 @@
  * now a web UI). The browser cannot HEAD a live post URL directly
  * (no CORS on x.com / instagram.com / ...), so the verdicts come
  * from the same-origin Pages Function /api/live-check
- * (functions/api/live-check.js), which mirrors the CLI's
+ * (functions/api/live-check.js), which mirrors the package's
  * classify_live verdicts: 200 -> live, 404/410 -> deleted,
  * anything else -> unknown (never deleted).
  *

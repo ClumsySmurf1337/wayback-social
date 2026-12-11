@@ -4,7 +4,7 @@
  * globals ($, NETWORKS, cdxUrl, currentCaps, currentTier,
  * renderRows, setLastRows, recordHistory, recordUsage, search) and
  * the presets-ui.js globals (PRESETS, LIMITS_LINE, activatePreset).
- * No build step. No CLI text anywhere in this file or on the page:
+ * No build step. No external-tool text anywhere in this file or on the page:
  * a failed search shows nothing as a result — only retry, a direct
  * CDX link, and a clearly-labelled verified sample.
  */
@@ -189,6 +189,12 @@ async function searchBroad(id, limit, from, to){
     }
     for (const p of found) for (const r of p.samples) { flat.push(r); flatNets.push(p.net); }
     setLastRows(flat, flatNets);
+    // Cross-page rows (web/state.js): broad search has no
+    // finishSearch, so persist here — the setLastRows call above
+    // already saved the rows without meta; this adds what it was.
+    if (typeof window !== "undefined" && window.WS_STATE) {
+      try { window.WS_STATE.saveRows(flat, flatNets, flat.map(function () { return "wayback"; }), { id: id, net: null, url: null, mode: "broad" }); } catch (e) {}
+    }
     $("actions").hidden = !flat.length;
     recordHistory("broad", id, found.reduce((a, p) => a + p.count, 0));
     recordUsage();

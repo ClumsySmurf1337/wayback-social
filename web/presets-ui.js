@@ -1,5 +1,9 @@
-/* wayback-social web console — presets UI (use-case presets + the
- * honest-limits box). Extracted from modes.js so that file stays
+/* wayback-social web console — presets UI (use-case presets).
+ * The honest-limits box used to live under the presets (issue #9);
+ * 2026-11-27 it moved to trust.html — the homepage keeps only a
+ * link. activatePreset no longer writes a description or a limits
+ * box; it arms the preset (button state + broad search) only.
+ * Extracted from modes.js so that file stays
  * under the ~300-line ceiling. Loaded BEFORE modes.js (which
  * re-exports activatePreset / PRESETS / LIMITS_LINE on WS_MODES and
  * used to call initPresets()).
@@ -35,35 +39,14 @@ const PRESETS = {
     ethics: "Public archived posts only. Publish the query (network, handle, date range, limit) with your results." },
 };
 const LIMITS_LINE = "Public archived posts only. Found ≠ guilty. Not found ≠ not real.";
-// Universal limits, shown in the honest-limits box under every preset
-// (issue #9) — the per-preset ethics line is the preset's own note,
-// this is the part that never changes.
-const UNIVERSAL_LIMITS = "Public archived posts only. No private messages, no account access, no location tracking, no real-time monitoring, no face recognition, no verdicts, no minors. Found ≠ guilty. Not found ≠ not real.";
 let activePreset = null;
 
-function renderLimitsBox(p) {
-  const box = $("preset-limits");
-  if (!box) return;
-  const extra = p && p.fcra ? " " + p.fcra : "";
-  // textContent would wipe the box's Trust & safety link, so rebuild
-  // the box as text + link instead of assigning textContent.
-  const text = "Honest limits: " + (p ? p.ethics + " " : "") + UNIVERSAL_LIMITS + extra + " ";
-  while (box.firstChild) box.removeChild(box.firstChild);
-  box.appendChild(document.createTextNode(text));
-  const a = document.createElement("a");
-  a.href = "trust.html";
-  a.textContent = "Trust & safety";
-  box.appendChild(a);
-}
 function activatePreset(id) {
   const p = PRESETS[id];
   if (!p) return false;
   activePreset = id;
   document.querySelectorAll("button[data-preset]").forEach(b =>
     b.setAttribute("aria-pressed", b.dataset.preset === id ? "true" : "false"));
-  const desc = $("preset-desc");
-  if (desc) desc.textContent = `${p.name} — ${p.blurb} ${p.ethics}`;
-  renderLimitsBox(p);
   const broad = $("broad");
   if (broad) broad.checked = true; // every preset is an all-network search
   try { document.body.setAttribute("data-preset", id); } catch (e) {}

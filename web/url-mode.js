@@ -2,7 +2,7 @@
  *
  * A pasted post URL searches that one post instead of a whole
  * handle — the network is detected from the link, exactly like the
- * CLI's --url (wayback_social/commands/archive.py). The pattern the
+ * The package's --url (wayback_social/commands/archive.py). The pattern the
  * search uses is the exact URL — no wildcard, no {id} substitution.
  *
  * Tier rule, verified in wayback_social/plans.py: there is NO
@@ -15,7 +15,7 @@
  * Studio 25,000 captures per search) — the same cap as a handle
  * search. There is no "needs Pro" dialog for a URL.
  *
- * detectNetwork mirrors the CLI's detect_network
+ * detectNetwork mirrors the package's detect_network
  * (wayback_social/networks.py): host substring match, in the same
  * host order, with the Mastodon fallback (the word "mastodon" in
  * the URL, or a /@handle/<digits> path on any instance).
@@ -47,7 +47,7 @@
   }
   // Validate a pasted post URL. Returns {url, net} or {error} —
   // the error is shown as-is in #status and NO fetch runs.
-  // The URL is normalised like the CLI (trailing slash trimmed).
+  // The URL is normalised like the package (trailing slash trimmed).
   function parsePostUrl(raw) {
     var url = String(raw || "").trim();
     if (!url) return { error: "Paste a post URL first." };

@@ -33,7 +33,8 @@ function makeCtx(fetchPatternImpl, networks) {
       innerHTML: "", hidden: false, disabled: false, textContent: "",
       value: "", style: {}, setAttribute() {}, addEventListener() {},
       click() {},
-      // renderLimitsBox rebuilds #preset-limits as text + link.
+      // Generic DOM stubs (children / appendChild / removeChild) for
+      // any code that rebuilds an element's contents.
       children: [],
       get firstChild() { return node.children[0] || null; },
       appendChild(child) { node.children.push(child); return child; },
@@ -181,33 +182,31 @@ async function main() {
     check("all-stalled finishes promptly (ms)", Date.now() - t0 < 2000, true);
   }
 
-  // --- honest-limits box (issue #9): preset ethics + universal limits -
-  // The box is rebuilt as text + a Trust & safety link on every preset
-  // activation; the universal line (no monitoring / no face recognition /
-  // no verdicts / no minors) is always present, hiring adds the FCRA note.
+  // --- preset activation (honest-limits box moved to trust.html,
+  // 2026-11-27): the homepage no longer carries the limits box or
+  // the preset description line — Trust & safety holds them, the
+  // homepage keeps only a link. activatePreset still arms the preset
+  // (button state + broad search) and returns false for unknown ids.
   {
     const { sandbox } = makeCtx(async () => [ROW], { x: { name: "X", patterns: ["p"] } });
     const modes = sandbox.window.WS_MODES;
-    const boxText = () => sandbox.document.getElementById("preset-limits")
-      .children.map((c) => c.textContent || "").join("");
-    const boxLink = () => {
-      const kids = sandbox.document.getElementById("preset-limits").children;
-      return kids.length ? kids[kids.length - 1] : null;
-    };
+    // Fake preset buttons: querySelectorAll must return them, since
+    // activatePreset sets aria-pressed on each.
+    const buttons = ["catfish", "hiring", "legal"].map(function (id) {
+      return { dataset: { preset: id }, _pressed: "false",
+        setAttribute: function (k, v) { if (k === "aria-pressed") this._pressed = v; },
+        getAttribute: function (k) { return k === "aria-pressed" ? this._pressed : null; } };
+    });
+    sandbox.document.querySelectorAll = function () { return buttons; };
     check("activatePreset catfish returns true",
       modes.activatePreset("catfish"), true);
-    check("catfish box carries the preset ethics",
-      boxText().includes("stolen photos"), true);
-    check("catfish box carries the universal limits",
-      boxText().includes("no face recognition") && boxText().includes("no minors"), true);
-    check("limits box keeps a Trust & safety link",
-      boxLink() && boxLink().href, "trust.html");
-    modes.activatePreset("hiring");
-    check("hiring box adds the FCRA note",
-      boxText().includes("FCRA"), true);
+    check("catfish button is pressed, others are not",
+      buttons[0]._pressed === "true" && buttons[1]._pressed === "false" && buttons[2]._pressed === "false", true);
+    check("preset activation checks broad search",
+      sandbox.document.getElementById("broad").checked, true);
     modes.activatePreset("legal");
-    check("legal box carries triage ethics, no FCRA note",
-      boxText().includes("Triage, not court-ready") && !boxText().includes("FCRA"), true);
+    check("switching preset moves aria-pressed",
+      buttons[2]._pressed === "true" && buttons[0]._pressed === "false", true);
     check("unknown preset returns false",
       modes.activatePreset("bogus"), false);
   }
