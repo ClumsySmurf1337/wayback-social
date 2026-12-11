@@ -99,7 +99,7 @@ def _chart_row(text: str, label: str) -> dict:
 def test_config_js_feature_chart_matches_caps():
     text, _ = _config_pricing()
     assert _chart_row(text, "Captures per search")["studio"] == "25,000"
-    assert _chart_row(text, "Captures per search")["free"] == "25"
+    assert _chart_row(text, "Captures per search")["free"] == "10"
     assert _chart_row(text, "Evidence-pack reports included")["studio"] == "10"
     assert _chart_row(text, "Evidence-pack reports included")["bundle"] == "10"
     assert _chart_row(text, "Evidence-pack reports included")["pro"] == "—"

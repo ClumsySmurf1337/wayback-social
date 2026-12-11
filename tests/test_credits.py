@@ -118,7 +118,7 @@ def test_resolve_fetch_cap_plain_without_flag():
 
 def test_resolve_fetch_cap_needs_a_key():
     cap, note = credits_client.resolve_fetch_cap("free", None, True)
-    assert cap == 5 and "needs --licence KEY" in note
+    assert cap == 2 and "needs --licence KEY" in note
 
 
 def test_resolve_fetch_cap_extends_by_balance(monkeypatch):
@@ -255,7 +255,7 @@ def test_archive_fetch_credits_without_key_stays_capped(monkeypatch, tmp_path):
                                     "--format", "csv",
                                     "--out-dir", str(tmp_path)])
     assert res.exit_code == 0, res.output
-    assert seen["fetch_cap"] == 5  # free included cap, no extension
+    assert seen["fetch_cap"] == 2  # free included cap, no extension
     assert "needs --licence KEY" in res.output
     assert "Spent" not in res.output
 

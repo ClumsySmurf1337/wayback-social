@@ -134,14 +134,14 @@ def test_parse_adds_fallback_links():
 
 # --- 4. plan caps ---------------------------------------------------------
 def test_plan_caps():
-    assert cap_limit("free", 100) == (25, True)
-    assert cap_limit("free", 10) == (10, False)
-    assert cap_limit("free", None) == (25, True)
+    assert cap_limit("free", 100) == (10, True)
+    assert cap_limit("free", 5) == (5, False)
+    assert cap_limit("free", None) == (10, True)
     assert cap_limit("pro", 100) == (100, False)
     assert cap_limit("studio", 99999) == (25000, True)
-    assert cap_find_networks("free", 14) == (3, True)
+    assert cap_find_networks("free", 14) == (2, True)
     assert cap_find_networks("starter", 5) == (5, False)
-    assert cap_batch_targets("free", 10) == (3, True)
+    assert cap_batch_targets("free", 10) == (1, True)
 
 
 def test_archive_free_plan_caps_limit_offline(monkeypatch, tmp_path):
@@ -160,8 +160,8 @@ def test_archive_free_plan_caps_limit_offline(monkeypatch, tmp_path):
                                "--limit", "500", "--format", "csv",
                                "--out-dir", str(tmp_path)])
     assert res.exit_code == 0, res.output
-    assert seen["limit"] == 25  # free cap enforced
-    assert "capped to 25" in res.output
+    assert seen["limit"] == 10  # free cap enforced
+    assert "capped to 10" in res.output
     assert "Plan: Free" in res.output
 
 
@@ -177,8 +177,8 @@ def test_batch_free_plan_caps_targets_offline(monkeypatch, tmp_path):
                                "--no-fetch-text"])
     assert res.exit_code == 0, res.output
     summary = json.loads((tmp_path / "batch_summary.json").read_text())
-    assert len(summary) == 3  # free cap: 3 targets
-    assert "capped to the first 3" in res.output
+    assert len(summary) == 1  # free cap: 1 target
+    assert "capped to the first 1" in res.output
 
 
 def test_archive_live_check_offline(monkeypatch, tmp_path):
