@@ -273,7 +273,7 @@ function isDemoKey(tier){
 }
 function render(){
   const tier = getTier(), caps = LIC.planCaps(tier), u = getUsage(), ev = getEvidenceUsed();
-  $("tier-badge").textContent = `${LIC.tierLabel(tier)} tier${isDemoKey(tier) ? "" : ""} — ${caps.archive_limit} captures/search, ${caps.find_networks} networks in broad search, ${caps.exports.join("/")} export`;
+  $("tier-badge").textContent = `${LIC.tierLabel(tier)} tier${isDemoKey(tier) ? "" : ""} — ${caps.archive_limit} captures/search, all 14 checked, ${caps.find_networks} shown, ${caps.exports.join("/")} export`;
   $("usage").innerHTML =
     `<div><b>${u.searches || 0}</b>web searches this month</div>` +
     `<div><b>${caps.archive_limit}</b>captures per search (cap)</div>` +

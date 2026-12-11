@@ -45,6 +45,8 @@ import { effectiveTier } from "./subscription.js";
 import { isUserSuspended } from "./suspension.js";
 import { activePass } from "./passes.js";
 
+// find_networks = networks whose broad-search RESULTS are shown
+// (all 14 are checked for every tier; locked = aggregate count only).
 export const CAPS = {
   free:    { archive_limit: 10,    find_networks: 2,  batch_targets: 1,
              fetch_text: 2,     evidence_reports: 0,  seats: 1 },
