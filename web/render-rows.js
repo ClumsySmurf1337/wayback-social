@@ -32,6 +32,13 @@ function renderRows(rows, sources){
   rows.forEach((r, i)=>{
     const tr=document.createElement("tr");
     const ts=r[1], orig=r[2], src = rowSource(i);
+    // Layout v2 results tabs filter on these. Status is the live
+    // verdict only when one was actually checked (r.live_verdict);
+    // otherwise "unknown" — never guessed from the archive status.
+    if (tr.dataset) {
+      tr.dataset.status = r.live_verdict || "unknown";
+      tr.dataset.network = (typeof rowNet === "function" && rowNet(i)) || "";
+    }
     const snap = archiveLink(src, ts, orig, r[7]);
     const snapLabel = snapLabelFor(src, ts, r[7]);
     // A row with no parsable date (Ghostarchive) shows "no date"
