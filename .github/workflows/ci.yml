@@ -17,6 +17,7 @@ jobs:
       - run: pip install -e . pytest
       - run: python -m pytest tests/ -q
       - run: node web/branding.test.js
+      - run: node web/api-auth.test.js
       - run: node web/search-job.test.js
       - run: node web/turnstile.test.js
       - run: node web/auth.test.js
@@ -46,8 +47,15 @@ jobs:
       - run: node functions/api/billing-portal.test.mjs
       - run: node functions/api/stripe-webhook.test.mjs
       - run: node functions/api/stripe-webhook-refunds.test.mjs
+      - run: node functions/api/stripe-webhook-subscriptions.test.mjs
       - run: node functions/api/credits-balance.test.mjs
       - run: node functions/api/credits-spend.test.mjs
+      - run: node functions/api/suspension.test.mjs
+      - run: node functions/api/passes.test.mjs
+      - run: node functions/api/seats.test.mjs
+      - run: node functions/api/cdx.test.mjs
+      - run: node functions/_lib/rate-limit.test.mjs
+      - run: node functions/_lib/tier.test.mjs
       - run: python scripts/sync_brands.py --check
       - run: python scripts/sync_config.py
       - run: wayback-social --help && wayback-social networks | head -5
