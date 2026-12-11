@@ -179,7 +179,7 @@ th{color:var(--muted)}td a{word-break:break-all}
 
   <section class="card" id="licence">
     <h2 style="margin-top:0">Licence key — unlock your pack</h2>
-    <p class="muted">Licence keys unlock paid tiers. Keys are checked <b>in this browser only</b> and stored on this device — a key checked here is never sent anywhere. Your tier unlocks higher caps, more networks, more export formats, the deleted-diff, Arquivo.pt keyword search, and multi-archive evidence packs in Studio.</p>
+    <p class="muted">Licence keys unlock paid tiers. Keys are checked <b>in this browser</b> and stored on this device. When you search, the key is sent only to our own server (as a header) so it can apply your tier's caps — never to the archives or anyone else. Your tier unlocks higher caps, more networks, more export formats, the deleted-diff, Arquivo.pt keyword search, and multi-archive evidence packs in Studio.</p>
     <div class="row">
       <div><label>Licence key</label><input id="licence-key" placeholder="DP2-PRO-XXXXXXXXXXXXXXXX-…" autocomplete="off"></div>
       <div><label>&nbsp;</label><button class="btn" id="licence-verify" style="width:100%">Verify key</button></div>
@@ -187,7 +187,7 @@ th{color:var(--muted)}td a{word-break:break-all}
     </div>
     <p id="licence-status" class="muted"></p>
     <p class="muted">Signed in? <a href="dashboard.html">Link this key to your account</a> in My account, so your tier follows you across devices.</p>
-    <p class="muted"><b>Demo keys (DP1-…)</b> are checked locally against a public demo secret, so you can try the tier UI end to end. A demo key is <b>not a purchase</b> and proves nothing about payment. <b>Real keys (DP2-…)</b> arrive by email after purchase and are verified in this browser against the production public key — the key itself is never sent anywhere. Sign in and link a key on the <a href="dashboard.html">dashboard</a> and your tier follows you across devices.</p>
+    <p class="muted"><b>Demo keys (DP1-…)</b> are checked locally against a public demo secret, so you can try the tier UI end to end. A demo key is <b>not a purchase</b> and proves nothing about payment. <b>Real keys (DP2-…)</b> arrive by email after purchase and are verified in this browser against the production public key. When you search, the key goes only to our own server (as a header) so it can apply your tier's caps. Sign in and link a key on the <a href="dashboard.html">dashboard</a> and your tier follows you across devices.</p>
   </section>
 
   <section class="card" id="pricing-teaser">
@@ -211,6 +211,7 @@ th{color:var(--muted)}td a{word-break:break-all}
 <script src="turnstile.js"></script>
 <script src="auth.js"></script>
 <script src="auth-ui.js"></script>
+<script src="api-auth.js"></script>
 <script src="url-alias.js"></script>
 <script src="url-mode.js"></script>
 <script src="console-fetch.js"></script>

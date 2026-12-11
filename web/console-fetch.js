@@ -77,8 +77,22 @@ async function fetchPattern(pat, id, limit, from, to, signal){
   url.searchParams.set("output","json"); url.searchParams.set("limit",String(limit));
   url.searchParams.set("showResumeKey","true");
   if(from) url.searchParams.set("from",from); if(to) url.searchParams.set("to",to);
-  const res = await fetch(url.toString(), signal ? {signal} : undefined);
-  if(!res.ok) throw new Error("archive answered HTTP " + res.status);
+  // Credential headers (web/api-auth.js) ride on PROXY requests
+  // only — the proxy resolves the tier from them for caps/rate
+  // limits. Never sent to web.archive.org directly.
+  const cfg = window.WAYBACK_SOCIAL_CONFIG;
+  const usingProxy = cdxBase() === cfg.CDX_PROXY;
+  const opts = signal ? {signal} : {};
+  if (usingProxy && window.WS_API_AUTH) {
+    opts.headers = await window.WS_API_AUTH.credentialHeaders();
+  }
+  const res = await fetch(url.toString(), opts);
+  if(!res.ok) {
+    if (usingProxy && window.WS_API_AUTH) {
+      await window.WS_API_AUTH.throwIfProxyError(res, "The Wayback Machine");
+    }
+    throw new Error("archive answered HTTP " + res.status);
+  }
   const data = await res.json();
   if (!Array.isArray(data)) throw new Error("archive answered with an unexpected format");
   return data.slice(1).filter(r => r.length >= 7);

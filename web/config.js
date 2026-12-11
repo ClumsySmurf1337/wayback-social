@@ -37,7 +37,31 @@ window.WAYBACK_SOCIAL_CONFIG = {
                  pro: "https://buy.stripe.com/eVq6oHdxWck7dTqf6I3sI00",
                  studio: "https://buy.stripe.com/28EeVd79ydobeXu2jW3sI01",
                  bundle: "https://buy.stripe.com/4gM9AT3XmdobbLie2E3sI03",
-                 topup: "https://buy.stripe.com/bJe7sLdxW4RF02Ae2E3sI02" },
+                 topup: "https://buy.stripe.com/bJe7sLdxW4RF02Ae2E3sI02",
+                 // Subscriptions (#33): sandbox Payment Links exist;
+                 // live links are created at switch-to-live. Host
+                 // selection in pricing-ui.js: *.pages.dev + localhost
+                 // use test, deletedproof.northforgelabs.dev uses
+                 // live — a REPLACE_* live value keeps the button
+                 // honestly disabled on production, never a test
+                 // checkout taking real visitors.
+                 starter_monthly: { test: "https://buy.stripe.com/test_cNicN52Mp1i35ak7de9Ve05", live: "REPLACE_STRIPE_LIVE_STARTER_MONTHLY" },
+                 starter_annual:  { test: "https://buy.stripe.com/test_fZu00j3Qt5yjauE8hi9Ve06", live: "REPLACE_STRIPE_LIVE_STARTER_ANNUAL" },
+                 pro_monthly:     { test: "https://buy.stripe.com/test_4gM7sL5YB0dZ5akfJK9Ve07", live: "REPLACE_STRIPE_LIVE_PRO_MONTHLY" },
+                 pro_annual:      { test: "https://buy.stripe.com/test_4gM9ATaeRd0LeKU0OQ9Ve08", live: "REPLACE_STRIPE_LIVE_PRO_ANNUAL" },
+                 studio_monthly:  { test: "https://buy.stripe.com/test_8x2eVd9aNd0LbyI7de9Ve09", live: "REPLACE_STRIPE_LIVE_STUDIO_MONTHLY" },
+                 studio_annual:   { test: "https://buy.stripe.com/test_dRmdR9ev70dZ9qA7de9Ve0a", live: "REPLACE_STRIPE_LIVE_STUDIO_ANNUAL" },
+                 // Trial/sample passes (#34): time-limited passes,
+                 // same {test, live} host selection as subscriptions.
+                 // Links do not exist yet in either mode — REPLACE_*
+                 // keeps the buttons honestly disabled ("coming
+                 // soon") until the Stripe objects are created.
+                 // Payment Link metadata must carry kind + tier
+                 // (sample/starter, taster/starter, week_pro/pro)
+                 // so the webhook grants the pass, not a licence.
+                 sample:   { test: "https://buy.stripe.com/test_7sY7sL1Il5yjbyI9lm9Ve0b",   live: "REPLACE_STRIPE_LIVE_SAMPLE" },
+                 taster:   { test: "https://buy.stripe.com/test_bJecN5aeRgcXgT27de9Ve0c",   live: "REPLACE_STRIPE_LIVE_TASTER" },
+                 week_pro: { test: "https://buy.stripe.com/test_fZucN54UxaSDbyI2WY9Ve0d", live: "REPLACE_STRIPE_LIVE_WEEK_PRO" } },
       gumroad: { starter: "https://gumroad.com/l/REPLACE_GUMROAD_STARTER",
                  pro: "https://gumroad.com/l/REPLACE_GUMROAD_PRO",
                  studio: "https://gumroad.com/l/REPLACE_GUMROAD_STUDIO",
@@ -104,6 +128,11 @@ window.WAYBACK_SOCIAL_CONFIG = {
       cta: "Buy 500 credits — $15", checkout: "topup", featured: false,
     },
   ],
+  SUBSCRIPTION_PRICING: {
+    starter: { monthly: 9, annual: 90, monthly_label: "$9/mo", annual_label: "$90/yr", checkout_monthly: "starter_monthly", checkout_annual: "starter_annual" },
+    pro: { monthly: 19, annual: 190, monthly_label: "$19/mo", annual_label: "$190/yr", checkout_monthly: "pro_monthly", checkout_annual: "pro_annual" },
+    studio: { monthly: 49, annual: 490, monthly_label: "$49/mo", annual_label: "$490/yr", checkout_monthly: "studio_monthly", checkout_annual: "studio_annual" },
+  },
   FEATURE_CHART: [
     {label: "Captures per search", values: {free: "25", starter: "250", pro: "2,500", studio: "25,000", bundle: "25,000"}},
     {label: "Networks per broad search (find)", values: {free: "3", starter: "7", pro: "All 14", studio: "All 14", bundle: "All 14"}},
@@ -153,8 +182,10 @@ window.WAYBACK_SOCIAL_CONFIG = {
   // UI locally so it can be tried end to end, but they are NOT
   // purchases. Production keys are minted server-side (Paddle webhook
   // -> Ed25519-signed key -> D1 -> Resend) and verified against the
-  // baked-in public key — docs/storage-auth-plan.md. A key is never
-  // sent anywhere by the page; it lives in localStorage on the device.
+  // baked-in public key — docs/storage-auth-plan.md. The key lives
+  // in localStorage on the device; when searching it is sent as an
+  // x-licence-key header to our own /api/* proxies only (server-side
+  // caps — web/api-auth.js), never to the archives or in a URL.
   LICENCE: { demo_secret: "deletedproof-demo-secret", storage_key: "ws_licence" },
   // ANALYTICS — Cloudflare Web Analytics (free, cookieless, page views
   // only). Off by default: set enabled true + token (from the

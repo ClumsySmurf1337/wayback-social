@@ -83,6 +83,34 @@ function fakeFetch(responses) {
   check("empty input -> empty map", m6.size, 0);
   check("empty input -> no call", f6.calls.length, 0);
 
+  // Credential headers ride along (web/api-auth.js): licence key +
+  // Clerk Bearer, header only. A 403 gate answer stays "unknown"
+  // verdicts but is recorded for the status line.
+  const AA = require("./api-auth.js");
+  AA._setStore({ getItem: (k) => (k === "ws_licence" ? "DP2-PRO-AAAAAAAAAAAAAAAA-sig" : null) });
+  AA._setAuth({ isSignedIn: () => true, getSessionToken: async () => "tok_9" });
+  global.window = { WS_API_AUTH: AA };
+  let seenHeaders = null;
+  const f7 = async (url, opts) => {
+    seenHeaders = opts.headers;
+    return { ok: true, status: 200, json: async () => ({ results: [
+      { url: "https://x.com/a/status/1", live_verdict: "live", live_http_status: 200,
+        live_final_url: "https://x.com/a/status/1", live_checked_at: "" }] }) };
+  };
+  await checkLive(["https://x.com/a/status/1"], f7);
+  check("x-licence-key header sent", seenHeaders["x-licence-key"], "DP2-PRO-AAAAAAAAAAAAAAAA-sig");
+  check("Authorization Bearer sent", seenHeaders.Authorization, "Bearer tok_9");
+
+  AA.clearGate();
+  const gated = async () => ({ ok: false, status: 403, json: async () => ({
+    error: "Live check is a Starter feature — your current tier is free. Upgrade to Starter to use it.",
+    tier: "free", required_tier: "starter", feature: "live_check" }) });
+  const m7 = await checkLive(["https://x.com/a/status/1"], gated);
+  check("403 gate -> verdict unknown, never deleted", m7.get("https://x.com/a/status/1").live_verdict, "unknown");
+  check("403 gate recorded for status line",
+    AA.lastGate() && AA.lastGate().gate === true && /Starter feature/.test(AA.gateMessage()), true);
+  delete global.window;
+
   console.log("\n" + checks + " checks, " + failures + " failure(s)");
   process.exit(failures ? 1 : 0);
 })();

@@ -171,7 +171,7 @@ async function verifyLicence(){
     } catch(e) {}
     st.textContent = isDemo
       ? `Demo key accepted — ${LIC.tierLabel(res.tier)} tier preview unlocked on this device only. This is NOT a purchase: demo keys are checked locally against a public demo secret and prove nothing about payment.`
-      : `Licence active — ${LIC.tierLabel(res.tier)} tier unlocked on this device. Verified against the production public key; the key was never sent anywhere.`;
+      : `Licence active — ${LIC.tierLabel(res.tier)} tier unlocked on this device. Verified against the production public key. When you search, the key is sent only to our own server (as a header) so it can apply your tier's caps — never to the archives or anyone else.`;
     applyTier();
   } catch(e) { st.textContent = "Verification failed: " + e.message; }
 }
@@ -317,6 +317,7 @@ async function search(demo){
     runCommoncrawl = false;
     commoncrawlNote = "Common Crawl isn't available — its captures are missing from these results.";
   }
+  if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
   $("go").disabled=true; $("status").textContent="Searching the archives — this can take 20–60s…"; $("notice").textContent="";
   const fa = $("fail-actions"); if (fa) fa.hidden = true;
   const seen=new Set(); let rows=[]; let rowSources=[];
@@ -340,8 +341,20 @@ async function search(demo){
   // command to run elsewhere. modes.js renders the retry / sample /
   // direct-CDX options; without it, a plain honest message.
   const fail = (q) => {
+    // A tier gate / rate limit / suspension is not an archive
+    // failure — show the server's prompt, not the retry UI.
+    const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+    if (gateMsg) { $("status").textContent = gateMsg; return; }
     if (window.WS_MODES) window.WS_MODES.showFailure(q);
     else $("status").textContent = "Live search didn't complete — the archive didn't answer in time. No results are shown, because none were returned.";
+  };
+  // finishSearch + gate note: partial results stay, and the gate
+  // prompt (e.g. keyword needs Pro) is appended, never swallowed
+  // into a plain "0 captures".
+  const finish = (r, rs, lim, meta) => {
+    finishSearch(r, rs, lim, meta);
+    const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+    if (gateMsg) $("status").textContent += " " + gateMsg;
   };
   const failQ = {net, id, limit, from, to, demo, source, url: postUrl || null};
   try{
@@ -384,7 +397,7 @@ async function search(demo){
         }
       }
       if (total && failed === total) { fail(failQ); return; }
-      finishSearch(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
+      finish(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
         failedGhostarchive, failedCommoncrawl,
         counts: (runArquivo || runGhostarchive || runCommoncrawl) ? counts : null,
         arquivoNote, ghostarchiveNote, commoncrawlNote, stopped: false, url: postUrl || null});
@@ -456,7 +469,7 @@ async function search(demo){
       const failedCommoncrawl = failedSteps.filter((r) => (r.label || "").indexOf("Common Crawl") === 0).length;
       const failedWayback = failed - failedArquivo - failedGhostarchive - failedCommoncrawl;
       if (job.state === "failed") { fail(failQ); return; }
-      finishSearch(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
+      finish(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
         failedGhostarchive, failedCommoncrawl,
         counts: (runArquivo || runGhostarchive || runCommoncrawl) ? counts : null,
         arquivoNote, ghostarchiveNote, commoncrawlNote, stopped: job.state === "stopped", url: postUrl || null});

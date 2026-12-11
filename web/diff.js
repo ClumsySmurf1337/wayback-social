@@ -141,6 +141,7 @@ async function runDiff() {
     return;
   }
   const limit = Math.min(caps.archive_limit, 100);
+  if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
   $("diff-status").textContent = "Diff: searching the archive for @" + id + " on " + NETWORKS[net].name + "…";
   $("diff-go").disabled = true;
   const SJ = window.WS_SEARCH_JOB;
@@ -176,7 +177,9 @@ async function runDiff() {
   for (;;) {
     await job.settled();
     if (job.state === "failed") {
-      $("diff-status").textContent = "Live search didn't complete — the archive didn't answer in time. No results are shown, because none were returned.";
+      const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+      $("diff-status").textContent = gateMsg ||
+        "Live search didn't complete — the archive didn't answer in time. No results are shown, because none were returned.";
       $("diff-go").disabled = false;
       return;
     }
@@ -191,6 +194,10 @@ async function runDiff() {
       p.live_checked_at = v.live_checked_at || "";
     });
     renderDiff(posts, deduped.skipped, $("diff-only-deleted").checked);
+    // Live-check gate/rate-limit/suspension: verdicts stayed
+    // "unknown" — say why instead of implying checked-and-unknown.
+    const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+    if (gateMsg) $("diff-status").textContent += " " + gateMsg;
     try { recordHistory(net, id, posts.length); recordUsage(); } catch (e) {}
     if (job.state !== "stopped") break;
     if (!(await job.waitForResume())) return;

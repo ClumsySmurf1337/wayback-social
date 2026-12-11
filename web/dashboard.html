@@ -67,7 +67,7 @@ footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:
     <input id="licence-key" placeholder="DP2-PRO-XXXXXXXXXXXXXXXX-…" autocomplete="off">
     <p><button class="btn" id="licence-verify">Verify key</button> <button class="btn2" id="licence-clear">Remove key</button></p>
     <p id="licence-status" class="muted"></p>
-    <p class="muted"><b>Demo keys (DP1-…)</b> are checked locally against a public demo secret. A demo key is <b>not a purchase</b> and proves nothing about payment. <b>Real keys (DP2-…)</b> arrive by email after purchase and are verified in this browser against the production public key. A key checked here is never sent anywhere — it is only sent to our server if you link it to your account below.</p>
+    <p class="muted"><b>Demo keys (DP1-…)</b> are checked locally against a public demo secret. A demo key is <b>not a purchase</b> and proves nothing about payment. <b>Real keys (DP2-…)</b> arrive by email after purchase and are verified in this browser against the production public key. Checking a key here sends nothing. When you search, the key is sent only to our own server (as a header) so it can apply your tier's caps — never to the archives or anyone else. Linking below also sends it to our server, to attach it to your account.</p>
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
     <h3 style="margin:0 0 8px">Billing</h3>
     <p class="muted">Manage receipts and payment methods in the Stripe Billing Portal (test mode). It opens only if a Stripe customer is linked to this licence — otherwise you'll see why, not a dead link.</p>
@@ -85,6 +85,9 @@ footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:
       <p><button class="btn" id="link-licence-go">Link key to my account</button></p>
       <p id="link-licence-status" class="muted"></p>
       <p class="muted" id="linked-tier"></p>
+      <p class="muted" id="seats-status"></p>
+      <p class="muted" id="subscription-status"></p>
+      <p class="muted" id="pass-status"></p>
     </div>
   </section>
 
@@ -156,8 +159,105 @@ footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:
     if (lt) lt.textContent = linked
       ? "Linked licence tier on this account: " + linked + "."
       : "No licence linked to this account yet — link one below, or keep using a licence key on this device.";
+    // Seats on the linked licence (Studio includes 5 accounts;
+    // other packs 1), from /api/link-licence — asked once per
+    // user, shown only when linked. Absent = say nothing.
+    var seatsEl = $("seats-status");
+    if (seatsEl) {
+      if (!linked) { seatsEl.textContent = ""; seatsCheckedFor = null; }
+      else if (seatsCheckedFor !== st.user.id) {
+        seatsCheckedFor = st.user.id;
+        seatsEl.textContent = "";
+        A.getSessionToken().then(function (token) {
+          if (!token) return null;
+          return fetch("/api/link-licence", {
+            headers: { Authorization: "Bearer " + token },
+          }).then(function (res) { return res.ok ? res.json() : null; });
+        }).then(function (data) {
+          if (data && data.seats && data.seats.included) {
+            seatsEl.textContent = "Licence seats: " + data.seats.used +
+              " of " + data.seats.included + " account(s) linked" +
+              (data.seats.included > 1
+                ? " — link the same key on up to " + data.seats.included + " accounts."
+                : ".");
+          }
+        }).catch(function () { /* seats unknown — say nothing */ });
+      }
+    }
+    // Subscription state, when the server reports it (absent =
+    // no subscription on this account; nothing invented).
+    var ss = $("subscription-status");
+    if (ss) {
+      var sub = A.subscription ? A.subscription() : null;
+      if (!sub) { ss.textContent = ""; }
+      else {
+        var bits = ["Subscription: " + (sub.tier || "") +
+          (sub.billing_period ? " (" + sub.billing_period + ")" : "") +
+          " — " + (sub.status || "unknown") + "."];
+        if (sub.current_period_end) {
+          var end = typeof sub.current_period_end === "number"
+            ? new Date(sub.current_period_end * 1000) : new Date(sub.current_period_end);
+          if (!isNaN(end)) bits.push((sub.cancel_at_period_end ? "Ends " : "Renews ") +
+            end.toISOString().slice(0, 10) + ".");
+        }
+        if (sub.status === "past_due" && sub.grace_until) {
+          var grace = typeof sub.grace_until === "number"
+            ? new Date(sub.grace_until * 1000) : new Date(sub.grace_until);
+          if (!isNaN(grace)) bits.push("Payment failed — tier kept until " +
+            grace.toISOString().slice(0, 10) + " (7-day grace). Update your card in Manage billing below.");
+        }
+        if (sub.cancel_at_period_end) bits.push("Cancels at period end; then your tier drops to Free or any one-time pack you own, whichever is higher.");
+        ss.textContent = bits.join(" ");
+      }
+    }
+    // Pass state (trial / Sample / Taster / Week Pro), when the
+    // server reports a live one. No pass: ask /api/trial once
+    // whether the free trial is still available and link to it.
+    var ps = $("pass-status");
+    if (ps) {
+      var pass = A.pass ? A.pass() : null;
+      var passLive = pass && A.passTier && A.passTier();
+      if (passLive) {
+        var names = { trial: "Free trial", sample: "Sample pass",
+                      taster: "Taster pass", week_pro: "Week Pro pass" };
+        var pbits = [(names[pass.kind] || "Pass") + ": " + (pass.tier || "") +
+          " caps until " +
+          new Date(pass.expires_at * 1000).toISOString().slice(0, 10) + "."];
+        if (pass.reports_included) {
+          pbits.push("Evidence reports left on this pass: " +
+            (pass.reports_remaining != null ? pass.reports_remaining
+              : Math.max(0, pass.reports_included - (pass.reports_used || 0))) +
+            " of " + pass.reports_included + ".");
+        }
+        pbits.push("Passes lapse — nothing renews and nothing is charged.");
+        ps.textContent = pbits.join(" ");
+      } else if (!trialCheckedFor || trialCheckedFor !== st.user.id) {
+        trialCheckedFor = st.user.id;
+        ps.textContent = "";
+        A.getSessionToken().then(function (token) {
+          if (!token) return;
+          return fetch("/api/trial", {
+            headers: { Authorization: "Bearer " + token },
+          }).then(function (res) { return res.ok ? res.json() : null; });
+        }).then(function (data) {
+          if (data && data.trial_available) {
+            ps.innerHTML = 'Your 7-day free trial (Starter caps, no card) is still available — ' +
+              '<a href="pricing.html">start it from Pricing</a>.';
+          } else if (data && data.pass) {
+            ps.textContent = "No live pass on this account.";
+          }
+        }).catch(function () { /* trial state unknown — say nothing */ });
+      }
+    }
   }
-  A._onChange(renderAccount);
+  var trialCheckedFor = null;
+  var seatsCheckedFor = null;
+  A._onChange(function () {
+    renderAccount();
+    // Account-first: a linked/subscription tier re-renders the
+    // badge + usage caps (render is defined by the next script).
+    if (typeof render === "function") render();
+  });
   var go = $("link-licence-go");
   if (go) go.onclick = async function () {
     var key = $("link-licence-key").value;
@@ -177,7 +277,12 @@ const LIC = window.WAYBACK_LICENCE;
 const cfg = window.WAYBACK_SOCIAL_CONFIG;
 const $ = id => document.getElementById(id);
 function monthKey(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; }
-function getTier(){ try { return localStorage.getItem("ws_licence_tier") || "free"; } catch(e){ return "free"; } }
+function getTier(){
+  // Account-first: signed-in linked/subscription tier counts too
+  // (auth.js effectiveTier = higher of key, linked, subscription).
+  try { if (window.WS_AUTH && window.WS_AUTH.effectiveTier) return window.WS_AUTH.effectiveTier(); } catch(e){}
+  try { return localStorage.getItem("ws_licence_tier") || "free"; } catch(e){ return "free"; }
+}
 function getUsage(){
   try { return JSON.parse(localStorage.getItem("ws_usage_" + monthKey()) || '{"searches":0}'); }
   catch(e){ return {searches: 0}; }
@@ -214,6 +319,7 @@ function render(){
   $("usage").innerHTML =
     `<div><b>${u.searches || 0}</b>web searches this month</div>` +
     `<div><b>${caps.archive_limit}</b>captures per search (cap)</div>` +
+    `<div><b>${caps.fetch_text}</b>text fetches included</div>` +
     `<div><b>${ev} / ${caps.evidence_reports}</b>evidence-pack reports used</div>` +
     `<div><b>${caps.seats}</b>seat(s)</div>`;
   const EV = window.WS_EVIDENCE;
@@ -221,7 +327,24 @@ function render(){
     ? EV.statusLine(ev, caps.evidence_reports)
     : (caps.evidence_reports
       ? `Studio includes ${caps.evidence_reports} evidence-pack reports. Log each pack you build with the button above.`
-      : `Evidence packs are a Studio feature (${caps.evidence_reports} included there). Your tier: ${LIC.tierLabel(tier)}.`);
+      : `Evidence packs are a Studio feature (10 included there). Your tier: ${LIC.tierLabel(tier)}.`);
+  // Pass holders include evidence reports their tier caps don't
+  // show (Sample/Taster/Week Pro include 1) — say so honestly.
+  try {
+    var _pass = window.WS_AUTH && window.WS_AUTH.pass && window.WS_AUTH.pass();
+    if (_pass && _pass.reports_included && window.WS_AUTH.passTier()) {
+      $("usage-note").textContent += " Your pass includes " + _pass.reports_included +
+        " evidence report(s), " + (_pass.reports_remaining != null
+          ? _pass.reports_remaining
+          : Math.max(0, _pass.reports_included - (_pass.reports_used || 0))) +
+        " left — counted on the server when you build a pack signed in.";
+    }
+  } catch(e) {}
+  if (caps.evidence_reports && ev >= caps.evidence_reports) {
+    $("usage-note").innerHTML += ' <a href="pricing.html">See pricing</a> — a Studio subscription includes 10 reports a month while subscribed.';
+  } else if (!caps.evidence_reports) {
+    $("usage-note").innerHTML += ' <a href="pricing.html">See pricing</a>.';
+  }
   let history = [];
   try { history = JSON.parse(localStorage.getItem("ws_history") || "[]"); } catch(e) {}
   const tb = document.querySelector("#history tbody");
@@ -289,7 +412,7 @@ $("licence-verify").onclick = async () => {
     } catch(e) {}
     st.textContent = isDemo
       ? `Demo key accepted — ${LIC.tierLabel(res.tier)} tier preview unlocked on this device only. This is NOT a purchase: demo keys are checked locally against a public demo secret and prove nothing about payment.`
-      : `Licence active — ${LIC.tierLabel(res.tier)} tier unlocked on this device. Verified against the production public key; the key was never sent anywhere. Link it to your account below so the tier follows you.`;
+      : `Licence active — ${LIC.tierLabel(res.tier)} tier unlocked on this device. Verified against the production public key. When you search, the key is sent only to our own server (as a header) so it can apply your tier's caps. Link it to your account below so the tier follows you.`;
     render();
   } catch(e) { st.textContent = "Verification failed: " + e.message; }
 };

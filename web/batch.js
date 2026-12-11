@@ -115,6 +115,8 @@ function renderBatch(perTarget, totalTargets, stopped, skippedNote) {
   if (skippedNote) bits.push(skippedNote);
   if (stopped) bits.push("Stopped early — partial results.");
   if (failed.length) bits.push(failed.length + " target(s) didn't answer (" + failed.map(function (p) { return "@" + p.id; }).join(", ") + ") — results may be incomplete.");
+  const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+  if (gateMsg) bits.push(gateMsg);
   $("batch-status").textContent = bits.join(" ");
   const flat = [], nets = [];
   perTarget.forEach(function (p) { p.rows.forEach(function (r) { flat.push(r); nets.push(p.net); }); });
@@ -161,7 +163,8 @@ async function runBatch() {
     $("batch-status").textContent = "Your tier runs " + caps.batch_targets + " batch targets at a time — running the first " + caps.batch_targets + " of " + targets.length + ".";
     targets = targets.slice(0, caps.batch_targets);
   } else {
-    $("batch-status").textContent = "Batch running: " + targets.length + " target(s)…";
+    if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
+  $("batch-status").textContent = "Batch running: " + targets.length + " target(s)…";
   }
   const SJ = window.WS_SEARCH_JOB;
   const perTarget = [];

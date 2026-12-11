@@ -115,6 +115,69 @@ async function main() {
   const noSession = await A.linkLicence("DP1-STARTER-AAAAAAAAAAAAAAAA-01234567", stubPost);
   check("linkLicence without session rejected", noSession.ok === false && /Sign in/.test(noSession.error));
 
+  /* --- subscription state from /api/link-licence --- */
+  A._setClerk({ user: { id: "user_123" }, session: { getToken: async () => "tok_xyz" }, addListener: () => {} });
+  const store4 = fakeStore({ ws_licence_tier: "free" });
+  A._setStore(store4);
+  const sub = { tier: "pro", status: "active", billing_period: "month",
+                current_period_end: Math.floor(Date.now() / 1000) + 86400,
+                cancel_at_period_end: false };
+  const stubSub = async () => ({ ok: true, json: async () => ({ linked: false, tier: null, email: "jo@example.com", subscription: sub }) });
+  const subRes = await A.fetchLinkedTier(stubSub);
+  check("subscription-only account kept", subRes.subscription && subRes.subscription.tier === "pro");
+  check("subscription cached", A.subscription() && A.subscription().status === "active");
+  check("effectiveTier from subscription", A.effectiveTier() === "pro");
+
+  const stubNoSub = async () => ({ ok: true, json: async () => ({ linked: true, tier: "starter", email: "jo@example.com" }) });
+  await A.fetchLinkedTier(stubNoSub);
+  check("no subscription in response clears cache", A.subscription() === null);
+  check("effectiveTier back to linked starter", A.effectiveTier() === "starter");
+
+  store4.set("ws_subscription", JSON.stringify({ tier: "studio", status: "canceled",
+    current_period_end: Math.floor(Date.now() / 1000) - 3600 }));
+  check("canceled + period ended: no sub tier", A.subscriptionTier() === null);
+  store4.set("ws_subscription", JSON.stringify({ tier: "studio", status: "canceled",
+    current_period_end: Math.floor(Date.now() / 1000) + 3600 }));
+  check("canceled + period running: sub tier kept", A.subscriptionTier() === "studio");
+  check("effectiveTier max(linked, sub)", A.effectiveTier() === "studio");
+
+  await A.signOut();
+  check("sign out clears subscription", A.subscription() === null);
+
+  /* --- pass state from /api/link-licence (pass-only account) --- */
+  A._setClerk({ user: { id: "user_123" }, session: { getToken: async () => "tok_xyz" }, addListener: () => {} });
+  const store5 = fakeStore({ ws_licence_tier: "free" });
+  A._setStore(store5);
+  const livePass = { kind: "week_pro", tier: "pro", status: "active",
+                     starts_at: Math.floor(Date.now() / 1000) - 3600,
+                     expires_at: Math.floor(Date.now() / 1000) + 6 * 86400,
+                     reports_included: 1, reports_used: 0, reports_remaining: 1 };
+  const stubPass = async () => ({ ok: true, json: async () => ({
+    linked: false, tier: null, email: "jo@example.com",
+    effective_tier: "pro", subscription: null, pass: livePass }) });
+  const passRes = await A.fetchLinkedTier(stubPass);
+  check("pass-only account kept (cache not cleared)",
+    passRes.pass && passRes.pass.kind === "week_pro" && store5.get("ws_pass") !== null);
+  check("pass cached", A.pass() && A.pass().tier === "pro");
+  check("effectiveTier from pass", A.effectiveTier() === "pro");
+  check("pass-only: no linked tier cached", A.linkedTier() === null);
+
+  const stubNoPass = async () => ({ ok: true, json: async () => ({
+    linked: true, tier: "starter", email: "jo@example.com", pass: null }) });
+  await A.fetchLinkedTier(stubNoPass);
+  check("no pass in response clears pass cache", A.pass() === null);
+  check("effectiveTier back to linked starter", A.effectiveTier() === "starter");
+
+  store5.set("ws_pass", JSON.stringify({ ...livePass,
+    expires_at: Math.floor(Date.now() / 1000) - 60 }));
+  check("expired cached pass grants no tier", A.passTier() === null);
+  check("effectiveTier ignores expired pass", A.effectiveTier() === "starter");
+  store5.set("ws_pass", JSON.stringify({ ...livePass, status: "revoked" }));
+  check("revoked cached pass grants no tier", A.passTier() === null);
+
+  await A.signOut();
+  check("sign out clears pass", A.pass() === null);
+
   console.log(failed === 0 ? "\nAll auth checks passed." : `\n${failed} auth check(s) FAILED.`);
   process.exit(failed === 0 ? 0 : 1);
 }

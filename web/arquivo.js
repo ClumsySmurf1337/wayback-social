@@ -121,8 +121,20 @@
   async function fetchArquivo(opts, signal) {
     var url = arquivoUrl(opts);
     var usingProxy = arquivoBase() !== "direct";
-    var res = await fetch(url.toString(), signal ? { signal: signal } : undefined);
-    if (!res.ok) throw new Error("Arquivo.pt answered HTTP " + res.status);
+    // Credential headers on proxy requests only (web/api-auth.js) —
+    // never to arquivo.pt directly. The keyword gate is enforced
+    // server-side now; its 403 surfaces as an upgrade prompt.
+    var fetchOpts = signal ? { signal: signal } : {};
+    if (usingProxy && window.WS_API_AUTH) {
+      fetchOpts.headers = await window.WS_API_AUTH.credentialHeaders();
+    }
+    var res = await fetch(url.toString(), fetchOpts);
+    if (!res.ok) {
+      if (usingProxy && window.WS_API_AUTH) {
+        await window.WS_API_AUTH.throwIfProxyError(res, "Arquivo.pt");
+      }
+      throw new Error("Arquivo.pt answered HTTP " + res.status);
+    }
     var rows;
     if (usingProxy) {
       rows = parseArquivoCdxArray(await res.json());

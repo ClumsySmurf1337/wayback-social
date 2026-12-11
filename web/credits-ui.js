@@ -59,6 +59,17 @@
     } catch (e) { /* location unavailable (tests) — keep default */ }
     var link = cfg.CHECKOUT.links[provider] && cfg.CHECKOUT.links[provider].topup;
     if (!link || link.indexOf("REPLACE_") !== -1) return "pricing.html";
+    // Zero-paste: signed-in buyer's Clerk id rides as
+    // client_reference_id so credits land on the account.
+    try {
+      var auth = (typeof window !== "undefined" && window.WS_AUTH) || null;
+      var user = auth && auth._state && auth._state().user;
+      if (user && user.id && /^https?:/.test(link)) {
+        var u = new URL(link);
+        u.searchParams.set("client_reference_id", user.id);
+        return u.toString();
+      }
+    } catch (e) {}
     return link;
   }
 

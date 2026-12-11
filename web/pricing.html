@@ -68,13 +68,14 @@ th{color:var(--muted)}td a{word-break:break-all}
 
   <section class="trial-strip" aria-label="Try before you buy">
     <h3>Try before you buy</h3>
-    <p class="muted" style="margin:0">A 7-day free trial (Starter caps, no reports, one per account, no card — lapses to free), a $0.50 Sample pass (24 hours of Starter + 1 evidence report, once per account), a $1 Taster (Starter for 7 days + 1 report, once per account), and a $5 Week Pro (Pro for 7 days + 1 report, repeatable). Trial and sample passes open with the next update (issue #34) — no payment is taken until then.</p>
+    <p class="muted" style="margin:0">A 7-day free trial (Starter caps, no evidence reports, one per account, no card — when it ends your account drops back to Free; nothing renews and nothing is charged), a $0.50 Sample pass (24 hours of Starter + 1 evidence report, once per account), a $1 Taster (Starter for 7 days + 1 report, once per account), and a $5 Week Pro (Pro for 7 days + 1 report, repeatable). Passes lapse to Free (or to any pack or subscription you own) — no auto-renew, no auto-charge. Sign in first so the pass lands on your account.</p>
     <div class="trial-btns">
-      <button type="button" class="btn2" disabled title="Opens with the next update (issue #34)">Start 7-day free trial</button>
-      <button type="button" class="btn2" disabled title="Opens with the next update (issue #34)">Sample pass — $0.50</button>
-      <button type="button" class="btn2" disabled title="Opens with the next update (issue #34)">Taster — $1</button>
-      <button type="button" class="btn2" disabled title="Opens with the next update (issue #34)">Week Pro — $5</button>
+      <button type="button" class="btn2" data-pass="trial">Start 7-day free trial</button>
+      <button type="button" class="btn2" data-pass="sample">Sample pass — $0.50</button>
+      <button type="button" class="btn2" data-pass="taster">Taster — $1</button>
+      <button type="button" class="btn2" data-pass="week_pro">Week Pro — $5</button>
     </div>
+    <p class="muted" id="pass-note" role="status"></p>
   </section>
 
   <section class="card" id="compare">
@@ -92,7 +93,7 @@ th{color:var(--muted)}td a{word-break:break-all}
       <li>Never expires</li>
     </ul>
     <p><button class="btn" id="topup-buy">Buy 500 credits — $15</button></p>
-    <p class="muted">Checkout opens in a new tab via Stripe. The credits ledger is the next build (issue #32) — bought credits are honoured once it lands.</p>
+    <p class="muted">Checkout opens in a new tab via Stripe. Sign in first and the credits land on your account automatically; your balance shows on the dashboard.</p>
   </section>
 </main>
 <footer>ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.</footer>
@@ -101,6 +102,8 @@ th{color:var(--muted)}td a{word-break:break-all}
 
 <script src="config.js"></script>
 <script src="runtime-config.js"></script>
+<script src="auth.js"></script>
+<script src="auth-ui.js"></script>
 <script>
 // pricing-ui.js expects the console's $ and showDlg globals, and the
 // console's cfg global (console.js defines it; this page has no
@@ -120,9 +123,10 @@ document.querySelectorAll("[data-period]").forEach(function (b) {
 window.WS_PRICING_UI.renderPeriod("monthly");
 // Top-up: the one-time $15 pack, same link the homepage cards use.
 document.getElementById("topup-buy").addEventListener("click", function () {
-  var prov = window.WS_PRICING_UI.activeProvider();
-  var link = (window.WAYBACK_SOCIAL_CONFIG.CHECKOUT.links[prov] || {}).topup;
-  if (!link || link.indexOf("REPLACE") !== -1) {
+  // checkoutUrl appends client_reference_id when signed in, so the
+  // credits land on the account with no pasting.
+  var link = window.WS_PRICING_UI.checkoutUrl("topup");
+  if (!link) {
     showDlg("Checkout not connected yet", "Text-fetch top-up ($15) — checkout isn't connected yet. Please check back soon.");
     return;
   }

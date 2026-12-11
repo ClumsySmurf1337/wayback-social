@@ -149,6 +149,7 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
   return { net, count, samples, failed: count === 0 && failedPatterns > 0, failedPatterns };
 }
 async function searchBroad(id, limit, from, to){
+  if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
   const caps = currentCaps();
   const nets = Object.keys(NETWORKS).slice(0, caps.find_networks);
   const perNet = [];
@@ -168,6 +169,8 @@ async function searchBroad(id, limit, from, to){
     if (stopped) bits.push("Search stopped early — partial results.");
     if (failedNets.length) bits.push(failedNets.length + " network(s) didn't answer (" + failedNets.map(p => NETWORKS[p.net].name).join(", ") + ") — results may be incomplete.");
     else if (failedPatterns) bits.push(failedPatterns + " request(s) to the archive didn't answer — results may be incomplete.");
+    const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+    if (gateMsg) bits.push(gateMsg);
     $("status").textContent = bits.join(" ");
     $("stats").innerHTML = perNet.map(p =>
       `<div><b>${p.failed ? "—" : p.count}</b>${NETWORKS[p.net].name}${p.failed ? " (failed)" : ""}</div>`).join("");
@@ -242,6 +245,8 @@ async function searchBroad(id, limit, from, to){
         // not an empty result: "found on 0 networks" would be a lie.
         // A stopped job with nothing found yet is partial, not failed.
         if (perNet.length && perNet.every((p) => p.failed)) {
+          const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+          if (gateMsg && job.state !== "stopped") { $("status").textContent = gateMsg; return; }
           if (job.state === "stopped") { renderBroad(); }
           else { showFailure({net: nets[0], id, limit, from, to, demo: false}); return; }
         } else {
