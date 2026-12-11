@@ -190,7 +190,7 @@ def test_config_has_licence_and_analytics():
     cfg = (WEB / "config.js").read_text(encoding="utf-8")
     assert "LICENCE" in cfg and "demo_secret" in cfg
     assert "ANALYTICS" in cfg and "cloudflare-web-analytics" in cfg
-    assert "sent anywhere" in cfg  # key is never sent anywhere
+    assert "x-licence-key" in cfg  # key sent only to our /api proxies (header)
 
 
 @pytest.fixture(scope="module")
@@ -239,9 +239,16 @@ def test_cdx_proxy_function(tmp_path):
     lib_dir = tmp_path / "_lib"
     api_dir.mkdir(exist_ok=True)
     lib_dir.mkdir(exist_ok=True)
-    (lib_dir / "turnstile.js").write_text(
-        (ROOT / "functions" / "_lib" / "turnstile.js").read_text(encoding="utf-8"),
-        encoding="utf-8")
+    # cdx.js also imports ../_lib/tier.js + ../_lib/rate-limit.js
+    # (server-side caps/rate limiting), and tier.js imports
+    # verify-key.js, dp2.js, clerk-session.js — copy the whole chain.
+    for lib in ("turnstile.js", "tier.js", "rate-limit.js",
+                "verify-key.js", "dp2.js", "clerk-session.js",
+                "subscription.js", "suspension.js", "credits.js",
+                "stripe-tier.js", "passes.js"):
+        (lib_dir / lib).write_text(
+            (ROOT / "functions" / "_lib" / lib).read_text(encoding="utf-8"),
+            encoding="utf-8")
     mjs = api_dir / "cdx.mjs"
     mjs.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
     script = f"""
@@ -252,9 +259,9 @@ globalThis.fetch = async (url, opts) => {{
   return new Response(JSON.stringify([["x","20060321212430","https://twitter.com/jack/status/20"]]), {{
     status: 200, headers: {{"content-type": "application/json"}} }});
 }};
-const ok = await onRequest({{ request: {{ url: "https://example.com/api/cdx?url=twitter.com/jack/status/*&output=json&limit=2&evil=1" }} }});
+const ok = await onRequest({{ request: new Request("https://example.com/api/cdx?url=twitter.com/jack/status/*&output=json&limit=2&evil=1", {{ headers: {{ Origin: "https://app.deletedproof.northforgelabs.dev" }} }}), env: {{}} }});
 const okBody = await ok.text();
-const bad = await onRequest({{ request: {{ url: "https://example.com/api/cdx" }} }});
+const bad = await onRequest({{ request: new Request("https://example.com/api/cdx"), env: {{}} }});
 console.log(JSON.stringify({{
   okStatus: ok.status, cors: ok.headers.get("Access-Control-Allow-Origin"),
   called: calls[0] || "", evilDropped: !((calls[0] || "").includes("evil")),
@@ -266,7 +273,7 @@ console.log(JSON.stringify({{
     assert out.returncode == 0, out.stderr
     res = json.loads(out.stdout)
     assert res["okStatus"] == 200
-    assert res["cors"] == "*"
+    assert res["cors"] == "https://app.deletedproof.northforgelabs.dev"  # own hosts only, never *
     assert "web.archive.org/cdx/search/cdx" in res["called"]
     assert "url=twitter.com" in res["called"]
     assert res["evilDropped"] is True
