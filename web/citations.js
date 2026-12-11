@@ -13,7 +13,7 @@
  * ("live status not checked").
  *
  * No build step. Browser + Node for the pure builders
- * (module.exports guard at the bottom). No CLI text anywhere.
+ * (module.exports guard at the bottom). No external-tool text anywhere.
  */
 "use strict";
 

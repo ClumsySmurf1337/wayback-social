@@ -68,11 +68,17 @@ unparseable JSON → 400; no D1 binding → 500.
 Tier values: `starter` / `pro` / `studio` mint that tier;
 `bundle` maps to `studio` (a bundle purchase mints a Studio key,
 same as Paddle); **`topup` is NOT a licence** — a text-fetch
-top-up purchase is answered 200 + `ignored` (no key, no D1 row,
-no email). The buyer still gets Stripe's receipt. Credits have
-no ledger yet — that is a known gap, needs a GitHub issue
-(text-fetch credits ledger) before top-ups can be fulfilled
-automatically. Until then, top-ups are manual fulfilment only.
+top-up purchase credits 500 text-fetch credits to the buyer's
+account (see docs/credits-ledger.md): the webhook inserts a
+`+500` row into the D1 `credit_ledger` (migration 0008), keyed on
+the Clerk user id when the checkout carried one, else on the
+purchase email (claimed on sign-in), then syncs the balance into
+Clerk `public_metadata.credits_balance`. No key is minted, no
+licence email is sent for a top-up — the buyer gets Stripe's
+receipt and sees the balance on the dashboard. A duplicate
+delivery of the same checkout session is ignored (idempotent on
+the session id); a missing `credit_ledger` table answers 500 so
+Stripe retries.
 
 ## Fulfilment + email
 
@@ -130,6 +136,11 @@ the row requires an email, and Stripe retries).
   npx wrangler d1 execute wayback-social-licences --remote --file migrations/0004_stripe_customer.sql
   npx wrangler d1 execute wayback-social-licences --remote --file migrations/0005_stripe_purchase.sql
   ```
+- `migrations/0008_credit_ledger.sql` — the `credit_ledger`
+  table (issue #32). NOT applied live yet; apply it with the
+  same `--remote` step before the first top-up is sold, or the
+  webhook answers 500 on top-ups (Stripe retries) and no
+  credits are recorded.
 - **Tolerance:** if 0004/0005 are not applied, the webhook still
   fulfils purchases — the insert falls back to the 0001 column set
   and logs a warning. Refunds then cannot be linked and answer
@@ -227,10 +238,12 @@ at all) → apply migrations 0004 + 0005 (`--remote`, John's tap)
 
 ## Follow-ups (not in this track)
 
-- **Text-fetch credits ledger** (top-up fulfilment): needs a
-  GitHub issue — a top-up purchase currently answers 200 +
-  ignored and no credits are recorded anywhere. Until the
-  ledger exists, top-ups are manual fulfilment only.
+- **Text-fetch credits ledger** (top-up fulfilment): BUILT
+  2026-11-27 (issue #32) — see docs/credits-ledger.md. A top-up
+  purchase credits 500 to the D1 `credit_ledger` + Clerk
+  `public_metadata.credits_balance`; `charge.refunded` reverses
+  it. Local only until the post-merge batch ships; live proof
+  needs migration 0008 applied + a sandbox $15 top-up.
 - **Dev-server route**: `scripts/dev-server.mjs` does not route
   `/api/stripe-webhook` yet (same gap as licence-check +
   packs-upload, issue #25 / Track R B2). Local proof uses the

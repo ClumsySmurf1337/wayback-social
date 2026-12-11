@@ -2,7 +2,7 @@
  * now a web UI). The browser cannot HEAD a live post URL directly
  * (no CORS on x.com / instagram.com / ...), so the verdicts come
  * from the same-origin Pages Function /api/live-check
- * (functions/api/live-check.js), which mirrors the CLI's
+ * (functions/api/live-check.js), which mirrors the package's
  * classify_live verdicts: 200 -> live, 404/410 -> deleted,
  * anything else -> unknown (never deleted).
  *
@@ -34,12 +34,24 @@ async function checkLive(urls, fetchImpl) {
   for (var i = 0; i < list.length; i += LIVE_CHECK_CHUNK) {
     var chunk = list.slice(i, i + LIVE_CHECK_CHUNK);
     try {
+      // Credential headers (web/api-auth.js): live check is a
+      // Starter+ feature enforced server-side — the proxy resolves
+      // the tier from the licence key / Clerk token.
+      var headers = { "content-type": "application/json" };
+      var apiAuth = (typeof window !== "undefined" && window.WS_API_AUTH) || null;
+      if (apiAuth) Object.assign(headers, await apiAuth.credentialHeaders());
       var res = await doFetch(LIVE_CHECK_URL, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: headers,
         body: JSON.stringify({ urls: chunk }),
       });
-      if (!res.ok) throw new Error("live-check answered HTTP " + res.status);
+      if (!res.ok) {
+        // A gate / rate-limit / suspended answer is recorded for
+        // the status line (WS_API_AUTH.lastGate) — the verdicts
+        // below still stay "unknown", never "deleted".
+        if (apiAuth) await apiAuth.throwIfProxyError(res, "Live check");
+        throw new Error("live-check answered HTTP " + res.status);
+      }
       var data = await res.json();
       (data.results || []).forEach(function (r) {
         if (r && r.url) out.set(r.url, r);

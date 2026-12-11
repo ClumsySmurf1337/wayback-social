@@ -49,6 +49,41 @@ const L = require("./web/licence.js");
     assert res["malformed"]["valid"] is False
 
 
+def test_js_verify_any_key_dispatches_dp2():
+    # 2026-11-27: the homepage/dashboard verify handlers called
+    # LIC.verifyKey (DP1-only), so a real bought DP2 key failed with
+    # "malformed key". They now call verifyAnyKey, which dispatches
+    # DP1 (demo HMAC) vs DP2 (production Ed25519). This pins that.
+    res = _node("""
+const L = require("./web/licence.js");
+const crypto = require("node:crypto");
+(async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
+  const jwk = publicKey.export({ format: "jwk" });
+  const random = "ABCDEFGHIJKLMNOP";
+  const sig = crypto.sign(null, Buffer.from("DP2:PRO:" + random), privateKey);
+  const b64 = sig.toString("base64").replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
+  const key = "DP2-PRO-" + random + "-" + b64;
+  const orig = L.DP2_KEY.jwk;
+  L.DP2_KEY.jwk = { kty: "OKP", crv: "Ed25519", x: jwk.x };
+  const viaDispatcher = await L.verifyAnyKey(key);
+  const direct = await L.verifyKeyDP2(key);
+  const oldPath = await L.verifyKey(key);
+  L.DP2_KEY.jwk = orig;
+  const demoKey = await L.mintKey("starter", L.DEMO_SECRET);
+  const demoViaDispatcher = await L.verifyAnyKey(demoKey, L.DEMO_SECRET);
+  console.log(JSON.stringify({ viaDispatcher, direct, oldPath, demoViaDispatcher }));
+})();""")
+    assert res["viaDispatcher"]["valid"] is True
+    assert res["viaDispatcher"]["tier"] == "pro"
+    assert res["viaDispatcher"]["scheme"] == "DP2"
+    assert res["direct"]["valid"] is True
+    assert res["oldPath"]["valid"] is False  # the pre-fix bug, pinned
+    assert res["demoViaDispatcher"]["valid"] is True
+    assert res["demoViaDispatcher"]["tier"] == "starter"
+    assert res["demoViaDispatcher"].get("scheme") != "DP2"
+
+
 def test_python_key_verifies_in_js():
     key = licence_mod.make_key("studio", DEMO_SECRET)
     res = _node(f"""
@@ -155,7 +190,7 @@ def test_config_has_licence_and_analytics():
     cfg = (WEB / "config.js").read_text(encoding="utf-8")
     assert "LICENCE" in cfg and "demo_secret" in cfg
     assert "ANALYTICS" in cfg and "cloudflare-web-analytics" in cfg
-    assert "sent anywhere" in cfg  # key is never sent anywhere
+    assert "x-licence-key" in cfg  # key sent only to our /api proxies (header)
 
 
 @pytest.fixture(scope="module")
@@ -204,9 +239,16 @@ def test_cdx_proxy_function(tmp_path):
     lib_dir = tmp_path / "_lib"
     api_dir.mkdir(exist_ok=True)
     lib_dir.mkdir(exist_ok=True)
-    (lib_dir / "turnstile.js").write_text(
-        (ROOT / "functions" / "_lib" / "turnstile.js").read_text(encoding="utf-8"),
-        encoding="utf-8")
+    # cdx.js also imports ../_lib/tier.js + ../_lib/rate-limit.js
+    # (server-side caps/rate limiting), and tier.js imports
+    # verify-key.js, dp2.js, clerk-session.js — copy the whole chain.
+    for lib in ("turnstile.js", "tier.js", "rate-limit.js",
+                "verify-key.js", "dp2.js", "clerk-session.js",
+                "subscription.js", "suspension.js", "credits.js",
+                "stripe-tier.js", "passes.js"):
+        (lib_dir / lib).write_text(
+            (ROOT / "functions" / "_lib" / lib).read_text(encoding="utf-8"),
+            encoding="utf-8")
     mjs = api_dir / "cdx.mjs"
     mjs.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
     script = f"""
@@ -217,9 +259,9 @@ globalThis.fetch = async (url, opts) => {{
   return new Response(JSON.stringify([["x","20060321212430","https://twitter.com/jack/status/20"]]), {{
     status: 200, headers: {{"content-type": "application/json"}} }});
 }};
-const ok = await onRequest({{ request: {{ url: "https://example.com/api/cdx?url=twitter.com/jack/status/*&output=json&limit=2&evil=1" }} }});
+const ok = await onRequest({{ request: new Request("https://example.com/api/cdx?url=twitter.com/jack/status/*&output=json&limit=2&evil=1", {{ headers: {{ Origin: "https://app.deletedproof.northforgelabs.dev" }} }}), env: {{}} }});
 const okBody = await ok.text();
-const bad = await onRequest({{ request: {{ url: "https://example.com/api/cdx" }} }});
+const bad = await onRequest({{ request: new Request("https://example.com/api/cdx"), env: {{}} }});
 console.log(JSON.stringify({{
   okStatus: ok.status, cors: ok.headers.get("Access-Control-Allow-Origin"),
   called: calls[0] || "", evilDropped: !((calls[0] || "").includes("evil")),
@@ -231,7 +273,7 @@ console.log(JSON.stringify({{
     assert out.returncode == 0, out.stderr
     res = json.loads(out.stdout)
     assert res["okStatus"] == 200
-    assert res["cors"] == "*"
+    assert res["cors"] == "https://app.deletedproof.northforgelabs.dev"  # own hosts only, never *
     assert "web.archive.org/cdx/search/cdx" in res["called"]
     assert "url=twitter.com" in res["called"]
     assert res["evilDropped"] is True

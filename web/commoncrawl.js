@@ -49,7 +49,7 @@
 
   // The crawl id the console queries by default. This must match
   // the Function's default (functions/api/commoncrawl.js
-  // DEFAULT_CRAWL) and the CLI's (wayback_social/cc_jobs.py
+  // DEFAULT_CRAWL) and the package's (wayback_social/cc_jobs.py
   // DEFAULT_CRAWL); scripts/sync_config.py checks the three
   // agree.
   function commoncrawlCrawl(cfg) {
@@ -173,11 +173,23 @@
   // so it never throws here.
   async function fetchCommoncrawl(opts, signal) {
     var url = commoncrawlUrl(opts);
-    var res = await fetch(url.toString(), signal ? { signal: signal } : undefined);
+    // Credential headers (web/api-auth.js): the proxy resolves the
+    // tier from them for caps/rate limits.
+    var fetchOpts = signal ? { signal: signal } : {};
+    if (typeof window !== "undefined" && window.WS_API_AUTH) {
+      fetchOpts.headers = await window.WS_API_AUTH.credentialHeaders();
+    }
+    var res = await fetch(url.toString(), fetchOpts);
     if (!res.ok) {
-      var error = "";
-      try { error = (await res.json()).error || ""; } catch (e) {}
-      throw new Error(commoncrawlErrorText(res.status, error));
+      var body = null;
+      try { body = await res.json(); } catch (e) {}
+      // Our gate / rate-limit / suspended answers surface as-is;
+      // upstream failures keep the friendly source text.
+      if (typeof window !== "undefined" && window.WS_API_AUTH) {
+        var perr = window.WS_API_AUTH.proxyError(res.status, body, "Common Crawl index");
+        if (perr.gate || perr.rateLimited || perr.suspended) throw perr;
+      }
+      throw new Error(commoncrawlErrorText(res.status, (body && body.error) || ""));
     }
     var rows = parseCommoncrawlCdxArray(await res.json(), "commoncrawl");
     return rows.filter(function (r) {

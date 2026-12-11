@@ -27,6 +27,8 @@
   var PLACEHOLDER = "pk_test_REPLACE_CLERK_PUBLISHABLE_KEY";
   var LINKED_TIER_KEY = "ws_linked_tier";
   var LINKED_EMAIL_KEY = "ws_linked_email";
+  var SUBSCRIPTION_KEY = "ws_subscription";
+  var PASS_KEY = "ws_pass";
   var LICENCE_TIER_KEY = "ws_licence_tier";
   var TIER_RANK = { free: 0, starter: 1, pro: 2, studio: 3, bundle: 3 };
 
@@ -92,6 +94,57 @@
   }
   function isSignedIn() { return !!state.user; }
 
+  /* Subscription state cached from /api/link-licence (when the
+   * server returns it): {tier, status, billing_period,
+   * current_period_end, cancel_at_period_end, grace_until}.
+   * Null until the backend sends it — display code tolerates
+   * absence. Server remains the entitlement authority. */
+  function subscription() {
+    try {
+      var raw = getStore().get(SUBSCRIPTION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function subscriptionTier() {
+    var sub = subscription();
+    if (!sub || !sub.tier) return null;
+    var status = String(sub.status || "").toLowerCase();
+    if (status === "active" || status === "trialing" || status === "past_due") return sub.tier;
+    if (status === "canceled" && sub.current_period_end) {
+      var end = typeof sub.current_period_end === "number"
+        ? sub.current_period_end * 1000 : Date.parse(sub.current_period_end);
+      if (end && end > Date.now()) return sub.tier;
+    }
+    return null;
+  }
+  /* Pass state cached from /api/link-licence: {kind, tier,
+   * starts_at, expires_at, reports_included, reports_used,
+   * reports_remaining, status}. Null when no live pass. Expiry is
+   * re-checked here so a stale cache never gates paid features
+   * after the pass lapses; the server stays the authority. */
+  function pass() {
+    try {
+      var raw = getStore().get(PASS_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function passTier() {
+    var p = pass();
+    if (!p || !p.tier || p.status !== "active") return null;
+    var end = typeof p.expires_at === "number"
+      ? p.expires_at * 1000 : Date.parse(p.expires_at);
+    if (!end || end <= Date.now()) return null;
+    return p.tier;
+  }
+  function clearAccountCache() {
+    try {
+      getStore().remove(LINKED_TIER_KEY);
+      getStore().remove(LINKED_EMAIL_KEY);
+      getStore().remove(SUBSCRIPTION_KEY);
+      getStore().remove(PASS_KEY);
+    } catch (e) {}
+  }
+
   /* The tier that gates paid features: the higher of the licence-key
    * tier and the linked-account tier (linked tier counts only while
    * signed in). Free search never needs either. */
@@ -99,7 +152,11 @@
     var lt = licenceTier();
     if (isSignedIn()) {
       var linked = linkedTier();
-      if (linked) return higherTier(lt, linked);
+      if (linked) lt = higherTier(lt, linked);
+      var sub = subscriptionTier();
+      if (sub) lt = higherTier(lt, sub);
+      var ps = passTier();
+      if (ps) lt = higherTier(lt, ps);
     }
     return lt;
   }
@@ -134,7 +191,7 @@
     if (state.user) {
       fetchLinkedTier().catch(function () {});
     } else {
-      try { getStore().remove(LINKED_TIER_KEY); getStore().remove(LINKED_EMAIL_KEY); } catch (e) {}
+      clearAccountCache();
     }
     notifyChange();
   }
@@ -143,7 +200,7 @@
     try { if (clerk && clerk.signOut) await clerk.signOut(); } catch (e) {}
     state.user = null;
     state.status = "signed-out";
-    try { getStore().remove(LINKED_TIER_KEY); getStore().remove(LINKED_EMAIL_KEY); } catch (e) {}
+    clearAccountCache();
     notifyChange();
   }
 
@@ -163,15 +220,24 @@
     });
     var data = null;
     try { data = await res.json(); } catch (e) {}
-    if (!res.ok || !data || !data.linked) {
-      try { getStore().remove(LINKED_TIER_KEY); getStore().remove(LINKED_EMAIL_KEY); } catch (e) {}
+    if (!res.ok || !data || (!data.linked && !data.subscription && !data.pass)) {
+      clearAccountCache();
       return { linked: false, tier: null };
     }
     try {
-      getStore().set(LINKED_TIER_KEY, data.tier);
+      if (data.linked && data.tier) getStore().set(LINKED_TIER_KEY, data.tier);
+      else getStore().remove(LINKED_TIER_KEY);
       if (data.email) getStore().set(LINKED_EMAIL_KEY, data.email);
+      if (data.subscription) getStore().set(SUBSCRIPTION_KEY, JSON.stringify(data.subscription));
+      else getStore().remove(SUBSCRIPTION_KEY);
+      if (data.pass) getStore().set(PASS_KEY, JSON.stringify(data.pass));
+      else getStore().remove(PASS_KEY);
     } catch (e) {}
-    return { linked: true, tier: data.tier, email: data.email || null };
+    var out = { linked: !!data.linked, tier: data.tier || null, email: data.email || null };
+    if (data.subscription) out.subscription = data.subscription;
+    if (data.pass) out.pass = data.pass;
+    if (data.effective_tier) out.effective_tier = data.effective_tier;
+    return out;
   }
 
   /* POST /api/link-licence — attach a licence key to this account.
@@ -180,7 +246,7 @@
    * in the browser beyond the existing localStorage licence slot. */
   async function linkLicence(key, fetchFn) {
     var clean = (key || "").trim();
-    if (!clean) return { ok: false, error: "Paste a licence key first (DP1-…)." };
+    if (!clean) return { ok: false, error: "Paste a licence key first." };
     var LIC = (typeof window !== "undefined" && window.WAYBACK_LICENCE) || null;
     if (LIC) {
       var local = await LIC.verifyKey(clean);
@@ -220,6 +286,8 @@
     PLACEHOLDER: PLACEHOLDER, TIER_RANK: TIER_RANK,
     higherTier: higherTier, resolvePublishableKey: resolvePublishableKey,
     licenceTier: licenceTier, linkedTier: linkedTier, linkedEmail: linkedEmail,
+    subscription: subscription, subscriptionTier: subscriptionTier,
+    pass: pass, passTier: passTier,
     isSignedIn: isSignedIn, effectiveTier: effectiveTier, userLabel: userLabel,
     signOut: signOut, getSessionToken: getSessionToken,
     fetchLinkedTier: fetchLinkedTier, linkLicence: linkLicence,

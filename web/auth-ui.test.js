@@ -192,7 +192,52 @@ async function testUiBundleLoads() {
     dom.els["auth-area"].innerHTML);
 }
 
-testUiBundleLoads().then(function () {
+/* --- 8. production-host guard: blocked fallback never loads the dev key ---
+ * 2026-11-27 the live site silently ran production sign-ins against
+ * the dev Clerk instance because auth-ui fell back to the static dev
+ * key whenever /api/config returned no key. When runtime-config
+ * reports clerkStaticFallbackBlocked, initAuth must NOT load the SDK
+ * with the static key — no script requested, no Sign in button. */
+async function testProdGuard() {
+  const scripts = [];
+  const dom = makeDom(["auth-area"]);
+  dom.createElement = function () {
+    const s = { setAttribute: function () {}, };
+    scripts.push(s);
+    return s;
+  };
+  const sandbox = {
+    window: {
+      WS_AUTH: A,
+      WAYBACK_SOCIAL_CONFIG: { CLERK: { publishable_key: "pk_test_dev123", enabled: true } },
+      WS_RUNTIME_CONFIG: {
+        get: async function () {
+          return {
+            clerk: { publishable_key: null, enabled: false },
+            turnstile: { site_key: null, enabled: false },
+            clerkStaticFallbackBlocked: true,
+          };
+        },
+      },
+    },
+    document: dom,
+    console,
+    atob: function (s) { return Buffer.from(s, "base64").toString("binary"); },
+  };
+  sandbox.window.window = sandbox.window;
+  vm.createContext(sandbox);
+  const src = fs.readFileSync(path.join(__dirname, "auth-ui.js"), "utf8");
+  vm.runInContext(src, sandbox);
+  const tick = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  await tick(50);
+  check("guard: blocked fallback requests no SDK script", scripts.length === 0,
+    scripts.map(function (s) { return s.src; }).join(", "));
+  check("guard: blocked fallback renders no Sign in button",
+    dom.els["auth-area"].innerHTML.indexOf("auth-signin") === -1,
+    dom.els["auth-area"].innerHTML);
+}
+
+testUiBundleLoads().then(testProdGuard).then(function () {
   if (failed > 0) { console.log("\n" + failed + " auth-ui check(s) failed."); process.exit(1); }
   console.log("\nAll auth-ui checks passed.");
 }).catch(function (e) {

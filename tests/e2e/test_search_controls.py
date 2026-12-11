@@ -99,10 +99,17 @@ def test_free_search_via_proxy_with_date_range(page, dev_server):
     # Real rows, in the chosen range, via the proxy.
     page.wait_for_selector("#status:has-text('Found')", timeout=240_000)
     status = page.locator("#status").inner_text()
-    assert "Found 20 capture(s)" in status, status
+    # Merged search: Wayback is capped per pattern at the limit (20)
+    # and the other archives add their own captures on top — the
+    # counts are live data, not fixed numbers (this run: Wayback 40
+    # + Ghostarchive 7 = 47; another run had Wayback 20). Assert the
+    # shape, not the counts: a Found count, Wayback contributing,
+    # and exactly the limit's worth of rendered rows, all in range.
+    assert "Found" in status and "capture(s)" in status, status
+    assert "Wayback:" in status, status
     assert "2006" not in status
     rows = page.locator("#results tbody tr")
-    assert rows.count() == 20, f"expected 20 rows, got {rows.count()}"
+    assert rows.count() == 20, f"expected 20 rows (render cap), got {rows.count()}"
     for i in range(rows.count()):
         cell = rows.nth(i).locator("td").first.inner_text()
         year = int(cell.split("-")[0])
@@ -188,6 +195,15 @@ def test_stop_resume_with_mocked_cdx(page, dev_server):
                       body=json.dumps(rows))
 
     page.route("**/api/cdx*", _handler)
+    # Merged search runs all archives: the other three are mocked
+    # empty here so the row count proves the resume machinery (2
+    # mocked CDX rows) and not live Arquivo/Ghostarchive/Common
+    # Crawl captures.
+    from test_arquivo import mock_commoncrawl_empty, mock_ghostarchive_empty
+    from test_ghostarchive import mock_arquivo_empty
+    mock_arquivo_empty(page)
+    mock_ghostarchive_empty(page)
+    mock_commoncrawl_empty(page)
     page.locator("#handle").fill("jack")
     page.locator("#network").select_option("x")
     set_dates(page)

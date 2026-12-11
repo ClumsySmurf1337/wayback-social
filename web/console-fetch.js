@@ -13,7 +13,7 @@
  * the vm test harnesses (console-timeout.test.js, arquivo.test.js)
  * load this file the same way. They are also exposed on
  * window.WS_FETCH for anything that prefers the namespace.
- * No build step. No CLI text.
+ * No build step. No external-tool text.
  */
 function el(id) { return document.getElementById(id); }
 
@@ -60,7 +60,10 @@ async function ensureSearchToken(){
     await window.WS_TURNSTILE.ensureToken(window.WAYBACK_SOCIAL_CONFIG);
     return true;
   } catch (e) {
-    el("status").textContent = "Bot check didn't complete (" + e.message + ") — no search was run. Try again.";
+    // #status only exists on the homepage — the research tools call
+    // this too, and report the failure on their own status line.
+    const st = el("status");
+    if (st) st.textContent = "Bot check didn't complete (" + e.message + ") — no search was run. Try again.";
     return false;
   }
 }
@@ -74,8 +77,22 @@ async function fetchPattern(pat, id, limit, from, to, signal){
   url.searchParams.set("output","json"); url.searchParams.set("limit",String(limit));
   url.searchParams.set("showResumeKey","true");
   if(from) url.searchParams.set("from",from); if(to) url.searchParams.set("to",to);
-  const res = await fetch(url.toString(), signal ? {signal} : undefined);
-  if(!res.ok) throw new Error("archive answered HTTP " + res.status);
+  // Credential headers (web/api-auth.js) ride on PROXY requests
+  // only — the proxy resolves the tier from them for caps/rate
+  // limits. Never sent to web.archive.org directly.
+  const cfg = window.WAYBACK_SOCIAL_CONFIG;
+  const usingProxy = cdxBase() === cfg.CDX_PROXY;
+  const opts = signal ? {signal} : {};
+  if (usingProxy && window.WS_API_AUTH) {
+    opts.headers = await window.WS_API_AUTH.credentialHeaders();
+  }
+  const res = await fetch(url.toString(), opts);
+  if(!res.ok) {
+    if (usingProxy && window.WS_API_AUTH) {
+      await window.WS_API_AUTH.throwIfProxyError(res, "The Wayback Machine");
+    }
+    throw new Error("archive answered HTTP " + res.status);
+  }
   const data = await res.json();
   if (!Array.isArray(data)) throw new Error("archive answered with an unexpected format");
   return data.slice(1).filter(r => r.length >= 7);

@@ -112,7 +112,7 @@ def test_dashboard_licence_verify_pro(page):
     assert "2500" in page.locator("#usage").inner_text()
     # Dashboard and index share the tier (same localStorage keys).
     page.goto(BASE_URL + "/index.html", wait_until="domcontentloaded")
-    page.wait_for_selector("#plans .plan")
+    page.wait_for_selector("#go")
     assert "Pro Pack" in page.locator("#tier-badge").inner_text()
 
 
@@ -161,7 +161,7 @@ def test_no_third_party_trackers(page):
 
     page.on("request", _collect)
     page.reload()
-    page.wait_for_selector("#plans .plan")
+    page.wait_for_selector("#go")
     third = [u for u in urls if any(h in u for h in (
         "google-analytics", "googletagmanager", "hotjar", "segment",
         "mixpanel", "plausible", "clarity.ms", "facebook.net"))]

@@ -68,7 +68,7 @@ def mock_empty_source(page, seen, pattern):
 def goto_url_mode(page):
     """Dev server with both proxies forced (?cdx=proxy&arquivo=proxy)."""
     page.goto(DEV_BASE + "&arquivo=proxy", wait_until="domcontentloaded")
-    page.wait_for_selector("#plans .plan", timeout=15_000)
+    page.wait_for_selector("#go", timeout=15_000)
     return page
 
 
@@ -100,6 +100,11 @@ def test_url_search_wayback_mocked(page, dev_server):
     seen = []
     mock_cdx(page, seen)
     mock_arquivo(page, seen)
+    # The default search is all-archives: GH + CC steps run too,
+    # so they need empty mocks or the job stalls on the real
+    # Functions (same reason as test_url_search_merged_mocked).
+    mock_empty_source(page, seen, "**/api/ghostarchive*")
+    mock_empty_source(page, seen, "**/api/commoncrawl*")
     goto_url_mode(page)
     page.fill("#post-url", "https://x.com/jack/status/20")
     status = run_search(page, "Found 2 capture(s) of this post")
@@ -118,14 +123,13 @@ def test_url_search_wayback_mocked(page, dev_server):
         assert cells.nth(4).inner_text() == "Wayback"
 
 
-def test_url_search_both_mocked(page, dev_server):
+def test_url_search_merged_mocked(page, dev_server):
     seen = []
     mock_cdx(page, seen)
     mock_arquivo(page, seen)
     mock_empty_source(page, seen, "**/api/ghostarchive*")
     mock_empty_source(page, seen, "**/api/commoncrawl*")
     goto_url_mode(page)
-    page.select_option("#source", "both")
     page.fill("#post-url", "https://x.com/jack/status/20")
     status = run_search(page, "Found 2 capture(s) of this post")
     # Counts omit zero sources (render-rows.js): Wayback 2, and no
@@ -169,7 +173,6 @@ def test_url_plus_keyword_no_fetch(page, dev_server):
     page.wait_for_function(
         "document.getElementById('licence-status').innerText.includes('Demo key active')",
         timeout=15_000)
-    page.select_option("#source", "both")
     page.fill("#keyword", "twttr")
     page.fill("#post-url", "https://x.com/jack/status/20")
     page.click("#go")
@@ -183,13 +186,20 @@ def test_url_instagram_arquivo_only(page, dev_server):
     seen = []
     mock_cdx(page, seen)
     mock_arquivo(page, seen)
+    # URL mode skips the per-handle gate for every archive, so the
+    # GH + CC steps run too — empty mocks keep the job from
+    # stalling on the real Functions.
+    mock_empty_source(page, seen, "**/api/ghostarchive*")
+    mock_empty_source(page, seen, "**/api/commoncrawl*")
     goto_url_mode(page)
-    page.select_option("#source", "arquivo")
     page.fill("#post-url", "https://www.instagram.com/p/abc123/")
-    # The mocked Arquivo answer carries one row (ARQ_ROWS) — the
-    # point is the gate is skipped and the row renders.
-    status = run_search(page, "Found 1 capture(s) of this post")
+    # The mocked CDX answer carries two captures of the post and
+    # the mocked Arquivo answer one duplicate — the merged search
+    # finds both captures, and the point is the gate is skipped and
+    # the rows render.
+    status = run_search(page, "Found 2 capture(s) of this post")
     assert "on Instagram." in status
+    assert page.locator("#results tbody tr").count() == 2
     # The per-handle-listing gate did NOT fire: /api/arquivo was called.
     assert any("/api/arquivo" in u for u in seen)
 

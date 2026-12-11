@@ -22,7 +22,7 @@ import json
 
 import pytest
 
-from conftest import dev_server, goto_dev, page  # noqa: F401
+from conftest import dev_server, goto_dev, goto_research, page  # noqa: F401
 
 HEADER = ["urlkey", "timestamp", "original", "mimetype",
           "statuscode", "digest", "length"]
@@ -126,7 +126,7 @@ def show_tab(page, tab):
 
 def run_batch(page):
     mock_cdx(page)
-    goto_dev(page)
+    goto_research(page)
     open_tools(page)
     show_tab(page, "batch")
     page.fill("#batch-lines",
@@ -139,12 +139,18 @@ def run_batch(page):
 
 
 def run_diff(page, network="x", handle="jack", posts=3):
-    """Starter key + mocked CDX + mocked live-check -> `posts` verdicts."""
+    """Starter key + mocked CDX + mocked live-check -> `posts` verdicts.
+
+    The key is verified on the homepage (the licence card lives
+    there); the diff itself runs on the research page, where the
+    tools live since the 2026-11-27 layout split. The tier rides
+    in localStorage, so it survives the navigation."""
     mock_cdx(page)
     mock_live_check(page)
     goto_dev(page)
     status = verify_on_page(page, mint(page, "starter"))
     assert "Starter" in status, status
+    goto_research(page)
     open_tools(page)
     show_tab(page, "diff")
     page.select_option("#diff-network", network)
@@ -160,7 +166,7 @@ def run_diff(page, network="x", handle="jack", posts=3):
 # --- Section + routing ------------------------------------------------------
 
 def test_osint_section_present_and_collapsed_on_apex(page, dev_server):
-    goto_dev(page)
+    goto_research(page)
     page.wait_for_selector("#osint-tools", timeout=10_000)
     assert page.locator("#osint-panels").is_hidden()
     assert "Research tools" in page.locator("#osint-toggle").inner_text()
@@ -171,7 +177,7 @@ def test_osint_section_present_and_collapsed_on_apex(page, dev_server):
 
 
 def test_routing_resolves_each_host(page, dev_server):
-    goto_dev(page)
+    goto_research(page)
     resolved = page.evaluate("""() => {
       const r = window.ArchiveBranding.resolveBrand;
       return {
@@ -191,7 +197,7 @@ def test_routing_resolves_each_host(page, dev_server):
 @pytest.mark.parametrize("brand,tab", [
     ("osint", "batch"), ("legal", "citations"), ("app", "batch")])
 def test_routing_opens_primary_mode_per_brand(page, dev_server, brand, tab):
-    goto_dev(page)
+    goto_research(page)
     page.evaluate("""(brand) => {
       document.body.setAttribute("data-brand", brand);
       window.WS_OSINT_TOOLS.init();
@@ -201,7 +207,7 @@ def test_routing_opens_primary_mode_per_brand(page, dev_server, brand, tab):
 
 
 def test_routing_stays_collapsed_on_apex(page, dev_server):
-    goto_dev(page)
+    goto_research(page)
     page.evaluate("""() => {
       document.body.setAttribute("data-brand", "apex");
       window.WS_OSINT_TOOLS.init();
@@ -276,7 +282,7 @@ def test_diff_skips_non_post_captures(page, dev_server):
 
 
 def test_diff_free_tier_blocked(page, dev_server):
-    goto_dev(page)
+    goto_research(page)
     open_tools(page)
     show_tab(page, "diff")
     page.select_option("#diff-network", "x")
@@ -297,9 +303,13 @@ def test_evidence_pack_gated_free_blocked_studio_allowed(page, dev_server):
     page.wait_for_selector("#dlg:not([hidden])", timeout=5_000)
     assert "Evidence pack unavailable" in page.locator("#dlgTitle").inner_text()
     page.click("#dlg button")
-    # Studio key: the pack downloads as a real ZIP.
+    # Studio key: verified on the homepage (the licence card lives
+    # there), then the batch runs again on the research page as
+    # Studio — the pack downloads as a real ZIP.
+    goto_dev(page)
     status = verify_on_page(page, mint(page, "studio"))
     assert "Studio" in status, status
+    run_batch(page)
     with page.expect_download(timeout=60_000) as dl:
         page.click("#batch-actions .evidence-pack-btn")
     download = dl.value

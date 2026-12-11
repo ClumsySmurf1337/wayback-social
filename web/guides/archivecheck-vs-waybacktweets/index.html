@@ -24,10 +24,11 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"ArchiveCheck vs waybacktweets vs Deleted Tweet Finder","description":"Three ways to find deleted tweets: waybacktweets (free, X-only), Deleted Tweet Finder (free preview), and ArchiveCheck (14 networks, batch, diff).","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/archivecheck-vs-waybacktweets/"}
 </script>
+<link rel="stylesheet" href="../../site.css">
 <style>
 :root{--bg:#0f1220;--card:#171b2e;--line:#2a3050;--text:#eef0ff;--muted:#9aa3c7;--accent:#1F9D63;--warn:#fbbf24}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
-a{color:#7c8cff}header{max-width:760px;margin:0 auto;padding:48px 20px 8px}
+a{color:#7c8cff}header{max-width:760px;margin:0 auto;padding:32px 20px 8px}
 h1{font-size:36px;margin:0 0 8px}h1 span{color:var(--accent)}
 .sub{color:var(--muted);font-size:18px;max-width:640px}
 main{max-width:760px;margin:0 auto;padding:20px}
@@ -47,6 +48,20 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
 </style>
 </head>
 <body>
+<nav class="topnav" aria-label="Site">
+  <div class="topnav-inner">
+    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
+    <div class="nav-links">
+      <a href="/">Search</a>
+      <a href="/pricing.html">Pricing</a>
+      <a href="/research.html">Research tools</a>
+      <a href="/guides/" aria-current="page">Guides</a>
+      <a href="/trust.html">Trust &amp; safety</a>
+      <a href="/dashboard.html">Dashboard</a>
+    </div>
+    <a class="nav-signin" href="/dashboard.html">Sign in</a>
+  </div>
+</nav>
 <header>
   <h1>ArchiveCheck vs <span>waybacktweets</span> vs Deleted Tweet Finder</h1>
   <p class="sub">Three ways to find a deleted tweet — one free and open source, one free-to-preview, one paid and multi-network. What each one actually does, and which job each fits.</p>
@@ -59,8 +74,8 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
       <thead><tr><th></th><th>waybacktweets</th><th>Deleted Tweet Finder</th><th>ArchiveCheck</th></tr></thead>
       <tbody>
         <tr><td><b>Networks</b></td><td>X / Twitter only</td><td>X only, via several archives</td><td>14 networks (X, Instagram, Facebook, TikTok, YouTube, Reddit, Bluesky, Mastodon, …)</td></tr>
-        <tr><td><b>Cost</b></td><td>Free, open source (GPL-3.0)</td><td>Free search / preview; 1 credit per record to unlock</td><td>Free search (25 captures); packs $9–$99 one-time</td></tr>
-        <tr><td><b>How you run it</b></td><td>Python tool + Streamlit web app</td><td>Web app, sign-in to unlock</td><td>Web console, no account; downloadable tool too</td></tr>
+        <tr><td><b>Cost</b></td><td>Free, open source (GPL-3.0)</td><td>Free search / preview; 1 credit per record to unlock</td><td>Free search (25 captures); packs from $9, one-time</td></tr>
+        <tr><td><b>How you run it</b></td><td>Python tool + Streamlit web app</td><td>Web app, sign-in to unlock</td><td>Web console — no account needed; sign-in optional</td></tr>
         <tr><td><b>Batch (many handles)</b></td><td>No — one handle at a time</td><td>No</td><td>Yes — up to 200 targets per run (Studio)</td></tr>
         <tr><td><b>Deleted-only diff</b></td><td>No</td><td>No — preview only</td><td>Yes — live / deleted / unknown per post</td></tr>
         <tr><td><b>Export</b></td><td>HTML / CSV / JSON</td><td>Per-record unlock</td><td>CSV / JSON / JSONL / HTML + evidence pack (Studio)</td></tr>

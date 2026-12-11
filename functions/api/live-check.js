@@ -1,11 +1,11 @@
 // POST /api/live-check — server-side live check for the web deleted
 // diff (issue #13 follow-up: the diff mode is now a web UI, not
-// CLI-only). The browser cannot HEAD a live post URL directly —
+// package-only). The browser cannot HEAD a live post URL directly —
 // x.com, instagram.com etc. send no CORS headers — so the check runs
 // here, same pattern as functions/api/cdx.js.
 //
 // Classification mirrors wayback_social/diff.py classify_live
-// exactly, so the web diff and the CLI diff agree on every verdict:
+// exactly, so the web diff and the package diff agree on every verdict:
 //   200 (and not a login redirect) -> "live"
 //   404 / 410 -> "deleted"
 //   anything else (401/403/429/5xx, timeout, DNS, login redirect) ->
@@ -20,6 +20,14 @@
 // forwarded, no credentials, no caching (live status changes).
 // Only http(s) URLs are checked; anything else is "unknown".
 // The response never claims more than the check found.
+//
+// GATE: deleted diff is a Starter+ feature (pricing.yaml
+// deleted_diff), enforced server-side via ../_lib/tier.js, plus
+// hourly rate limiting (../_lib/rate-limit.js). Anonymous/free
+// callers get an honest 403 with tier + required_tier for the UI.
+import { resolveTier, tierGate } from "../_lib/tier.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
+
 const MAX_URLS = 25;
 const FETCH_TIMEOUT_MS = 10_000;
 const HEADERS = { "user-agent": "wayback-social/1.0" };
@@ -137,6 +145,20 @@ export async function onRequest(context) {
     return new Response(JSON.stringify({
       error: "at most " + MAX_URLS + " URLs per request",
     }), { status: 400, headers: { "content-type": "application/json" } });
+  }
+  const tierInfo = await resolveTier(context.env, request);
+  const gate = tierGate(tierInfo, "deleted_diff", "Deleted diff");
+  if (gate) {
+    return new Response(JSON.stringify(gate.body), {
+      status: gate.status, headers: { "content-type": "application/json" },
+    });
+  }
+  const limited = await checkRateLimit(context.env, request, tierInfo);
+  if (limited) {
+    return new Response(JSON.stringify(limited.body), {
+      status: limited.status,
+      headers: { "content-type": "application/json", ...limited.headers },
+    });
   }
   const results = await Promise.all(urls.map(async (url) => ({
     url, ...(await checkOne(url)),

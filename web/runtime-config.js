@@ -17,6 +17,18 @@
  * fails and the static fallback applies — so this module can never
  * break the page by itself.
  *
+ * PRODUCTION-HOST GUARD (2026-11-27): on a production host
+ * (deletedproof.northforgelabs.dev and its subdomains) whose
+ * endpoint answers WITHOUT a Clerk key, the static dev key is NOT
+ * used as a fallback — the merged config reports Clerk disabled
+ * (clerkStaticFallbackBlocked: true) so sign-in shows "coming
+ * soon" instead of silently running production users against the
+ * dev Clerk instance. The guard fires only when the endpoint
+ * actually responded; a failed fetch still falls back to static,
+ * and preview (*.pages.dev) is not a production host, so the dev
+ * key stays correct there. auth-ui.js honours the flag: when it
+ * is set, it must not fall back to the static key either.
+ *
  * Public keys only. No secret is ever read, returned, or stored
  * here — secrets live in Pages env vars and only Functions see them.
  *
@@ -63,16 +75,36 @@
     return { clerk: clerk, turnstile: turnstile };
   }
 
+  /* A production host: the apex domain and its branded subdomains.
+   * *.pages.dev (preview) and localhost are NOT production hosts —
+   * the dev key is correct there. Same rule as functions/_middleware.js. */
+  function isProductionHost(hostname) {
+    if (!hostname || typeof hostname !== "string") return false;
+    var h = hostname.toLowerCase();
+    return h === "deletedproof.northforgelabs.dev" ||
+      h.endsWith(".deletedproof.northforgelabs.dev");
+  }
+
   /* Pure merge: endpoint values win when real, static values fill
-   * the gaps. Never throws on a malformed endpoint body. */
-  function merge(staticCfg, runtime) {
+   * the gaps. Never throws on a malformed endpoint body.
+   * hostname is optional ("" in Node / tests): without it the
+   * production-host guard cannot fire and the old fallback applies. */
+  function merge(staticCfg, runtime, hostname) {
     var s = staticKeys(staticCfg || {});
     var r = runtime || {};
-    var clerkKey = cleanKey(r.clerk && r.clerk.publishable_key) || s.clerk;
+    var endpointKey = cleanKey(r.clerk && r.clerk.publishable_key);
+    var clerkKey = endpointKey || s.clerk;
+    /* Production-host guard: the endpoint answered (runtime !== null)
+     * but gave no Clerk key, on a production host — do NOT fall back
+     * to the static dev key. A failed fetch (runtime === null) still
+     * falls back, so localhost / old deploys keep working. */
+    var blocked = isProductionHost(hostname) && runtime != null && !endpointKey;
+    if (blocked) clerkKey = null;
     var turnstileKey = cleanKey(r.turnstile && r.turnstile.site_key) || s.turnstile;
     return {
       clerk: { publishable_key: clerkKey, enabled: !!clerkKey },
       turnstile: { site_key: turnstileKey, enabled: !!turnstileKey },
+      clerkStaticFallbackBlocked: blocked,
     };
   }
 
@@ -96,15 +128,27 @@
     return {};
   }
 
+  function currentHostname() {
+    try {
+      if (typeof window !== "undefined" && window.location && window.location.hostname) {
+        return window.location.hostname;
+      }
+    } catch (e) {}
+    return "";
+  }
+
   /* The merged effective config. Cached per page load: one fetch,
-   * shared by the Clerk SDK init and the Turnstile widget. */
-  function get(cfg, fetchFn) {
+   * shared by the Clerk SDK init and the Turnstile widget.
+   * hostname is an optional override (tests); otherwise the live
+   * window.location.hostname — the production-host guard needs it. */
+  function get(cfg, fetchFn, hostname) {
     if (!cachedPromise) {
       var staticCfg = cfg || staticConfig();
       var f = fetchFn || null;
       if (f) fetchImpl = f;
+      var host = hostname || currentHostname();
       cachedPromise = fetchRuntime().then(function (runtime) {
-        return merge(staticCfg, runtime);
+        return merge(staticCfg, runtime, host);
       });
     }
     return cachedPromise;
@@ -116,6 +160,7 @@
   return {
     ENDPOINT: ENDPOINT,
     staticKeys: staticKeys, merge: merge, get: get,
+    isProductionHost: isProductionHost,
     _setFetch: _setFetch, _reset: _reset,
   };
 });

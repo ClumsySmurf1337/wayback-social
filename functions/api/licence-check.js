@@ -1,6 +1,6 @@
 // POST /api/licence-check {key} — server-side licence verification.
 //
-// Why this exists: offline verification (web/licence.js, the CLI)
+// Why this exists: offline verification (web/licence.js, the package)
 // proves a key was minted with the production key, but it cannot
 // know about refunds or revocations. This endpoint re-verifies the
 // Ed25519 signature server-side AND checks D1 for the key's status
@@ -8,7 +8,7 @@
 // offline mode still works, it just cannot see revocations.
 //
 // DP1 (HMAC dev) keys are NOT verified here — they are demo-only and
-// verified offline in the browser/CLI. Asking this endpoint about a
+// verified offline in the browser or package. Asking this endpoint about a
 // DP1 key returns valid:false with that reason.
 //
 // Response: {valid, tier, status, reports_used, reports_included,
@@ -16,7 +16,13 @@
 // it up by key_prefix in D1). Env: LICENCE_ED25519_PUBLIC_KEY
 // (SPKI DER base64 — same value as wayback_social/licence2.py).
 // D1 binding: DB (wayback-social-licences).
+//
+// SUSPENSION (migration 0009): a suspended licence — or a licence
+// whose account is suspended — answers 403 with the suspended
+// error (functions/_lib/suspension.js). Revoked/refunded keeps
+// the long-standing 200 {valid:false} shape, unchanged.
 import { verifyKey, keyHash } from "../_lib/dp2.js";
+import { SUSPENDED_ERROR, suspensionForKey } from "../_lib/suspension.js";
 import { createHash } from "node:crypto";
 
 const REPORTS_INCLUDED = { free: 0, starter: 0, pro: 0, studio: 10 };
@@ -55,7 +61,7 @@ export async function onRequest(context) {
   let row = null;
   if (env.DB) {
     row = await env.DB.prepare(
-      "SELECT tier, status, reports_used, seats FROM licences WHERE key_hash = ?")
+      "SELECT tier, status, reports_used, seats, email FROM licences WHERE key_hash = ?")
       .bind(hash).first();
   }
   if (!row) {
@@ -65,6 +71,19 @@ export async function onRequest(context) {
       reports_used: 0, reports_included: REPORTS_INCLUDED[check.tier] ?? 0,
       seats: check.tier === "studio" ? 5 : 1,
       note: "no D1 record — signature valid, revocation unknown" });
+  }
+  if (row.status === "suspended" ||
+      (await suspensionForKey(env.DB, hash, row.email)).suspended) {
+    return json({
+      valid: false,
+      tier: row.tier,
+      status: "suspended",
+      reports_used: row.reports_used,
+      reports_included: REPORTS_INCLUDED[row.tier] ?? 0,
+      seats: row.seats,
+      error: SUSPENDED_ERROR,
+      reason: SUSPENDED_ERROR,
+    }, 403);
   }
   return json({
     valid: row.status === "active",

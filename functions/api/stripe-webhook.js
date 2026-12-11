@@ -27,15 +27,21 @@
 //         live links carry it (docs/stripe-vs-clerk.md §7).
 //         "bundle" maps to "studio" (a bundle purchase mints a
 //         Studio key, same as Paddle); "topup" is a text-fetch
-//         top-up, NOT a licence — it is answered 200 + ignored
-//         (credits have no ledger yet; see docs/stripe-webhook.md).
+//         top-up, NOT a licence — it credits 500 text-fetch credits
+//         to the buyer's account (functions/_lib/credits.js,
+//         migration 0008; see docs/credits-ledger.md). No key is
+//         minted and no licence email is sent for a top-up —
+//         Stripe sends its own receipt and the dashboard shows the
+//         balance.
 //      b. Line items via the Stripe API (GET /v1/checkout/sessions/
 //         {id}/line_items, STRIPE_SECRET_KEY) -> price id ->
 //         STRIPE_PRICE_IDS env map. Only used when the metadata
 //         tier is missing or unknown.
 //      c. Neither yields a tier -> 400 with the price id in the
 //         log, never a minted key for the wrong pack.
-//   4. charge.refunded -> revoke by stripe_payment_intent;
+//   4. charge.refunded -> revoke by stripe_payment_intent (and
+//      reverse a top-up's credits, up to the current balance —
+//      see reverseTopupByPaymentIntent in ../_lib/credits.js);
 //      checkout.session.async_payment_failed -> revoke by
 //      stripe_session_id. A refund with no matching licence (a
 //      purchase made before the webhook, or a non-ArchiveCheck
@@ -44,7 +50,33 @@
 //   5. Idempotent: event_id in webhook_events + UNIQUE
 //      stripe_session_id. A duplicate delivery never mints twice
 //      and never re-emails.
-//   6. Stripe wants 200 within ~5s — every branch answers fast
+//   6. Subscriptions (issue #33, _lib/subscription.js +
+//      migration 0006): checkout.session.completed with
+//      mode=subscription links the subscription row to the Clerk
+//      account (session metadata clerk_user_id, or the Payment
+//      Link's client_reference_id; guest checkout stores the
+//      email for claim-on-sign-in) — no licence key is minted for
+//      a subscription, the row is the entitlement.
+//      customer.subscription.created/updated/deleted upsert the
+//      row; invoice.payment_succeeded activates + grants monthly
+//      credits + resets the Studio reports month;
+//      invoice.payment_failed sets past_due + 7-day grace;
+//      charge.dispute.created (chargeback) revokes the licence
+//      and ends subscription entitlement immediately. A missing
+//      subscriptions table is a 500 so Stripe retries once
+//      migration 0006 is applied.
+//   7. Trial/sample passes (issue #34, _lib/passes.js + migration
+//      0007): checkout.session.completed with metadata.kind in
+//      sample|taster|week_pro grants a time-limited pass row (the
+//      kind defines tier/duration/reports; no licence key, no
+//      email — Stripe receipt + dashboard). Sample/Taster are
+//      once per account: a second purchase is refused at grant
+//      (200 + note; the charge needs a manual refund — never a
+//      silently doubled pass). charge.refunded /
+//      charge.dispute.created revoke the pass by payment intent;
+//      async_payment_failed revokes by session. A missing passes
+//      table on grant is a 500 so Stripe retries once 0007 lands.
+//   8. Stripe wants 200 within ~5s — every branch answers fast
 //      and never throws (errors are logged + 500 so Stripe retries).
 //
 // Env (Pages secrets / vars — never in the repo):
@@ -69,6 +101,21 @@ import { mintKey, keyHash } from "../_lib/dp2.js";
 import { sendLicenceEmail } from "../_lib/licence-email.js";
 import { verifyStripeSignature } from "../_lib/stripe-signature.js";
 import { resolveTier, tierSeats } from "../_lib/stripe-tier.js";
+import {
+  CREDITS_PER_TOPUP, creditBalance, insertCredit,
+  findClerkUserIdByEmail, syncCreditsMetadata,
+  reverseTopupByPaymentIntent,
+} from "../_lib/credits.js";
+import {
+  SubscriptionsTableMissing, applyInvoiceFailed, applyInvoicePaid,
+  cancelSubscriptionsForCustomer, clerkUserIdFromSession,
+  findSubscription, linkUser, subscriptionFieldsFromStripe,
+  upsertSubscription,
+} from "../_lib/subscription.js";
+import {
+  PAID_PASS_KINDS, PassesTableMissing, grantPass, passState,
+  revokePassByPaymentIntent, revokePassBySession,
+} from "../_lib/passes.js";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -156,6 +203,185 @@ async function recordEvent(db, eventId, eventType) {
     .bind(eventId, eventType, new Date().toISOString()).run();
 }
 
+/** Credit a $15 text-fetch top-up: +500 credits on the buyer's
+ * account (issue #32). The buyer is found by email; the Clerk
+ * user id is attached when the buyer has a linked account, else
+ * the row stays email-keyed until the balance endpoint claims it.
+ * No licence key, no licence email — Stripe sends the receipt and
+ * the dashboard shows the balance. The metadata mirror is updated
+ * best-effort; D1 is the authority either way. */
+async function creditTopup(db, env, eventId, session) {
+  const sessionId = session?.id;
+  const email = await buyerEmail(session, env);
+  if (!email) {
+    return { status: 500, body: { error: "buyer email not found — check the Checkout Session customer_details / STRIPE_SECRET_KEY" } };
+  }
+  // Signed-in checkout carries the Clerk id directly (zero-paste);
+  // guest checkout falls back to the linked-account email lookup.
+  const clerkUserId = clerkUserIdFromSession(session)
+    || await findClerkUserIdByEmail(db, email);
+  let inserted;
+  try {
+    inserted = await insertCredit(db, {
+      clerkUserId, email, delta: CREDITS_PER_TOPUP, kind: "topup",
+      ref: sessionId, sessionId,
+      paymentIntent: session?.payment_intent || null,
+      note: `Text-fetch top-up $${15} — ${CREDITS_PER_TOPUP} credits`,
+    });
+  } catch (e) {
+    if (/no such table/i.test(e?.message || "")) {
+      // Migration 0008 not applied — 500 so Stripe retries and
+      // the credit lands once it is.
+      return { status: 500, body: { error: "credit_ledger table missing — apply migrations/0008_credit_ledger.sql" } };
+    }
+    throw e;
+  }
+  const balance = await creditBalance(db, clerkUserId, email);
+  if (clerkUserId) {
+    const sync = await syncCreditsMetadata(env, clerkUserId, balance);
+    if (!sync.ok) console.warn(`[stripe-webhook] top-up credited but metadata mirror not updated: ${sync.reason}`);
+  }
+  return {
+    status: 200,
+    body: {
+      ok: true, credited: CREDITS_PER_TOPUP, balance,
+      duplicate: !inserted.inserted, email,
+      ...(clerkUserId ? { clerk_user_id: clerkUserId } : { claimed: false, note: "no linked Clerk account yet — credits are held by email and claimed on sign-in" }),
+      stripe_session_id: sessionId,
+    },
+  };
+}
+
+/** checkout.session.completed with mode=subscription: link the
+ * subscription row to the buyer. No licence key, no licence
+ * email — Stripe sends the receipt and the dashboard reads the
+ * row. Credits + the reports month arrive with the first
+ * invoice.payment_succeeded, never here (no double grant). */
+async function handleSubscriptionCheckout(db, env, session, resolved) {
+  const stripeSubscriptionId = typeof session?.subscription === "string"
+    ? session.subscription : session?.subscription?.id || null;
+  if (!stripeSubscriptionId) {
+    return { status: 400, body: { error: "subscription checkout session has no subscription id" } };
+  }
+  const email = await buyerEmail(session, env);
+  if (!email) {
+    return { status: 500, body: { error: "buyer email not found — check the Checkout Session customer_details / STRIPE_SECRET_KEY" } };
+  }
+  const clerkUserId = clerkUserIdFromSession(session);
+  const existing = await findSubscription(db, stripeSubscriptionId);
+  const paid = session?.payment_status === "paid";
+  let row;
+  try {
+    row = await upsertSubscription(db, {
+      clerkUserId, email,
+      stripeCustomerId: typeof session?.customer === "string" ? session.customer : null,
+      stripeSubscriptionId,
+      stripePriceId: resolved.priceId || session?.metadata?.price_id || null,
+      tier: resolved.tier,
+      billingPeriod: resolved.period || "month",
+      // A redelivered checkout must not downgrade a row the
+      // subscription/invoice events already activated.
+      status: existing && existing.status === "active" ? "active"
+        : paid ? "active" : "incomplete",
+      currentPeriodEnd: existing ? existing.current_period_end : null,
+      cancelAtPeriodEnd: existing ? !!existing.cancel_at_period_end : false,
+      graceUntil: existing ? existing.grace_until : null,
+    });
+  } catch (e) {
+    if (e instanceof SubscriptionsTableMissing) {
+      return { status: 500, body: { error: e.message } };
+    }
+    throw e;
+  }
+  const linked = await linkUser(db, { clerkUserId, email, tier: resolved.tier });
+  return {
+    status: 200,
+    body: {
+      ok: true, subscription: true, tier: row.tier,
+      billing_period: row.billing_period, status: row.status,
+      stripe_subscription_id: stripeSubscriptionId,
+      ...(clerkUserId
+        ? { clerk_user_id: clerkUserId, linked }
+        : { claimed: false, note: "guest checkout — subscription held by email, claimed on sign-in with that email" }),
+    },
+  };
+}
+
+/** checkout.session.completed for a paid pass (metadata.kind in
+ * sample|taster|week_pro, issue #34): grant the time-limited
+ * pass row. The kind defines tier/duration/reports (passes.js
+ * PASS_DEFS) — metadata.tier is informational and never overrides
+ * it, so a mislabelled link cannot mint the wrong entitlement.
+ * No licence key, no licence email, and deliberately NO linkUser
+ * tier write: users.tier must not keep a pass tier after expiry.
+ * The row is claimed by email/clerk id on sign-in instead. */
+async function handlePassCheckout(db, env, session, kind) {
+  const email = await buyerEmail(session, env);
+  if (!email) {
+    return { status: 500, body: { error: "buyer email not found — check the Checkout Session customer_details / STRIPE_SECRET_KEY" } };
+  }
+  const clerkUserId = clerkUserIdFromSession(session)
+    || await findClerkUserIdByEmail(db, email);
+  let result;
+  try {
+    result = await grantPass(db, {
+      kind, clerkUserId, email,
+      sessionId: session?.id || null,
+      paymentIntent: session?.payment_intent || null,
+    });
+  } catch (e) {
+    if (e instanceof PassesTableMissing) {
+      return { status: 500, body: { error: e.message } };
+    }
+    throw e;
+  }
+  if (!result.granted) {
+    // Once-per-account intro pass bought twice. The buyer WAS
+    // charged: answer 200 (a retry would refuse again) with the
+    // refusal in the body + log, so the charge is refunded
+    // manually from the Stripe Dashboard. Never grant twice.
+    console.warn(`[stripe-webhook] ${kind} pass refused for ${email}: once per account — refund session ${session?.id} manually`);
+    return {
+      status: 200,
+      body: {
+        ok: true, pass: false, kind, refused: result.reason,
+        note: "once-per-account pass already used on this account — no second pass granted; refund this charge manually in Stripe",
+        stripe_session_id: session?.id || null,
+      },
+    };
+  }
+  return {
+    status: 200,
+    body: {
+      ok: true, pass: true, duplicate: !!result.duplicate,
+      ...passState(result.pass),
+      stripe_session_id: session?.id || null,
+      ...(clerkUserId
+        ? { clerk_user_id: clerkUserId }
+        : { claimed: false, note: "guest checkout — pass held by email, claimed on sign-in with that email" }),
+    },
+  };
+}
+
+/** Stripe customer id behind a dispute: the dispute object has
+ * none, so fetch the charge when a secret is configured. */
+async function disputeCustomerId(dispute, env) {
+  if (typeof dispute?.customer === "string") return dispute.customer;
+  const chargeId = typeof dispute?.charge === "string" ? dispute.charge : dispute?.charge?.id;
+  const secret = env.STRIPE_SECRET_KEY || "";
+  if (!chargeId || !secret) return null;
+  try {
+    const res = await fetch(`https://api.stripe.com/v1/charges/${encodeURIComponent(chargeId)}`, {
+      headers: { Authorization: "Basic " + btoa(secret + ":") },
+    });
+    if (!res.ok) return null;
+    const body = await res.json().catch(() => ({}));
+    return typeof body?.customer === "string" ? body.customer : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function handleStripeEvent(event, env, db) {
   const eventId = event?.id;
   const eventType = event?.type;
@@ -169,17 +395,36 @@ export async function handleStripeEvent(event, env, db) {
   if (eventType === "checkout.session.completed") {
     const sessionId = object?.id;
     if (!sessionId) return { status: 400, body: { error: "missing checkout session id" } };
+    // Paid passes (#34) branch on metadata.kind before tier
+    // resolution: the kind defines the entitlement, and a pass
+    // must never fall through to licence minting.
+    const passKind = String(object?.metadata?.kind || "").toLowerCase();
+    if (PAID_PASS_KINDS.includes(passKind)) {
+      const pass = await handlePassCheckout(db, env, object, passKind);
+      if (pass.status === 200) await recordEvent(db, eventId, eventType);
+      return { status: pass.status, body: { ...pass.body, event_id: eventId } };
+    }
     const resolved = await resolveTier(object, env);
     if (!resolved.tier) {
       console.warn(`[stripe-webhook] ${eventId}: ${resolved.error}`);
       return { status: 400, body: { error: resolved.error, price_id: resolved.priceId || null } };
     }
+    if (object?.mode === "subscription") {
+      const sub = await handleSubscriptionCheckout(db, env, object, resolved);
+      if (sub.status === 200) await recordEvent(db, eventId, eventType);
+      return { status: sub.status, body: { ...sub.body, event_id: eventId } };
+    }
     if (resolved.tier === "topup") {
-      // Text-fetch top-up: credits, not a licence — there is no
-      // credits ledger yet (see docs/stripe-webhook.md). The buyer
-      // still gets Stripe's receipt; nothing is minted or stored.
+      // Text-fetch top-up: credits, not a licence. Credit 500 to
+      // the buyer's account (by email; the Clerk id is stamped
+      // when the buyer signs in — see docs/credits-ledger.md).
+      // Idempotent on the session id (the ref unique index) and
+      // on the event id (the webhook_events check above). A
+      // missing credit_ledger table is a 500 so Stripe retries —
+      // the credit must land once migration 0008 is applied.
+      const topup = await creditTopup(db, env, eventId, object);
       await recordEvent(db, eventId, eventType);
-      return { status: 200, body: { ok: true, ignored: "text-fetch top-up — credits are not licences (no ledger yet)", event_id: eventId } };
+      return { status: topup.status, body: { ...topup.body, event_id: eventId } };
     }
     const tier = resolved.tier;
     let existing = null;
@@ -214,6 +459,13 @@ export async function handleStripeEvent(event, env, db) {
     if (!inserted.stripeColumns) {
       console.warn("[stripe-webhook] licence stored WITHOUT Stripe columns (migrations 0004/0005 not applied) — refunds cannot be linked until they are");
     }
+    // Zero-paste: signed-in checkout links the key to the account
+    // now; guest checkout claims by email on sign-in (the licence
+    // row already carries the email).
+    const clerkUserId = clerkUserIdFromSession(object);
+    const linked = clerkUserId
+      ? await linkUser(db, { clerkUserId, email, tier, licenceKeyHash: await keyHash(key) })
+      : false;
     await recordEvent(db, eventId, eventType);
     const mail = await sendLicenceEmail(env, { email, tier, key, appUrl: env.APP_URL });
     // Email never blocks the purchase: the licence is minted and
@@ -226,7 +478,7 @@ export async function handleStripeEvent(event, env, db) {
     if (!mail.sent) {
       console.warn(`[stripe-webhook] licence ${key.slice(0, 24)} minted for ${email} (${tier}) but email NOT sent: ${mail.reason}`);
     }
-    return { status: 200, body: { ok: true, event_id: eventId, tier, key_prefix: key.slice(0, 24), email_sent: mail.sent, email_id: mail.id || null, stripe_session_id: sessionId, ...(mail.sent ? {} : { email_error: mail.reason }) } };
+    return { status: 200, body: { ok: true, event_id: eventId, tier, key_prefix: key.slice(0, 24), email_sent: mail.sent, email_id: mail.id || null, stripe_session_id: sessionId, ...(clerkUserId ? { clerk_user_id: clerkUserId, linked } : {}), ...(mail.sent ? {} : { email_error: mail.reason }) } };
   }
 
   if (eventType === "charge.refunded") {
@@ -236,8 +488,15 @@ export async function handleStripeEvent(event, env, db) {
       return { status: 200, body: { ok: true, event_id: eventId, revoked: 0, reason: "charge has no payment_intent — nothing to revoke" } };
     }
     const result = await revokeWhere(db, "stripe_payment_intent", paymentIntent);
+    // A refunded top-up debits its credits back (up to the current
+    // balance — spent credits stay spent). Not a licence, so the
+    // revoke above finds nothing; the reversal lives in the ledger.
+    const creditRefund = await reverseTopupByPaymentIntent(db, eventId, paymentIntent);
+    // A refunded pass (#34) ends immediately. The row stays as
+    // 'revoked' and still counts against once-per-account kinds.
+    const passRefund = await revokePassByPaymentIntent(db, paymentIntent);
     await recordEvent(db, eventId, eventType);
-    return { status: 200, body: { ok: true, event_id: eventId, revoked: result.revoked, ...(result.attempted ? { key_prefixes: result.keyPrefixes } : { reason: result.reason }) } };
+    return { status: 200, body: { ok: true, event_id: eventId, revoked: result.revoked, refunded_credits: creditRefund.debited, passes_revoked: passRefund.revoked, ...(result.attempted ? { key_prefixes: result.keyPrefixes } : { reason: result.reason }) } };
   }
 
   if (eventType === "checkout.session.async_payment_failed") {
@@ -247,8 +506,94 @@ export async function handleStripeEvent(event, env, db) {
       return { status: 200, body: { ok: true, event_id: eventId, revoked: 0, reason: "session has no id — nothing to revoke" } };
     }
     const result = await revokeWhere(db, "stripe_session_id", sessionId);
+    const passRevoke = await revokePassBySession(db, sessionId);
     await recordEvent(db, eventId, eventType);
-    return { status: 200, body: { ok: true, event_id: eventId, revoked: result.revoked, ...(result.attempted ? { key_prefixes: result.keyPrefixes } : { reason: result.reason }) } };
+    return { status: 200, body: { ok: true, event_id: eventId, revoked: result.revoked, passes_revoked: passRevoke.revoked, ...(result.attempted ? { key_prefixes: result.keyPrefixes } : { reason: result.reason }) } };
+  }
+
+  if (eventType === "customer.subscription.created"
+      || eventType === "customer.subscription.updated"
+      || eventType === "customer.subscription.deleted") {
+    const existing = object?.id ? await findSubscription(db, object.id) : null;
+    const fields = subscriptionFieldsFromStripe(object, env, {
+      clerkUserId: existing ? existing.clerk_user_id : null,
+      email: existing ? existing.email : null,
+      // Subscription events never clear/set grace — invoice
+      // events own it. Preserve what is stored.
+      graceUntil: existing ? existing.grace_until : null,
+    });
+    if (!fields.stripeSubscriptionId || !fields.tier) {
+      console.warn(`[stripe-webhook] ${eventId}: subscription event without id/tier (price ${fields.stripePriceId}) — set STRIPE_PRICE_IDS or subscription metadata.tier`);
+      return { status: 400, body: { error: `cannot determine subscription tier: unmapped price_id: ${fields.stripePriceId} — set STRIPE_PRICE_IDS`, price_id: fields.stripePriceId } };
+    }
+    if (eventType === "customer.subscription.deleted") fields.status = "canceled";
+    let row;
+    try {
+      row = await upsertSubscription(db, fields);
+    } catch (e) {
+      if (e instanceof SubscriptionsTableMissing) return { status: 500, body: { error: e.message } };
+      throw e;
+    }
+    await recordEvent(db, eventId, eventType);
+    return { status: 200, body: { ok: true, event_id: eventId, subscription: true, tier: row.tier, billing_period: row.billing_period, status: row.status, stripe_subscription_id: row.stripe_subscription_id, current_period_end: row.current_period_end } };
+  }
+
+  if (eventType === "invoice.payment_succeeded") {
+    let result;
+    try {
+      result = await applyInvoicePaid(db, env, object);
+    } catch (e) {
+      if (e instanceof SubscriptionsTableMissing) return { status: 500, body: { error: e.message } };
+      if (/no such table/i.test(e?.message || "")) {
+        return { status: 500, body: { error: "credit_ledger table missing — apply migrations/0008_credit_ledger.sql" } };
+      }
+      throw e;
+    }
+    if (result.error) {
+      console.warn(`[stripe-webhook] ${eventId}: ${result.error}`);
+      return { status: 400, body: { error: result.error } };
+    }
+    await recordEvent(db, eventId, eventType);
+    if (result.ignored) {
+      return { status: 200, body: { ok: true, event_id: eventId, ignored: result.ignored } };
+    }
+    return { status: 200, body: { ok: true, event_id: eventId, subscription: true, tier: result.row.tier, status: result.row.status, stripe_subscription_id: result.row.stripe_subscription_id, credits_granted: result.grant.amount, grant_duplicate: result.grant.duplicate } };
+  }
+
+  if (eventType === "invoice.payment_failed") {
+    let result;
+    try {
+      result = await applyInvoiceFailed(db, object);
+    } catch (e) {
+      if (e instanceof SubscriptionsTableMissing) return { status: 500, body: { error: e.message } };
+      throw e;
+    }
+    await recordEvent(db, eventId, eventType);
+    if (result.ignored) {
+      return { status: 200, body: { ok: true, event_id: eventId, ignored: result.ignored } };
+    }
+    return { status: 200, body: { ok: true, event_id: eventId, subscription: true, tier: result.row.tier, status: result.row.status, grace_until: result.row.grace_until, stripe_subscription_id: result.row.stripe_subscription_id } };
+  }
+
+  if (eventType === "charge.dispute.created") {
+    // Chargeback: the money is being clawed back, so entitlement
+    // ends now — revoke the licence bought with this payment
+    // intent, reverse top-up credits, and cancel the customer's
+    // subscriptions immediately (no period-end courtesy).
+    const paymentIntent = object?.payment_intent || null;
+    let revoked = 0;
+    let creditRefund = { debited: 0 };
+    let passRevoke = { revoked: 0 };
+    if (paymentIntent) {
+      const result = await revokeWhere(db, "stripe_payment_intent", paymentIntent);
+      revoked = result.revoked;
+      creditRefund = await reverseTopupByPaymentIntent(db, eventId, paymentIntent);
+      passRevoke = await revokePassByPaymentIntent(db, paymentIntent);
+    }
+    const customerId = await disputeCustomerId(object, env);
+    const subscriptionsCanceled = await cancelSubscriptionsForCustomer(db, customerId);
+    await recordEvent(db, eventId, eventType);
+    return { status: 200, body: { ok: true, event_id: eventId, dispute: true, revoked, refunded_credits: creditRefund.debited, passes_revoked: passRevoke.revoked, subscriptions_canceled: subscriptionsCanceled, ...(customerId ? {} : { note: "no Stripe customer resolved for dispute — subscription rows untouched (needs STRIPE_SECRET_KEY to fetch the charge)" }) } };
   }
 
   await recordEvent(db, eventId, eventType);

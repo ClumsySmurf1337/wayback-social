@@ -1,4 +1,14 @@
-"""Pricing, checkout switching, SEO and mobile-layout tests."""
+"""Pricing, checkout switching, SEO and mobile-layout tests.
+
+Since the 2026-11-27 layout split, pricing lives on its own page
+(/pricing.html) with a billing-period toggle: Monthly is the
+default (subscriptions are the main model), Annual is 2 months
+free, One-time shows the packs that work today (6 cards, real
+Stripe links). The checkout tests run in the one-time view, where
+the provider note and the data-plan buttons live; the subscription
+view has its own test below. The SEO test stays on the homepage,
+which still carries the SoftwareApplication JSON-LD.
+"""
 import json
 
 import pytest
@@ -6,8 +16,42 @@ import pytest
 from conftest import BASE_URL, _is_live, goto, shot
 
 
+def goto_pricing(page, query=""):
+    """Pricing page on BASE_URL (local static server or live site)
+    with the plan cards rendered."""
+    goto(page, "/pricing.html" + query, wait="#plans .plan")
+
+
+def show_onetime(page):
+    """Switch to the One-time tab and wait for the 6 one-time cards."""
+    page.click('[data-period="onetime"]')
+    page.wait_for_function(
+        "document.querySelectorAll('#plans .plan').length === 6",
+        timeout=10_000)
+
+
+def show_monthly(page):
+    page.click('[data-period="monthly"]')
+    page.wait_for_function(
+        "document.querySelectorAll('#plans .plan').length === 5",
+        timeout=10_000)
+
+
+def show_annual(page):
+    page.click('[data-period="annual"]')
+    page.wait_for_function(
+        "document.querySelectorAll('#plans .plan').length === 5",
+        timeout=10_000)
+
+
+def plans_note(page):
+    return page.locator("#plans").locator(
+        "xpath=following-sibling::p").first.inner_text()
+
+
 def test_pricing_cards_render_launch_prices(page):
-    goto(page)
+    goto_pricing(page)
+    show_onetime(page)
     cards = page.locator("#plans .plan")
     assert cards.count() == 6, f"expected 6 pricing cards, got {cards.count()}"
     text = page.locator("#plans").inner_text()
@@ -20,8 +64,42 @@ def test_pricing_cards_render_launch_prices(page):
     shot(page, "pricing.png")
 
 
+def test_subscription_period_default_monthly(page):
+    """Monthly is the default period (subscriptions are the main
+    model); Annual is 2 months free; the Bundle card stays a real
+    one-time purchase in both subscription views."""
+    goto_pricing(page)
+    cards = page.locator("#plans .plan")
+    assert cards.count() == 5, f"expected 5 subscription cards, got {cards.count()}"
+    text = page.locator("#plans").inner_text()
+    for price in ("$0", "$9", "$19", "$49", "$59"):
+        assert price in text, f"{price} missing from monthly cards: {text[:400]}"
+    # Subscriptions are built (#33): on a preview/local host the
+    # buttons open Stripe TEST checkout and the note says so.
+    assert "test checkout" in plans_note(page)
+    show_annual(page)
+    text = page.locator("#plans").inner_text()
+    for price in ("$90", "$190", "$490"):
+        assert price in text, f"{price} missing from annual cards: {text[:400]}"
+    show_onetime(page)
+    assert page.locator("#plans .plan").count() == 6
+
+
+def test_trial_strip_present_with_disabled_buttons(page):
+    """Issue #34 passes are built: on a preview/local host the strip
+    buttons are live (trial sign-in prompt + Stripe test checkout);
+    production hosts keep them disabled until live links exist."""
+    goto_pricing(page)
+    strip = page.locator(".trial-strip")
+    assert "7-day free trial" in strip.inner_text()
+    for label in ("$0.50", "$1", "$5"):
+        assert label in strip.inner_text(), strip.inner_text()[:300]
+    assert strip.locator("button:disabled").count() == 0
+    assert "no card" in strip.inner_text().lower()
+
+
 def test_feature_chart(page):
-    goto(page)
+    goto_pricing(page)
     rows = page.locator("#chart tbody tr")
     assert rows.count() == 13, f"expected 13 chart rows, got {rows.count()}"
     text = page.locator("#chart").inner_text()
@@ -38,28 +116,34 @@ def test_checkout_default_is_stripe(page):
     # Stripe became the live default (Track N, 2026-11-27); Paddle is
     # the alternative via ?checkout=paddle. (This test was
     # test_checkout_default_is_paddle before the Stripe-live change.)
-    goto(page)
-    note = page.locator("#plans").locator("xpath=following-sibling::p").first.inner_text()
+    # The provider note lives in the one-time view.
+    goto_pricing(page)
+    show_onetime(page)
+    note = plans_note(page)
     assert "Stripe" in note, note
 
 
 def test_checkout_param_switches_provider(page):
-    goto(page, "?checkout=stripe")
-    note = page.locator("#plans").locator("xpath=following-sibling::p").first.inner_text()
+    goto_pricing(page, "?checkout=stripe")
+    show_onetime(page)
+    note = plans_note(page)
     assert "Stripe" in note, note
-    goto(page, "?checkout=gumroad")
-    note = page.locator("#plans").locator("xpath=following-sibling::p").first.inner_text()
+    goto_pricing(page, "?checkout=gumroad")
+    show_onetime(page)
+    note = plans_note(page)
     assert "Gumroad" in note, note
 
 
 def test_checkout_ab_split_is_sticky(page):
-    goto(page, "?ab=paddle-stripe")
-    note1 = page.locator("#plans").locator("xpath=following-sibling::p").first.inner_text()
+    goto_pricing(page, "?ab=paddle-stripe")
+    show_onetime(page)
+    note1 = plans_note(page)
     prov1 = "Paddle" if "Paddle" in note1 else ("Stripe" if "Stripe" in note1 else None)
     assert prov1 in ("Paddle", "Stripe"), note1
     page.reload()
     page.wait_for_selector("#plans .plan")
-    note2 = page.locator("#plans").locator("xpath=following-sibling::p").first.inner_text()
+    show_onetime(page)
+    note2 = plans_note(page)
     assert prov1 in note2, f"A/B pick not sticky within session: {note1!r} -> {note2!r}"
 
 
@@ -68,7 +152,9 @@ def test_buy_placeholder_shows_not_connected_dialog(page):
     # The default is now live Stripe (real checkout popup), so the
     # test must run under ?checkout=paddle — the Paddle links are still
     # REPLACE_* placeholders and must show the dialog, never navigate.
-    goto(page, "?checkout=paddle")
+    # The buy buttons live in the one-time view.
+    goto_pricing(page, "?checkout=paddle")
+    show_onetime(page)
     opened = []
 
     def _on_popup(popup):
@@ -87,7 +173,8 @@ def test_buy_placeholder_shows_not_connected_dialog(page):
 
 
 def test_free_plan_dialog(page):
-    goto(page)
+    goto_pricing(page)
+    show_onetime(page)
     page.click('[data-plan="free"]')
     dlg = page.locator("#dlg")
     assert "already in" in dlg.locator("#dlgTitle").inner_text(), dlg.inner_text()
@@ -95,8 +182,9 @@ def test_free_plan_dialog(page):
 
 def test_lemon_is_never_a_working_checkout(page):
     """?checkout=lemon must surface the closure warning, never a buy flow."""
-    goto(page, "?checkout=lemon")
-    note = page.locator("#plans").locator("xpath=following-sibling::p").first.inner_text()
+    goto_pricing(page, "?checkout=lemon")
+    show_onetime(page)
+    note = plans_note(page)
     assert "closed" in note.lower(), note
     page.click('[data-plan="pro"]')
     dlg = page.locator("#dlg")
@@ -156,8 +244,9 @@ def test_mobile_no_horizontal_overflow(browser):
     ctx = browser.new_context(viewport={"width": 390, "height": 844},
                               ignore_https_errors=_is_live())
     pg = ctx.new_page()
-    pg.goto(BASE_URL, wait_until="domcontentloaded")
+    pg.goto(BASE_URL + "/pricing.html", wait_until="domcontentloaded")
     pg.wait_for_selector("#plans .plan")
+    show_onetime(pg)
     overflow = pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     assert overflow <= 1, f"horizontal overflow at 390px: {overflow}px"
     # Pricing cards stack vertically on mobile.

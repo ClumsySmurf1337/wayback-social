@@ -10,8 +10,11 @@
  * nothing. Production keys are minted server-side (Paddle webhook
  * -> Ed25519-signed key -> D1 -> Resend email) and verified against
  * the baked-in PUBLIC key — see docs/storage-auth-plan.md. A licence
- * key is never sent anywhere by this page: verification runs locally
- * in the browser, and the key lives in localStorage on this device.
+ * key verification runs locally in the browser and the key lives in
+ * localStorage on this device. Since server-side caps landed, the
+ * stored key is also sent as an x-licence-key header to our own
+ * /api/* proxies when searching (web/api-auth.js) — never to the
+ * archives or any third party, and never in a URL.
  *
  * Works in the browser (window.WAYBACK_LICENCE) and in Node
  * (module.exports) — the same code is tested by tests/test_web_tiers.py.

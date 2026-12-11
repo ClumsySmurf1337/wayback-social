@@ -12,19 +12,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { onRequest, MAX_URLS } from "./live-check.js";
+// DP1 test keys (LICENCE_SECRET set in env below; in prod the secret
+// is unset, so DP1 demo keys unlock nothing there).
+import { createHmac } from "node:crypto";
+const TEST_SECRET = "test-secret";
+function dp1(tier) {
+  const r = "ABCDEFGHIJKLMNOP";
+  const c = createHmac("sha256", TEST_SECRET)
+    .update("DP1:" + tier.toUpperCase() + ":" + r).digest("hex").slice(0, 8);
+  return "DP1-" + tier.toUpperCase() + "-" + r + "-" + c;
+}
+const KEY_ENV = { LICENCE_SECRET: TEST_SECRET };
 
-function req(method, body, raw) {
-  return {
+
+function req(method, body, raw, key) {
+  return new Request("https://example.com/api/live-check", {
     method,
-    json: async () => {
-      if (raw !== undefined) throw new Error("bad json");
-      return body;
+    headers: {
+      "content-type": "application/json",
+      ...(key === null ? {} : { "x-licence-key": key || dp1("starter") }),
     },
-  };
+    body: method === "POST"
+      ? (raw !== undefined ? raw : JSON.stringify(body))
+      : undefined,
+  });
 }
 
-async function call(body, method = "POST", raw) {
-  const res = await onRequest({ request: req(method, body, raw) });
+async function call(body, method = "POST", raw, key) {
+  const res = await onRequest({
+    request: req(method, body, raw, key), env: KEY_ENV });
   return { status: res.status, body: JSON.parse(await res.text()) };
 }
 
@@ -134,4 +150,16 @@ test("guards: POST only, urls required, >25 rejected, bad JSON, non-http", async
   r = await call({ urls: ["ftp://example.com/x", "not a url"] });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.results.map((x) => x.live_verdict), ["unknown", "unknown"]);
+});
+
+test("gate: anonymous/free get 403 with tier + required_tier", async () => {
+  stubFetch({ "https://example.com/live": { status: 200 } });
+  const anon = await call({ urls: ["https://example.com/live"] },
+    "POST", undefined, null);
+  assert.equal(anon.status, 403);
+  assert.equal(anon.body.tier, "free");
+  assert.equal(anon.body.required_tier, "starter");
+  const free = await call({ urls: ["https://example.com/live"] },
+    "POST", undefined, dp1("free"));
+  assert.equal(free.status, 403);
 });

@@ -4,7 +4,7 @@
  * globals ($, NETWORKS, cdxUrl, currentCaps, currentTier,
  * renderRows, setLastRows, recordHistory, recordUsage, search) and
  * the presets-ui.js globals (PRESETS, LIMITS_LINE, activatePreset).
- * No build step. No CLI text anywhere in this file or on the page:
+ * No build step. No external-tool text anywhere in this file or on the page:
  * a failed search shows nothing as a result — only retry, a direct
  * CDX link, and a clearly-labelled verified sample.
  */
@@ -149,6 +149,7 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
   return { net, count, samples, failed: count === 0 && failedPatterns > 0, failedPatterns };
 }
 async function searchBroad(id, limit, from, to){
+  if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
   const caps = currentCaps();
   const nets = Object.keys(NETWORKS).slice(0, caps.find_networks);
   const perNet = [];
@@ -168,6 +169,8 @@ async function searchBroad(id, limit, from, to){
     if (stopped) bits.push("Search stopped early — partial results.");
     if (failedNets.length) bits.push(failedNets.length + " network(s) didn't answer (" + failedNets.map(p => NETWORKS[p.net].name).join(", ") + ") — results may be incomplete.");
     else if (failedPatterns) bits.push(failedPatterns + " request(s) to the archive didn't answer — results may be incomplete.");
+    const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+    if (gateMsg) bits.push(gateMsg);
     $("status").textContent = bits.join(" ");
     $("stats").innerHTML = perNet.map(p =>
       `<div><b>${p.failed ? "—" : p.count}</b>${NETWORKS[p.net].name}${p.failed ? " (failed)" : ""}</div>`).join("");
@@ -189,6 +192,12 @@ async function searchBroad(id, limit, from, to){
     }
     for (const p of found) for (const r of p.samples) { flat.push(r); flatNets.push(p.net); }
     setLastRows(flat, flatNets);
+    // Cross-page rows (web/state.js): broad search has no
+    // finishSearch, so persist here — the setLastRows call above
+    // already saved the rows without meta; this adds what it was.
+    if (typeof window !== "undefined" && window.WS_STATE) {
+      try { window.WS_STATE.saveRows(flat, flatNets, flat.map(function () { return "wayback"; }), { id: id, net: null, url: null, mode: "broad" }); } catch (e) {}
+    }
     $("actions").hidden = !flat.length;
     recordHistory("broad", id, found.reduce((a, p) => a + p.count, 0));
     recordUsage();
@@ -236,6 +245,8 @@ async function searchBroad(id, limit, from, to){
         // not an empty result: "found on 0 networks" would be a lie.
         // A stopped job with nothing found yet is partial, not failed.
         if (perNet.length && perNet.every((p) => p.failed)) {
+          const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+          if (gateMsg && job.state !== "stopped") { $("status").textContent = gateMsg; return; }
           if (job.state === "stopped") { renderBroad(); }
           else { showFailure({net: nets[0], id, limit, from, to, demo: false}); return; }
         } else {

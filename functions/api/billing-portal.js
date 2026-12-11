@@ -11,13 +11,14 @@
 // creation if unused (1 hour after first activity) and cannot be
 // iframed.
 //
-// TEST MODE ONLY for now: STRIPE_SECRET_KEY must be the test-mode
-// secret key (sk_test_...). The endpoint REFUSES a live key
-// (sk_live_...) outright — live portal sessions need the live
-// portal configuration, the webhook cus_ ↔ licence mapping, John's
-// sales-tax answer and his explicit go-ahead (see
-// docs/stripe-vs-clerk.md §5). Never paste a live secret into a
-// Pages env var for this endpoint until then.
+// TEST MODE ONLY by default: STRIPE_SECRET_KEY must be the
+// test-mode secret key (sk_test_...). The endpoint REFUSES a live
+// key (sk_live_...) unless STRIPE_PORTAL_LIVE_OK=1 is set — the
+// explicit switch for live-keys day (issue #33), flipped only
+// once the live portal configuration has subscription cancel /
+// plan-change ON and John gives the go-ahead (sales-tax answer
+// included, docs/stripe-vs-clerk.md §5). Never paste a live
+// secret into a Pages env var for this endpoint until then.
 //
 // The Stripe customer link: migrations/0004 adds
 // licences.stripe_customer_id, written by the Stripe webhook when
@@ -33,10 +34,19 @@
 // refunded buyer still has receipts to see. Blocking them from
 // their own billing record would be wrong.
 //
-// Env: STRIPE_SECRET_KEY (test only), STRIPE_PORTAL_CONFIGURATION
-// (optional — the test-mode config id; unset means Stripe uses the
-// account default, which IS that config). D1 binding: DB
-// (wayback-social-licences).
+// Env: STRIPE_SECRET_KEY (test only unless STRIPE_PORTAL_LIVE_OK=1),
+// STRIPE_PORTAL_CONFIGURATION (optional — the portal config id for
+// the key's mode; unset means Stripe uses the account default for
+// that mode). D1 binding: DB (wayback-social-licences).
+//
+// Subscription customers (issue #33): cancel / plan-change live
+// in the Stripe portal configuration, not here — this endpoint
+// only opens the session. The customer id comes from the licence
+// row, or from the buyer's subscription row (same email) when the
+// licence predates the mapping. A subscription-only buyer has no
+// licence key; their portal entry is the signed-in dashboard
+// (Clerk session) — that route is the accounts track, this one
+// stays key-authenticated.
 //
 // Return URL: the portal config's default_return_url, passed
 // explicitly per session so a session always lands back on the
@@ -90,14 +100,15 @@ export async function onRequest(context) {
     if (!secret) {
       return json({ error: "Stripe secret key not configured (STRIPE_SECRET_KEY env var) — test-mode key only; see docs/stripe-vs-clerk.md §5" }, 503);
     }
-    if (secret.startsWith("sk_live_")) {
-      return json({ error: "live Stripe keys are refused by this endpoint until the live go-ahead (portal config in live, webhook mapping, sales-tax answer — see docs/stripe-vs-clerk.md §5)" }, 503);
+    const live = secret.startsWith("sk_live_");
+    if (live && env.STRIPE_PORTAL_LIVE_OK !== "1") {
+      return json({ error: "live Stripe keys are refused by this endpoint until STRIPE_PORTAL_LIVE_OK=1 is set on live-keys day (live portal config with subscription cancel/plan-change, webhook mapping, sales-tax answer — see docs/stripe-vs-clerk.md §5)" }, 503);
     }
     const hash = await keyHash(key);
     let row;
     try {
       row = await env.DB.prepare(
-        "SELECT tier, status, stripe_customer_id FROM licences WHERE key_hash = ?"
+        "SELECT tier, status, email, stripe_customer_id FROM licences WHERE key_hash = ?"
       ).bind(hash).first();
     } catch (e) {
       // Migration 0004 not applied yet: the column does not exist.
@@ -110,14 +121,33 @@ export async function onRequest(context) {
     if (!row) {
       return json({ error: "no server record for this key — the key has no D1 licences row (dev keys need one; see docs/paddle-webhook.md)" }, 404);
     }
-    if (!row.stripe_customer_id) {
+    let customerId = row.stripe_customer_id || null;
+    if (!customerId && row.email) {
+      // Subscription customer: the licence predates the customer
+      // mapping, but the buyer's subscription row (migration 0006)
+      // carries the Stripe customer id under the same email.
+      try {
+        const sub = await env.DB.prepare(
+          `SELECT stripe_customer_id FROM subscriptions
+           WHERE email = ? AND stripe_customer_id IS NOT NULL
+           ORDER BY updated_at DESC LIMIT 1`
+        ).bind(row.email).first();
+        customerId = (sub && sub.stripe_customer_id) || null;
+      } catch (e) {
+        if (!/no such table/i.test(e?.message || "")) throw e;
+      }
+    }
+    if (!customerId) {
       return json({ error: "no Stripe customer is linked to this licence yet — the purchase was made before the Stripe mapping landed, or the licence was minted manually (see docs/stripe-vs-clerk.md §5)", tier: row.tier, status: row.status }, 404);
     }
     const params = new URLSearchParams({
-      customer: row.stripe_customer_id,
+      customer: customerId,
       return_url: RETURN_URL,
     });
-    const configuration = env.STRIPE_PORTAL_CONFIGURATION || TEST_PORTAL_CONFIGURATION;
+    // The hardcoded fallback config is TEST-mode only — never send
+    // it with a live key (Stripe would reject the session).
+    const configuration = env.STRIPE_PORTAL_CONFIGURATION
+      || (live ? null : TEST_PORTAL_CONFIGURATION);
     if (configuration) params.set("configuration", configuration);
     let sessionRes;
     try {

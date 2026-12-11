@@ -152,7 +152,10 @@ def _copy_function_to_mjs(tmp_path, name):
     lib_dir = tmp_path / "_lib"
     api_dir.mkdir(exist_ok=True)
     lib_dir.mkdir(exist_ok=True)
-    for lib in ("dp2.js", "verify-key.js", "turnstile.js"):
+    for lib in ("dp2.js", "verify-key.js", "turnstile.js", "suspension.js",
+                "tier.js", "rate-limit.js", "clerk-session.js",
+                "subscription.js", "credits.js", "stripe-tier.js",
+                "passes.js"):
         lib_src = ROOT / "functions" / "_lib" / lib
         assert lib_src.is_file(), f"functions/_lib/{lib} missing"
         (lib_dir / lib).write_text(lib_src.read_text(encoding="utf-8"), encoding="utf-8")

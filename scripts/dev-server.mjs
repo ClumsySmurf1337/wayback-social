@@ -44,6 +44,8 @@
  *   STRIPE_SECRET_KEY / LICENCE_ED25519_PRIVATE_KEY / RESEND_API_KEY /
  *   RESEND_FROM / STRIPE_PRICE_IDS / APP_URL — /api/stripe-webhook
  *   CLERK_PUBLISHABLE_KEY / TURNSTILE_SITE_KEY — /api/config
+ *   CLERK_SECRET_KEY — /api/trial, /api/link-licence (session verify)
+ *   ADMIN_SECRET — /api/admin (x-admin-secret header)
  *
  * No dependencies (node:http only). The Function handlers are imported
  * as-is, so this also verifies they run outside the Workers runtime.
@@ -61,12 +63,17 @@ import { onRequest as arquivoProxy } from "../functions/api/arquivo.js";
 import { onRequest as ghostarchiveProxy } from "../functions/api/ghostarchive.js";
 import { onRequest as commoncrawlProxy } from "../functions/api/commoncrawl.js";
 import { onRequest as evidenceUsage } from "../functions/api/evidence-usage.js";
+import { onRequest as creditsBalance } from "../functions/api/credits/balance.js";
+import { onRequest as creditsSpend } from "../functions/api/credits/spend.js";
 import { onRequest as billingPortal } from "../functions/api/billing-portal.js";
 import { onRequest as liveCheck } from "../functions/api/live-check.js";
 import { onRequest as licenceCheck } from "../functions/api/licence-check.js";
 import { onRequest as packsUpload } from "../functions/api/packs-upload.js";
 import { onRequest as stripeWebhook } from "../functions/api/stripe-webhook.js";
 import { onRequest as runtimeConfig } from "../functions/api/config.js";
+import { onRequest as trial } from "../functions/api/trial.js";
+import { onRequest as admin } from "../functions/api/admin.js";
+import { onRequest as linkLicence } from "../functions/api/link-licence.js";
 
 globalThis.HTMLRewriter = HTMLRewriter;
 
@@ -181,7 +188,23 @@ const server = http.createServer(async (req, res) => {
       // localHint fallback and POST answers 503 — both are the
       // real endpoint behaviour without a database, which is
       // exactly what the dashboard wiring must handle honestly.
-      await callFunction(req, res, evidenceUsage, { body: true });
+      await callFunction(req, res, evidenceUsage,
+        { body: true, headers: ["authorization"] });
+      return;
+    }
+    if (url.pathname === "/api/credits/balance") {
+      // GET with ?key= or a Clerk session Bearer token. No D1 here,
+      // so the real endpoint answers its honest 503 — the CLI and
+      // the dashboard both treat that as "credits unavailable",
+      // never as a zero balance.
+      await callFunction(req, res, creditsBalance);
+      return;
+    }
+    if (url.pathname === "/api/credits/spend") {
+      // POST {key, fetched, idempotency_key}. No D1 here, so the
+      // real endpoint answers its honest 503 — the CLI reports the
+      // spend as NOT debited and keeps the run's output.
+      await callFunction(req, res, creditsSpend, { body: true });
       return;
     }
     if (url.pathname === "/api/billing-portal") {
@@ -243,6 +266,39 @@ const server = http.createServer(async (req, res) => {
         STRIPE_PRICE_IDS: process.env.STRIPE_PRICE_IDS || "",
         APP_URL: process.env.APP_URL || "",
       } });
+      return;
+    }
+    if (url.pathname === "/api/trial") {
+      // GET pass state / POST start trial, Clerk Bearer token
+      // forwarded. No D1 here, so the real endpoint answers its
+      // honest 503; set CLERK_SECRET_KEY in the shell to get past
+      // session verification to that same 503 (never a fake pass).
+      await callFunction(req, res, trial, { body: true,
+        headers: ["authorization"], env: {
+          CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY || "",
+        } });
+      return;
+    }
+    if (url.pathname === "/api/link-licence") {
+      // GET linked tier + subscription/pass state, POST link a
+      // key. Clerk Bearer forwarded; no D1 here -> honest 503.
+      await callFunction(req, res, linkLicence, { body: true,
+        headers: ["authorization"], env: {
+          CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY || "",
+          LICENCE_ED25519_PUBLIC_KEY: process.env.LICENCE_ED25519_PUBLIC_KEY || "",
+          LICENCE_SECRET: process.env.LICENCE_SECRET || "",
+        } });
+      return;
+    }
+    if (url.pathname === "/api/admin") {
+      // POST suspend/unsuspend/status, x-admin-secret forwarded.
+      // No ADMIN_SECRET in the shell -> the endpoint's honest 503
+      // (never open); with one but no D1 -> 503 naming migration.
+      await callFunction(req, res, admin, { body: true,
+        headers: ["x-admin-secret"], env: {
+          ADMIN_SECRET: process.env.ADMIN_SECRET || "",
+          CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY || "",
+        } });
       return;
     }
     let path = url.pathname === "/" ? "/index.html" : url.pathname;

@@ -101,9 +101,10 @@ function finishSearch(rows, rowSources, limit, meta){
       + (meta.ghostarchiveNote ? " " + meta.ghostarchiveNote : "")
       + (meta.commoncrawlNote ? " " + meta.commoncrawlNote : "");
   } else {
+    const shownNote = rows.length > limit ? ` Showing the first ${limit}.` : "";
     const bits = [meta.url
-      ? `Found ${rows.length} capture(s) of this post on ${NETWORKS[meta.net].name}.`
-      : `Found ${rows.length} capture(s) for @${meta.id} on ${NETWORKS[meta.net].name}.`];
+      ? `Found ${rows.length} capture(s) of this post on ${NETWORKS[meta.net].name}.${shownNote}`
+      : `Found ${rows.length} capture(s) for @${meta.id} on ${NETWORKS[meta.net].name}.${shownNote}`];
     if (meta.counts && (meta.counts.wayback || meta.counts.arquivo || meta.counts.ghostarchive || meta.counts.commoncrawl)) {
       const parts = [];
       if (meta.counts.wayback || meta.counts.arquivo || meta.counts.ghostarchive || meta.counts.commoncrawl) parts.push(`Wayback: ${meta.counts.wayback || 0}`);
@@ -114,8 +115,16 @@ function finishSearch(rows, rowSources, limit, meta){
     }
     if (meta.stopped) bits.push("Search stopped early — partial results.");
     if (meta.failed) bits.push(meta.failed + " request(s) didn't answer — results may be incomplete.");
-    if (meta.failedArquivo && !meta.failedWayback) bits.push("Arquivo.pt didn't answer — showing Wayback results only.");
-    if (meta.failedWayback && !meta.failedArquivo) bits.push("The Wayback Machine didn't answer — showing Arquivo.pt results only.");
+    // "Showing X only" is only true when the failed source
+    // contributed no rows; a partial failure (one pattern of
+    // several) must not claim the other source is all there is.
+    const counts = meta.counts || {};
+    if (meta.failedArquivo) bits.push(counts.arquivo
+      ? "Arquivo.pt didn't answer for part of the search — some captures may be missing."
+      : "Arquivo.pt didn't answer — showing Wayback results only.");
+    if (meta.failedWayback) bits.push(counts.wayback
+      ? "The Wayback Machine didn't answer for part of the search — some captures may be missing."
+      : "The Wayback Machine didn't answer — showing Arquivo.pt results only.");
     if (meta.failedGhostarchive) bits.push("Ghostarchive didn't answer — its captures are missing from these results.");
     if (meta.failedCommoncrawl) bits.push("Common Crawl index didn't answer — its captures are missing from these results.");
     if (meta.arquivoNote) bits.push(meta.arquivoNote);
@@ -125,4 +134,11 @@ function finishSearch(rows, rowSources, limit, meta){
   }
   renderRows(rows.slice(0, limit), rowSources.slice(0, limit));
   if (rows.length) { recordHistory(meta.net, meta.id, rows.length); recordUsage(); }
+  // Cross-page rows (web/state.js): persist the full sorted list so
+  // the research tools on research.html see the same captures. The
+  // setLastRows call inside renderRows already saved the rows
+  // without meta; this overwrites it with what the search was.
+  if (typeof window !== "undefined" && window.WS_STATE) {
+    try { window.WS_STATE.saveRows(rows, rows.map(function () { return null; }), rowSources, { id: meta.id, net: meta.net, url: meta.url || null, mode: meta.url ? "url" : "search" }); } catch (e) {}
+  }
 }

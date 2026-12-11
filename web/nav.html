@@ -1,0 +1,26 @@
+<!-- Shared site nav — CANONICAL COPY. There is no build step and no
+     templating, so each page carries its own copy of this block.
+     Keep the link list identical everywhere; only aria-current="page"
+     moves to the current page's link, and the wordmark href stays "/".
+     The wordmark text is rewritten per subdomain by web/branding.js
+     (.nav-wordmark); the static text here is the apex fallback.
+     "Sign in" goes to the dashboard, where the sign-in form lives
+     (#account-status) — the nav never duplicates the homepage's
+     #auth-area mount, so the sign-in wiring is untouched.
+     Pages carrying the nav: index.html, pricing.html, research.html,
+     dashboard.html, trust.html, guides/index.html + the 10 guide pages.
+     Root-relative hrefs so the same block works at every depth. -->
+<nav class="topnav" aria-label="Site">
+  <div class="topnav-inner">
+    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
+    <div class="nav-links">
+      <a href="/" aria-current="page">Search</a>
+      <a href="/pricing.html">Pricing</a>
+      <a href="/research.html">Research tools</a>
+      <a href="/guides/">Guides</a>
+      <a href="/trust.html">Trust &amp; safety</a>
+      <a href="/dashboard.html">Dashboard</a>
+    </div>
+    <a class="nav-signin" href="/dashboard.html">Sign in</a>
+  </div>
+</nav>

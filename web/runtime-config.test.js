@@ -43,10 +43,51 @@ check("merge: nothing anywhere -> both disabled",
   eq(RC.merge({}, null), {
     clerk: { publishable_key: null, enabled: false },
     turnstile: { site_key: null, enabled: false },
+    clerkStaticFallbackBlocked: false,
   }));
 check("merge: enabled follows the effective key",
   RC.merge(STATIC_DEV, null).clerk.enabled === true &&
   RC.merge(STATIC_DEV, null).turnstile.enabled === false);
+
+/* --- production-host guard (2026-11-27): a production host whose
+ * endpoint answers without a Clerk key must NOT silently use the
+ * static dev key — production sign-ins would land on the dev Clerk
+ * instance. The guard fires only when the endpoint responded. --- */
+const PROD = "deletedproof.northforgelabs.dev";
+const APP_PROD = "app.deletedproof.northforgelabs.dev";
+const PREVIEW = "develop.deletedproof.pages.dev";
+const ENDPOINT_NO_KEY = { clerk: { publishable_key: null, enabled: false }, turnstile: { site_key: "0x4AAAAAA", enabled: true } };
+check("guard: prod host + endpoint no key -> clerk disabled, fallback blocked",
+  (function () {
+    var m = RC.merge(STATIC_DEV, ENDPOINT_NO_KEY, PROD);
+    return m.clerk.publishable_key === null && m.clerk.enabled === false && m.clerkStaticFallbackBlocked === true;
+  })());
+check("guard: prod subdomain + endpoint no key -> blocked too",
+  (function () {
+    var m = RC.merge(STATIC_DEV, ENDPOINT_NO_KEY, APP_PROD);
+    return m.clerk.publishable_key === null && m.clerkStaticFallbackBlocked === true;
+  })());
+check("guard: prod host + endpoint live key -> live key wins, not blocked",
+  (function () {
+    var m = RC.merge(STATIC_DEV, { clerk: { publishable_key: "pk_live_prod456", enabled: true }, turnstile: { site_key: "0x4AAAAAA", enabled: true } }, PROD);
+    return m.clerk.publishable_key === "pk_live_prod456" && m.clerkStaticFallbackBlocked === false;
+  })());
+check("guard: preview host + endpoint no key -> static dev fallback still applies",
+  (function () {
+    var m = RC.merge(STATIC_DEV, ENDPOINT_NO_KEY, PREVIEW);
+    return m.clerk.publishable_key === "pk_test_dev123" && m.clerkStaticFallbackBlocked === false;
+  })());
+check("guard: prod host + endpoint fetch failed (null) -> static fallback still applies",
+  (function () {
+    var m = RC.merge(STATIC_DEV, null, PROD);
+    return m.clerk.publishable_key === "pk_test_dev123" && m.clerkStaticFallbackBlocked === false;
+  })());
+check("guard: no hostname -> old fallback behaviour (existing tests above cover this)",
+  RC.merge(STATIC_DEV, ENDPOINT_NO_KEY).clerk.publishable_key === "pk_test_dev123");
+check("isProductionHost: apex + subdomains yes, pages.dev + localhost no",
+  RC.isProductionHost(PROD) && RC.isProductionHost(APP_PROD) &&
+  !RC.isProductionHost(PREVIEW) && !RC.isProductionHost("localhost") &&
+  !RC.isProductionHost("") && !RC.isProductionHost(null));
 
 /* --- get(): fetch once, cache, fall back honestly --- */
 async function runAsync() {
@@ -84,6 +125,17 @@ async function runAsync() {
   const unset = await RC.get(STATIC_DEV, emptyEnv);
   check("get: endpoint with no keys set falls back to static",
     unset.clerk.publishable_key === "pk_test_dev123" && unset.turnstile.enabled === false);
+
+  // Production-host guard through get(): same endpoint, different host.
+  RC._reset();
+  const prodBlocked = await RC.get(STATIC_DEV, emptyEnv, PROD);
+  check("get: prod host + endpoint no key -> clerk disabled, fallback blocked",
+    prodBlocked.clerk.publishable_key === null && prodBlocked.clerk.enabled === false &&
+    prodBlocked.clerkStaticFallbackBlocked === true);
+  RC._reset();
+  const previewOk = await RC.get(STATIC_DEV, emptyEnv, PREVIEW);
+  check("get: preview host + endpoint no key -> static dev fallback still applies",
+    previewOk.clerk.publishable_key === "pk_test_dev123" && previewOk.clerkStaticFallbackBlocked === false);
 }
 
 runAsync().then(() => {

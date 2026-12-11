@@ -64,7 +64,7 @@ def test_pro_licence_unlocks_pro_tier_on_index(page):
     assert not page.locator("#json").is_disabled(), "JSON export must unlock on Pro"
     # Tier survives a reload (localStorage).
     page.reload()
-    page.wait_for_selector("#plans .plan")
+    page.wait_for_selector("#go")
     assert "Pro Pack" in page.locator("#tier-badge").inner_text()
 
 

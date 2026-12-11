@@ -1,18 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Single-page app: one real URL. The in-page sections (#search,
-     #presets, #pricing) are anchors, not separate pages, so they are
-     not listed as URLs here. Add a URL per page when preset landing
-     pages become real files (see docs/seo-plan.md). -->
+<!-- The search console (/) is one page; Pricing and Research tools
+     are real pages now, so they are listed as URLs. The in-page
+     sections (#search, #presets) are anchors, not separate pages, so
+     they are not listed as URLs here. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://deletedproof.northforgelabs.dev/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://deletedproof.northforgelabs.dev/pricing.html</loc>
+    <lastmod>2026-11-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://deletedproof.northforgelabs.dev/research.html</loc>
+    <lastmod>2026-11-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://deletedproof.northforgelabs.dev/trust.html</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-11-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

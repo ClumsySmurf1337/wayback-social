@@ -1,11 +1,11 @@
 /* Evidence-pack report counting (issue #15) — local-first.
  *
- * Studio includes 10 evidence-pack reports. Evidence packs are built
- * outside the browser (the CLI / download tool), so the dashboard
- * counts them by hand: the "Log a report" button records one, and the
- * dashboard shows used / included. Server-side counting against D1
- * replaces this when the Paddle go-live lands (docs/paddle-webhook.md)
- * — this module is the local stand-in, and it says so on the page.
+ * Studio includes 10 evidence-pack reports. Packs built on this
+ * site are counted automatically on the device (web/evidence-pack.js
+ * logs each build here); the dashboard's "Log a pack" button records
+ * a pack built elsewhere, and syncs that log to the server when it
+ * can (web/dashboard-server.js). Server-side counting against D1
+ * (functions/api/evidence-usage.js) merges with the local count.
  *
  * The count is namespaced per licence key (a short hash of the key —
  * a bucket label, not security; the key itself already lives in
@@ -18,9 +18,8 @@
  *   - used < included: logging records one more report.
  *   - used == included - 1: the next log is the last one (warning).
  *   - used == included: the pack is used up — further logging is
- *     blocked and the page offers the top-up (placeholder link to the
- *     pricing page; no purchase is invented — checkout is not
- *     connected yet).
+ *     blocked. Extra reports are not sold separately; the $15 top-up
+ *     buys text-fetch credits only (see pricing).
  *
  * No build step. Browser + Node (module.exports guard at the bottom).
  */
@@ -104,12 +103,12 @@
       return "Evidence packs are a Studio feature — upgrade to Studio for 10 included reports.";
     }
     if (used >= included) {
-      return "All " + included + " reports used up. Extra reports need a top-up — see pricing (checkout isn't connected yet).";
+      return "All " + included + " reports used up. Extra reports are not sold separately — the top-up adds text-fetch credits only.";
     }
     if (used === included - 1) {
-      return "1 report left in your Studio pack — log the next one carefully, then top up.";
+      return "1 report left in your Studio pack — the next pack you build is the last included one.";
     }
-    return "Studio includes " + included + " evidence-pack reports. Log each pack you build with the button above.";
+    return "Studio includes " + included + " evidence-pack reports. Packs built here are counted automatically; use the button above only for packs built elsewhere.";
   }
 
   var api = { keyHash: keyHash, usageKey: usageKey, getUsed: getUsed,

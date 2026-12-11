@@ -9,27 +9,28 @@
   per-subdomain brand server-side — the static text here is only the
   fallback for crawlers and no-JS visitors, never the repo name. -->
 <title>ArchiveCheck — Find deleted posts & check any profile in the archive</title>
-<meta name="description" content="Search archived posts from X, Instagram, TikTok, YouTube, Reddit and more — Wayback Machine, Arquivo.pt, Common Crawl and live APIs. Free search; packs from $9.">
+<meta name="description" content="Search archived posts from X, Instagram, TikTok, YouTube & more — Wayback Machine, Arquivo.pt, Ghostarchive, Common Crawl + live APIs. Free search; packs $9+.">
 <meta name="keywords" content="find deleted tweets, deleted instagram posts archive, catfish check archived posts, deleted posts archive, archived tweets, web archive search, arquivo.pt, common crawl social media search, wayback machine social media search">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://deletedproof.northforgelabs.dev/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ArchiveCheck">
 <meta property="og:title" content="ArchiveCheck — Find deleted posts & check any profile in the archive">
-<meta property="og:description" content="Search archived posts from X, Instagram, TikTok, YouTube, Reddit and more — Wayback Machine, Arquivo.pt, Common Crawl and live APIs. Free search; packs from $9.">
+<meta property="og:description" content="Search archived posts from X, Instagram, TikTok, YouTube & more — Wayback Machine, Arquivo.pt, Ghostarchive, Common Crawl + live APIs. Free search; packs $9+.">
 <meta property="og:url" content="https://deletedproof.northforgelabs.dev/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ArchiveCheck — Find deleted posts & check any profile in the archive">
-<meta name="twitter:description" content="Search archived posts from X, Instagram, TikTok, YouTube, Reddit and more — Wayback Machine, Arquivo.pt, Common Crawl and live APIs. Free search; packs from $9.">
+<meta name="twitter:description" content="Search archived posts from X, Instagram, TikTok, YouTube & more — Wayback Machine, Arquivo.pt, Ghostarchive, Common Crawl + live APIs. Free search; packs $9+.">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ArchiveCheck","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Windows, macOS, Linux","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"9","priceCurrency":"USD","name":"Starter"},{"@type":"Offer","price":"19","priceCurrency":"USD","name":"Pro Pack"},{"@type":"Offer","price":"49","priceCurrency":"USD","name":"Studio"},{"@type":"Offer","price":"59","priceCurrency":"USD","name":"All-in Bundle"},{"@type":"Offer","price":"15","priceCurrency":"USD","name":"Text-fetch top-up (500 credits)"}],"description":"Search archived posts from X, Instagram, TikTok, YouTube, Reddit and more — Wayback Machine, Arquivo.pt, Common Crawl and live APIs. Free search; packs from $9."}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ArchiveCheck","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Windows, macOS, Linux","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"9","priceCurrency":"USD","name":"Starter"},{"@type":"Offer","price":"19","priceCurrency":"USD","name":"Pro Pack"},{"@type":"Offer","price":"49","priceCurrency":"USD","name":"Studio"},{"@type":"Offer","price":"59","priceCurrency":"USD","name":"All-in Bundle"},{"@type":"Offer","price":"15","priceCurrency":"USD","name":"Text-fetch top-up (500 credits)"}],"description":"Search archived posts from X, Instagram, TikTok, YouTube & more — Wayback Machine, Arquivo.pt, Ghostarchive, Common Crawl + live APIs. Free search; packs $9+."}
 </script>
 <link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css">
 <link rel="stylesheet" href="vendor/flatpickr/dark.css">
+<link rel="stylesheet" href="site.css">
 <style>
 :root{--bg:#0f1220;--card:#171b2e;--line:#2a3050;--text:#eef0ff;--muted:#9aa3c7;--accent:#7c8cff;--accent2:#4ade80;--warn:#fbbf24}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
-a{color:var(--accent)}header{max-width:1020px;margin:0 auto;padding:48px 20px 8px}
+a{color:var(--accent)}header{max-width:1020px;margin:0 auto;padding:32px 20px 8px}
 h1{font-size:42px;margin:0 0 8px}h1 span{color:var(--accent)}
 .sub{color:var(--muted);font-size:18px;max-width:640px}
 main{max-width:1020px;margin:0 auto;padding:20px}
@@ -48,34 +49,26 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px
 th{color:var(--muted)}td a{word-break:break-all}
 .muted{color:var(--muted);font-size:14px}.stats{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}
 .stats b{font-size:22px;display:block}
-.pricing{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
-.strike{color:var(--muted);text-decoration:line-through;font-size:18px;margin-right:6px}
-@media(max-width:760px){.pricing{grid-template-columns:1fr}}
-.plan{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
-.plan.featured{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.plan h3{margin:0}.price{font-size:34px;margin:8px 0}.price small{font-size:14px;color:var(--muted)}
-.plan ul{padding-left:18px;color:var(--muted);line-height:1.7}
-.plan button{width:100%;margin-top:10px}
-.badge{display:inline-block;background:var(--accent);color:#fff;font-size:11px;padding:3px 8px;border-radius:99px}
 #notice{color:var(--warn)}footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:13px}
-dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:420px}
-dialog::backdrop{background:rgba(0,0,0,.6)}
 /* Search-job progress + controls (web/search-job.js) */
 #job-progress{margin:14px 0 0}
-#job-bar,#batch-bar,#diff-bar{height:8px;background:#0f1220;border:1px solid var(--line);border-radius:99px;overflow:hidden}
-#job-fill,#batch-fill,#diff-fill{height:100%;width:0%;background:var(--brand-accent,#1F9D63);transition:width .3s}
-#job-text,#batch-text,#diff-text{margin:6px 0 0;font-size:13px;color:var(--muted)}
-#job-progress .btn2,#batch-progress .btn2,#diff-progress .btn2{padding:8px 14px;font-size:14px;margin:8px 6px 0 0}
-#job-progress .btn2:disabled,#batch-progress .btn2:disabled,#diff-progress .btn2:disabled{opacity:.4;cursor:default}
+#job-bar{height:8px;background:#0f1220;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+#job-fill{height:100%;width:0%;background:var(--brand-accent,#1F9D63);transition:width .3s}
+#job-text{margin:6px 0 0;font-size:13px;color:var(--muted)}
+#job-progress .btn2{padding:8px 14px;font-size:14px;margin:8px 6px 0 0}
+#job-progress .btn2:disabled{opacity:.4;cursor:default}
 /* Toasts (search-job.js showToast) */
 #toasts{position:fixed;right:16px;bottom:16px;max-width:min(420px,90vw);z-index:50}
 .toast{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 14px;margin-top:8px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 .toast-warn{border-left-color:var(--warn)}
 .toast-error{border-left-color:#e5484d}
-/* Honest-limits box under the presets (issue #9): the preset's own
- * ethics line + the universal limits. Filled by modes.js. */
-.limits-box{border:1px solid var(--line);border-left:4px solid var(--brand-accent,#1F9D63);background:#0f1220;border-radius:10px;padding:12px 16px;margin:12px 0 0;font-size:14px;color:var(--muted);line-height:1.6}
-.limits-box b{color:var(--text)}
+/* How it works — three steps, after the hero (Hunchly's
+ * Capture → Organize → Report, ProofSnap's three capture cards). */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:640px){.steps{grid-template-columns:1fr}}
+.steps .step b{display:block;font-size:15px;margin-bottom:4px}
+.steps .step b span{color:var(--brand-accent,#1F9D63)}
+.steps .step p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
 /* Footer nav: the footer element itself is rewritten server-side per
  * brand (functions/_middleware.js SetText), so links live here, above
  * it. NOTE: never write a literal tag name inside a style comment —
@@ -97,16 +90,38 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <style>.preset[aria-pressed="true"]{border-color:var(--brand-accent,#1F9D63);color:var(--brand-accent,#1F9D63)}</style>
 <script src="branding.js"></script>
 </head>
-<body>
+<body data-brand-page="full">
+<nav class="topnav" aria-label="Site">
+  <div class="topnav-inner">
+    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
+    <div class="nav-links">
+      <a href="/" aria-current="page">Search</a>
+      <a href="/pricing.html">Pricing</a>
+      <a href="/research.html">Research tools</a>
+      <a href="/guides/">Guides</a>
+      <a href="/trust.html">Trust &amp; safety</a>
+      <a href="/dashboard.html">Dashboard</a>
+    </div>
+    <a class="nav-signin" href="/dashboard.html">Sign in</a>
+  </div>
+</nav>
 <header>
   <h1>Archive<span>Check</span></h1>
   <p class="sub">Check the archive before you trust the profile.</p>
-  <p class="muted">Sources: live search on this page checks the Wayback Machine, Arquivo.pt, Ghostarchive and Common Crawl — pick one or all below. Other sources — multi-archive TimeMaps (MemGator), and live Bluesky, Mastodon and YouTube posts — are covered by the full ArchiveCheck product, not by this page.</p>
+  <p class="muted">Every search checks the Wayback Machine, Arquivo.pt, Ghostarchive and Common Crawl together, and merges the results into one list. Other sources — multi-archive TimeMaps (MemGator), and live Bluesky, Mastodon and YouTube posts — are covered by the open-source ArchiveCheck tool on GitHub, not by this page.</p>
   <p><span class="pill good">X · Reddit · Bluesky · Mastodon — good archive</span> <span class="pill">Instagram · TikTok · YouTube · Threads — moderate</span> <span class="pill poor">LinkedIn · Pinterest — thin</span></p>
   <p><span class="pill" id="tier-badge">Free tier — 25 captures/search</span> <a href="dashboard.html">My dashboard</a> · <a href="#licence">Enter licence key</a></p>
   <p id="auth-area"><span class="muted">Sign-in loading…</span></p>
 </header>
 <main>
+  <section class="card" aria-label="How it works">
+    <div class="steps">
+      <div class="step"><b><span>1.</span> Search a handle — or paste one post URL</b><p>Pick a network and a handle, or paste a full post URL to check that one post. No account, nothing uploaded.</p></div>
+      <div class="step"><b><span>2.</span> Every archive is checked, results merged</b><p>Wayback, Arquivo.pt, Ghostarchive and Common Crawl run together; the same capture in two archives shows once. Caps apply to the merged list.</p></div>
+      <div class="step"><b><span>3.</span> Export, or build an evidence pack</b><p>Download CSV or JSON, or build a dated evidence pack from the results — on the <a href="research.html">Research tools</a> page.</p></div>
+    </div>
+  </section>
+
   <section class="card" id="presets">
     <h2 style="margin-top:0">What will you check?</h2>
     <p class="muted">Pick a starting point — each preset loads the console with the right search. Same tool, same archive, same limits.</p>
@@ -119,8 +134,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button class="btn2 preset" data-preset="journalist">Journalist / OSINT</button>
       <button class="btn2 preset" data-preset="researcher">Researcher</button>
     </p>
-    <p class="muted" id="preset-desc">Public archived posts only — a match proves a post existed on a date, not who wrote it or why it was deleted. Found ≠ guilty. Not found ≠ not real.</p>
-    <p class="limits-box" id="preset-limits"><b>Honest limits:</b> Public archived posts only. No private messages, no account access, no location tracking, no real-time monitoring, no face recognition, no verdicts, no minors. Found ≠ guilty. Not found ≠ not real. <a href="trust.html">Trust &amp; safety</a></p>
+    <p class="muted">What we check — and what we never do: <a href="trust.html">Trust &amp; safety</a>.</p>
   </section>
 
   <section class="card" id="search">
@@ -134,18 +148,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <div><label>Or a single post URL — check one post, any network</label><input id="post-url" placeholder="https://x.com/jack/status/20" autocomplete="off"></div>
     </div>
     <p class="muted">Paste a full post URL to check that one post instead of a whole handle — the network is detected from the link. Works on every plan, like a handle search; only the captures-per-search cap applies (Free: 25). Leave it empty to search by handle. A post URL and a keyword can't be searched together.</p>
-    <p><label style="display:inline"><input type="checkbox" id="broad" style="width:auto"> All networks — check this handle on every network (Free: 3 networks · Starter: 7 · Pro / Studio: all 14)</label></p>
     <div class="row">
-      <div><label>Archive source</label><select id="source">
-        <option value="wayback" selected>Wayback Machine (CDX)</option>
-        <option value="arquivo">Arquivo.pt</option>
-        <option value="ghostarchive">Ghostarchive</option>
-        <option value="commoncrawl">Common Crawl</option>
-        <option value="both">All archives</option>
-      </select></div>
-      <div><label>Keyword — Arquivo.pt full-text (Pro)</label><input id="keyword" placeholder="e.g. twttr" disabled></div>
+      <div><label>Keyword — Arquivo.pt full-text (Pro)</label><input id="keyword" placeholder="e.g. twttr"></div>
+      <div><label>&nbsp;</label><p class="muted" style="margin:0">Every search checks all four archives — no source to pick. Arquivo.pt keyword search is the only archive-specific option, and it needs Pro.</p></div>
     </div>
-    <p class="muted" id="source-note">Wayback Machine (CDX) — the main archive; the broadest coverage by network.</p>
+    <p><label style="display:inline"><input type="checkbox" id="broad" style="width:auto"> All networks — check this handle on every network (Free: 3 networks · Starter: 7 · Pro / Studio: all 14)</label> <span class="muted">All-network search checks the Wayback Machine for each network.</span></p>
     <div class="row">
       <div><label>From (optional) — pick a date</label><div class="date-wrap"><input id="from" placeholder="20200101" inputmode="numeric"><button type="button" class="btn2 date-clear" id="from-clear" title="Clear the From date">×</button></div></div>
       <div><label>To (optional) — pick a date</label><div class="date-wrap"><input id="to" placeholder="20231231" inputmode="numeric"><button type="button" class="btn2 date-clear" id="to-clear" title="Clear the To date">×</button></div></div>
@@ -170,110 +177,26 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <p id="actions" hidden><button class="btn2" id="csv">Download CSV</button> <button class="btn2" id="json">Download JSON</button> <button class="btn2 evidence-pack-btn">Evidence pack (Studio)</button></p>
   </section>
 
-  <section class="card" id="osint-tools">
-    <h2 style="margin-top:0">Research tools — batch, deleted diff, citations</h2>
-    <p class="muted">For teams, researchers and newsrooms. Batch runs the same archive search across many handles; deleted diff checks each post live and marks it live / deleted / unknown; citations turn the results on screen into a citable list. Same archive, same tier caps, same honest limits — <a href="trust.html">Trust &amp; safety</a>.</p>
-    <p><button class="btn2" id="osint-toggle" aria-pressed="false">Research tools — batch, deleted diff, citations</button></p>
-    <div id="osint-panels" hidden>
-      <p>
-        <button class="btn2" data-osint-tab="batch" aria-pressed="true">Batch</button>
-        <button class="btn2" data-osint-tab="diff" aria-pressed="false">Deleted diff</button>
-        <button class="btn2" data-osint-tab="citations" aria-pressed="false">Citations</button>
-      </p>
-
-      <div id="osint-panel-batch">
-        <p class="muted">One target per line: <code>NETWORK @handle</code> — e.g. <code>x jack</code>, <code>instagram nasa</code>. Lines starting with <code>#</code> are comments. Your tier runs up to its batch cap at a time (Free: 3 · Starter: 10 · Pro: 50 · Studio: 200) — extra lines wait for the next run.</p>
-        <label>Targets</label>
-        <textarea id="batch-lines" rows="6" placeholder="x jack&#10;instagram nasa&#10;bluesky bsky.app" style="width:100%"></textarea>
-        <div class="row">
-          <div><label>Captures per target</label><input id="batch-limit" type="number" value="20" min="1" max="1000"></div>
-          <div><label>&nbsp;</label><button class="btn" id="batch-go" style="width:100%">Run batch</button></div>
-        </div>
-        <div id="batch-progress" hidden>
-          <div id="batch-bar"><div id="batch-fill"></div></div>
-          <p id="batch-text"></p>
-          <button type="button" class="btn2" id="batch-pause">Pause</button>
-          <button type="button" class="btn2" id="batch-stop">Stop</button>
-          <button type="button" class="btn2" id="batch-resume">Resume</button>
-        </div>
-        <p id="batch-status" class="muted"></p>
-        <div id="batch-results"></div>
-        <p id="batch-actions" hidden><button class="btn2" id="batch-csv">Download CSV</button> <button class="btn2" id="batch-json">Download JSON</button> <button class="btn2 evidence-pack-btn">Evidence pack (Studio)</button></p>
-      </div>
-
-      <div id="osint-panel-diff" hidden>
-        <p class="muted">One handle, one network — each archived post is checked live and marked <b>live</b>, <b>deleted</b>, or <b>unknown</b>. Unknown means the live site was login-walled or errored — it is never counted as deleted. Every row keeps its Wayback snapshot link. Deleted diff is a Starter feature (free tier: search + CSV only).</p>
-        <div class="row">
-          <div><label>Network</label><select id="diff-network"></select></div>
-          <div><label>Handle / username (no @)</label><input id="diff-handle" placeholder="jack" value="jack"></div>
-        </div>
-        <div class="row">
-          <div><label>From (optional) — YYYYMMDD</label><input id="diff-from" placeholder="20200101" inputmode="numeric"></div>
-          <div><label>To (optional) — YYYYMMDD</label><input id="diff-to" placeholder="20231231" inputmode="numeric"></div>
-          <div><label>&nbsp;</label><button class="btn" id="diff-go" style="width:100%">Run deleted diff</button></div>
-        </div>
-        <p><label style="display:inline"><input type="checkbox" id="diff-only-deleted" style="width:auto"> Only deleted — show deleted posts only</label></p>
-        <div id="diff-progress" hidden>
-          <div id="diff-bar"><div id="diff-fill"></div></div>
-          <p id="diff-text"></p>
-          <button type="button" class="btn2" id="diff-pause">Pause</button>
-          <button type="button" class="btn2" id="diff-stop">Stop</button>
-          <button type="button" class="btn2" id="diff-resume">Resume</button>
-        </div>
-        <p id="diff-status" class="muted"></p>
-        <div style="overflow-x:auto"><table id="diff-table" hidden><thead><tr><th>Archived</th><th>Post</th><th>Snapshot</th><th>Live</th></tr></thead><tbody id="diff-results"></tbody></table></div>
-        <p id="diff-actions" hidden><button class="btn2" id="diff-csv">Download CSV</button> <button class="btn2" id="diff-json">Download JSON</button> <button class="btn2 evidence-pack-btn">Evidence pack (Studio)</button></p>
-      </div>
-
-      <div id="osint-panel-citations" hidden>
-        <p class="muted">Build a citable list from the results already on screen — a deleted-diff run's verdicts, or a plain search's captures. Each citation carries the archived URL, the Wayback timestamp, the snapshot link, the live verdict, and the retrieval date.</p>
-        <p class="limits-box"><b>Triage, not court-ready.</b> Found ≠ guilty. Not found ≠ not real. A citation proves a post existed on the archived date — not who wrote it, why it was deleted, or intent. Verify each snapshot yourself at web.archive.org before relying on it in a filing.</p>
-        <p><label style="display:inline"><input type="checkbox" id="cite-live" style="width:auto"> Include live verdicts — check each post live now (takes a few seconds)</label></p>
-        <p><button class="btn" id="cite-build">Build citation list</button></p>
-        <p id="cite-status" class="muted"></p>
-        <label>Citation list — copy the text, or download it below</label>
-        <textarea id="cite-output" rows="10" readonly style="width:100%"></textarea>
-        <p id="cite-actions" hidden><button class="btn2" id="cite-copy">Copy to clipboard</button> <button class="btn2" id="cite-md">Download .md</button> <button class="btn2" id="cite-csv">Download .csv</button></p>
-      </div>
-    </div>
-  </section>
-
   <section class="card" id="licence">
     <h2 style="margin-top:0">Licence key — unlock your pack</h2>
-    <p class="muted">Licence keys unlock paid tiers. Keys are checked <b>in this browser only</b> and stored on this device — they are never sent anywhere. Your tier unlocks higher caps, more networks, more export formats, the deleted-diff, and more archive sources (Arquivo.pt, Common Crawl, multi-archive evidence packs in Studio).</p>
+    <p class="muted">Licence keys unlock paid tiers. Keys are checked <b>in this browser</b> and stored on this device. When you search, the key is sent only to our own server (as a header) so it can apply your tier's caps — never to the archives or anyone else. Your tier unlocks higher caps, more networks, more export formats, the deleted-diff, Arquivo.pt keyword search, and multi-archive evidence packs in Studio.</p>
     <div class="row">
-      <div><label>Licence key (DP1-…)</label><input id="licence-key" placeholder="DP1-PRO-XXXXXXXXXXXXXXXX-xxxxxxxx" autocomplete="off"></div>
+      <div><label>Licence key</label><input id="licence-key" placeholder="DP2-PRO-XXXXXXXXXXXXXXXX-…" autocomplete="off"></div>
       <div><label>&nbsp;</label><button class="btn" id="licence-verify" style="width:100%">Verify key</button></div>
       <div><label>&nbsp;</label><button class="btn2" id="licence-clear" style="width:100%">Remove key</button></div>
     </div>
     <p id="licence-status" class="muted"></p>
     <p class="muted">Signed in? <a href="dashboard.html">Link this key to your account</a> in My account, so your tier follows you across devices.</p>
-    <p class="muted"><b>Demo verification only:</b> keys tried here are checked locally against a public demo secret, so you can try the tier UI end to end. A demo key is <b>not a purchase</b> and proves nothing about payment. Once checkout is connected, real licence keys arrive by email after purchase and are verified server-side.</p>
+    <p class="muted"><b>Demo keys (DP1-…)</b> are checked locally against a public demo secret, so you can try the tier UI end to end. A demo key is <b>not a purchase</b> and proves nothing about payment. <b>Real keys (DP2-…)</b> arrive by email after purchase and are verified in this browser against the production public key. When you search, the key goes only to our own server (as a header) so it can apply your tier's caps. Sign in and link a key on the <a href="dashboard.html">dashboard</a> and your tier follows you across devices.</p>
   </section>
 
-  <section id="pricing">
-    <h2>Pricing — buy the pack, keep it forever</h2>
-    <p class="muted">Free search on this page, forever (25 captures per search). The packs are one-time purchases — no subscription. Cheaper than the rivals: Social Catfish is $27.48/mo, Spokeo $19.95/mo, Hunchly $169/yr — our Pro launch pack is $19 <b>once</b>. Checkout is live via Stripe (Paddle as the alternative with <code>?checkout=paddle</code>).</p>
-    <p class="muted" id="launch-note"></p>
-    <div class="pricing" id="plans"></div>
-  </section>
-
-  <section class="card" id="compare">
-    <h2 style="margin-top:0">Compare packs — every feature, side by side</h2>
-    <p class="muted">Studio is a finite pack: 10 evidence-pack reports, 200 batch targets, 25,000 captures per search, 5 seats. Every tier has a stated cap — the caps are the product.</p>
-    <div style="overflow-x:auto"><table id="chart"><thead><tr><th>Feature</th><th>Free</th><th>Starter</th><th>Pro</th><th>Studio</th><th>Bundle</th></tr></thead><tbody></tbody></table></div>
-    <p class="muted">Every tier has a stated cap — the caps are the product. Prices are one-time; there is no subscription and no renewal.</p>
-  </section>
-
-  <section class="card">
-    <h2 style="margin-top:0">Want more power?</h2>
-    <p class="muted">The same search is also available as a downloadable tool with batch watchlists, deleted-only diff and evidence-pack export. See the project on GitHub.</p>
-    <p><a href="https://github.com/ClumsySmurf1337/wayback-social">github.com/ClumsySmurf1337/wayback-social</a> · GPL-3.0 · Based on <a href="https://github.com/claromes/waybacktweets">waybacktweets</a> (Twitter-only)</p>
-    <p class="muted">Honest limits: archiving is uneven by network and by archive — some networks are barely saved anywhere, and live sources only know about posts that are still up. Post URLs that don't contain the username (YouTube watch URLs, Instagram /p/ codes, Pinterest pins) can't be listed per-user — paste the post URL in the single-post-URL field above to check that one post instead. Deleted posts keep their archived snapshot link.</p>
+  <section class="card" id="pricing-teaser">
+    <h2 style="margin-top:0">Pricing — free search, packs from $9</h2>
+    <p class="muted">Free search on this page, forever — 25 captures per search, no account. Packs are one-time purchases (Starter $9, Pro $19, Studio $49, Bundle $59), and subscriptions are coming: Starter $9/mo, Pro $19/mo, Studio $49/mo, or $90/$190/$490 a year (two months free). Cheaper than the rivals: Social Catfish is $27.48/mo, Spokeo $19.95/mo, Hunchly $169/yr — our Pro launch pack is $19 <b>once</b>. <a href="pricing.html">See all pricing</a>.</p>
   </section>
 </main>
 <nav class="footernav"><a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a> · <a href="dashboard.html">My dashboard</a> · <a href="https://github.com/ClumsySmurf1337/wayback-social">GitHub</a></nav>
-<footer>ArchiveCheck · Research / OSINT tool. Respect robots, terms of service and people's privacy.</footer>
+<footer>ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.</footer>
 
 <dialog id="dlg"><h3 id="dlgTitle" style="margin-top:0"></h3><p id="dlgBody" class="muted"></p><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></dialog>
 <dialog id="auth-modal"><div id="auth-mount"></div><p><button class="btn2" onclick="document.getElementById('auth-modal').close()">Close</button></p></dialog>
@@ -282,17 +205,18 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script src="runtime-config.js"></script>
 <script src="analytics.js"></script>
 <script src="licence.js"></script>
+<script src="state.js"></script>
 <script src="vendor/flatpickr/flatpickr.min.js"></script>
 <script src="search-job.js"></script>
 <script src="turnstile.js"></script>
 <script src="auth.js"></script>
 <script src="auth-ui.js"></script>
+<script src="api-auth.js"></script>
 <script src="url-alias.js"></script>
 <script src="url-mode.js"></script>
 <script src="console-fetch.js"></script>
 <script src="console.js"></script>
 <script src="render-rows.js"></script>
-<script src="pricing-ui.js"></script>
 <script src="datepickers.js"></script>
 <script src="presets-ui.js"></script>
 <script src="modes.js"></script>
@@ -302,8 +226,6 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script src="commoncrawl.js"></script>
 <script src="live-check.js"></script>
 <script src="evidence-usage.js"></script>
-<script src="batch.js"></script>
-<script src="diff.js"></script>
 <script src="citations.js"></script>
 <script src="zip-store.js"></script>
 <script src="evidence-pack.js"></script>

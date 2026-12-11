@@ -67,9 +67,21 @@
   // Fetch the server count and re-apply the display. Never throws
   // and never clears the local count: any failure leaves the
   // dashboard exactly as it was (local-first).
+  async function bearerHeaders() {
+    try {
+      var A = window.WS_AUTH;
+      if (A && A.getSessionToken) {
+        var token = await A.getSessionToken();
+        if (token) return { Authorization: "Bearer " + token };
+      }
+    } catch (e) {}
+    return null;
+  }
+
   async function refreshServerUsage() {
     var key = licenceKey();
-    if (!key) {
+    var auth = key ? null : await bearerHeaders();
+    if (!key && !auth) {
       state.serverUsed = null;
       state.serverNote = "";
       applyServerUsage();
@@ -77,8 +89,12 @@
     }
     var res, data;
     try {
-      res = await fetch("/api/evidence-usage?key=" + encodeURIComponent(key) +
-        "&local_used=" + localUsed());
+      // Licence-key path, or account path (pass/subscription
+      // allowance) when signed in without a stored key.
+      res = key
+        ? await fetch("/api/evidence-usage?key=" + encodeURIComponent(key) +
+            "&local_used=" + localUsed())
+        : await fetch("/api/evidence-usage", { headers: auth });
       data = await res.json().catch(function () { return {}; });
     } catch (e) {
       state.serverUsed = null;
@@ -141,15 +157,20 @@
   // when the tier includes 0 reports.
   async function syncLogToServer() {
     var key = licenceKey();
-    if (!key) return;
+    var auth = key ? null : await bearerHeaders();
+    if (!key && !auth) return;
     var idem = (window.crypto && window.crypto.randomUUID)
       ? window.crypto.randomUUID()
       : ("dash-" + Date.now() + "-" + Math.random().toString(36).slice(2));
     try {
+      var headers = { "content-type": "application/json" };
+      if (auth) headers.Authorization = auth.Authorization;
       var res = await fetch("/api/evidence-usage", {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: key, idempotency_key: idem }),
+        headers: headers,
+        body: JSON.stringify(key
+          ? { key: key, idempotency_key: idem }
+          : { idempotency_key: idem }),
       });
       var data = await res.json().catch(function () { return {}; });
       if (res.ok && data.source === "server") state.serverUsed = data.used;

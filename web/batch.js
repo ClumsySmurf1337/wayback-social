@@ -1,14 +1,19 @@
 /* OSINT research tools — batch mode + section routing
- * (issue #13 follow-up). Lives in the #osint-tools section of
- * index.html; osint. opens with it as the primary mode, legal. opens
- * with the Citations tab, app. opens it too. Other hosts keep it
- * collapsed behind a toggle — same tool, same caps, same archive.
+ * (issue #13 follow-up). Lives on research.html (it used to be the
+ * #osint-tools section of index.html); osint. opens with it as the
+ * primary mode, legal. opens with the Citations tab, app. opens it
+ * too. Other hosts keep it collapsed behind a toggle — same tool,
+ * same caps, same archive.
  *
  * Batch: paste `NETWORK @handle` lines (one per line, same format as
- * the CLI batch file), capped to the tier's batch_targets. Each
+ * the package batch file), capped to the tier's batch_targets. Each
  * target is one SearchJob step (progress + Pause / Stop / Resume
  * reuse web/search-job.js — no second job machine). Results are
- * grouped per target with CSV/JSON download.
+ * grouped per target with CSV/JSON download. Batch checks the
+ * Wayback Machine only (one archive per target); the merged
+ * all-archives search lives on the homepage, and the per-source
+ * filter on this page narrows the rows the citations and evidence
+ * pack below include — it does not change what batch runs.
  *
  * The deleted-diff mode lives in web/diff.js (same section, its own
  * file — one job per file); citations in web/citations.js; the
@@ -16,7 +21,7 @@
  * (window.WS_OSINT) and the tab/routing init live here.
  *
  * No build step. Browser + Node for the pure helpers (module.exports
- * guard at the bottom). No CLI text anywhere on the page.
+ * guard at the bottom). No external-tool text anywhere on the page.
  */
 "use strict";
 
@@ -69,6 +74,12 @@ function currentCapsLocal() {
 function setOsintRows(rows, nets, meta) {
   WS_OSINT.rows = rows; WS_OSINT.nets = nets; WS_OSINT.meta = meta;
   try { setLastRows(rows, nets); } catch (e) {}
+  // Cross-page rows (web/state.js): batch runs on research.html, so
+  // its rows are already where the tools are — but persisting them
+  // means a return visit (or a reload) still sees the last batch.
+  if (typeof window !== "undefined" && window.WS_STATE) {
+    try { window.WS_STATE.saveRows(rows, nets, rows.map(function () { return "wayback"; }), { id: null, net: null, url: null, mode: "batch", targets: (meta && meta.targets) || null }); } catch (e) {}
+  }
 }
 
 // One batch target: all its CDX patterns, deduped rows, failures counted.
@@ -104,6 +115,8 @@ function renderBatch(perTarget, totalTargets, stopped, skippedNote) {
   if (skippedNote) bits.push(skippedNote);
   if (stopped) bits.push("Stopped early — partial results.");
   if (failed.length) bits.push(failed.length + " target(s) didn't answer (" + failed.map(function (p) { return "@" + p.id; }).join(", ") + ") — results may be incomplete.");
+  const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+  if (gateMsg) bits.push(gateMsg);
   $("batch-status").textContent = bits.join(" ");
   const flat = [], nets = [];
   perTarget.forEach(function (p) { p.rows.forEach(function (r) { flat.push(r); nets.push(p.net); }); });
@@ -135,6 +148,14 @@ async function runBatch() {
     $("batch-status").textContent = skippedNote;
     if (!parsed.targets.length) return;
   }
+  // Bot check first (no-op when unconfigured): batch runs its own
+  // fetches, and on research.html there may never have been a
+  // console search to obtain a token first — without this, the
+  // proxy requests go out token-less.
+  if (!await ensureSearchToken()) {
+    $("batch-status").textContent = "Bot check didn't complete — no search was run. Try again.";
+    return;
+  }
   const caps = currentCapsLocal();
   const limit = Math.min(parseInt($("batch-limit").value) || 20, caps.archive_limit);
   let targets = parsed.targets;
@@ -142,7 +163,8 @@ async function runBatch() {
     $("batch-status").textContent = "Your tier runs " + caps.batch_targets + " batch targets at a time — running the first " + caps.batch_targets + " of " + targets.length + ".";
     targets = targets.slice(0, caps.batch_targets);
   } else {
-    $("batch-status").textContent = "Batch running: " + targets.length + " target(s)…";
+    if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
+  $("batch-status").textContent = "Batch running: " + targets.length + " target(s)…";
   }
   const SJ = window.WS_SEARCH_JOB;
   const perTarget = [];
@@ -183,7 +205,7 @@ function csvCell(v) { return "\"" + String(v == null ? "" : v).replace(/"/g, "\"
 function jsonExportAllowed() {
   if (currentCapsLocal().exports.includes("json")) return true;
   showDlg("JSON export needs Starter",
-    "Your tier exports CSV only. Starter ($9 launch) adds JSON; Pro adds JSONL + HTML. See Pricing below.");
+    "Your tier exports CSV only. Starter ($9 launch) adds JSON; Pro adds JSONL + HTML. See Pricing in the menu.");
   return false;
 }
 function downloadBatch(fmt) {

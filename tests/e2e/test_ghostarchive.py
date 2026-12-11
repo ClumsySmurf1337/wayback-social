@@ -1,5 +1,9 @@
 """E2E: Ghostarchive as a web source (issue #8 follow-up, Track L) —
-the source selector in the console search form.
+every search runs ALL archives and merges the results
+(auto-search-all, 2026-11-27 layout split). There is no source
+picker on the homepage any more; the only per-source control is the
+filter on the research page, which narrows the rows the tools
+there see.
 
 Runs against the local dev server (scripts/dev-server.mjs, real
 middleware + real /api/ghostarchive Function) with MOCKED CDX and
@@ -83,7 +87,7 @@ def goto(page):
     # browser cannot reach — the step would hang on its 120s stall
     # bound and the test would time out.
     page.goto(DEV_BASE + "&arquivo=proxy", wait_until="domcontentloaded")
-    page.wait_for_selector("#plans .plan", timeout=15_000)
+    page.wait_for_selector("#go", timeout=15_000)
     return page
 
 
@@ -95,21 +99,24 @@ def run_search(page, expect):
     return page.locator("#status").inner_text()
 
 
-def test_ghostarchive_only_search(page, dev_server):
+def test_merged_search_includes_ghostarchive_rows(page, dev_server):
     mock_cdx(page)
     mock_ghostarchive(page)
+    mock_arquivo_empty(page)
+    mock_commoncrawl_empty(page)
     goto(page)
-    page.select_option("#source", "ghostarchive")
-    status = run_search(page, "Found 2 capture(s)")
-    assert "Ghostarchive: 2" in status
+    # No picker: the default search runs all archives and merges.
+    status = run_search(page, "Found 3 capture(s)")
+    assert "Ghostarchive: 1" in status
     rows = page.locator("#results tbody tr")
-    assert rows.count() == 2
-    for i in range(2):
+    assert rows.count() == 3
+    for i in range(3):
         cells = rows.nth(i).locator("td")
-        assert cells.nth(4).inner_text() == "Ghostarchive"
-        assert "ghostarchive.org/archive/" in cells.nth(2).locator("a").get_attribute("href")
-    # No Wayback link anywhere in the Ghostarchive-only table.
-    assert "web.archive.org" not in page.locator("#results").inner_text()
+        assert cells.nth(4).inner_text() in ("Wayback", "Ghostarchive")
+    # The Ghostarchive-only capture links to ghostarchive.org.
+    hrefs = [rows.nth(i).locator("td").nth(2).locator("a").get_attribute("href")
+             for i in range(3)]
+    assert "ghostarchive.org/archive/Zpgdp" in hrefs[2]
 
 
 def test_all_archives_merges_and_dedups(page, dev_server):
@@ -118,7 +125,6 @@ def test_all_archives_merges_and_dedups(page, dev_server):
     mock_arquivo_empty(page)
     mock_commoncrawl_empty(page)
     goto(page)
-    page.select_option("#source", "both")
     status = run_search(page, "Found 3 capture(s)")
     assert "Wayback: 2" in status and "Ghostarchive: 1" in status
     rows = page.locator("#results tbody tr")
@@ -140,29 +146,36 @@ def test_one_source_failing_leaves_the_other(page, dev_server):
     mock_arquivo_empty(page)
     mock_commoncrawl_empty(page)
     goto(page)
-    page.select_option("#source", "both")
     status = run_search(page, "Found 2 capture(s)")
     assert "Ghostarchive didn't answer" in status
     assert page.locator("#results tbody tr").count() == 2
 
 
-def test_ghostarchive_unsupported_network(page, dev_server):
+def test_ghostarchive_skipped_for_unsupported_network(page, dev_server):
+    """Ghostarchive has no per-handle listing for Instagram: the
+    merged search degrades gracefully — Wayback results plus an
+    honest note, not a hard error and no empty table."""
     mock_cdx(page)
     mock_ghostarchive(page)
+    mock_arquivo_empty(page)
+    mock_commoncrawl_empty(page)
     goto(page)
     page.select_option("#network", "instagram")
-    page.select_option("#source", "ghostarchive")
-    page.click("#go")
-    page.wait_for_function(
-        "document.getElementById('status').innerText.includes(\"Ghostarchive can't list\")",
-        timeout=15_000)
-    assert "Instagram" in page.locator("#status").inner_text()
-    assert page.locator("#results").is_hidden()
+    status = run_search(page, "Found 2 capture(s)")
+    assert "Ghostarchive has no per-handle listing for Instagram" in status
+    rows = page.locator("#results tbody tr")
+    assert rows.count() == 2
+    assert all(rows.nth(i).locator("td").nth(4).inner_text() == "Wayback"
+               for i in range(2))
 
 
-def test_ghostarchive_source_note(page, dev_server):
-    goto(page)
-    page.select_option("#source", "ghostarchive")
-    note = page.locator("#source-note").inner_text()
-    assert "Ghostarchive" in note
-    assert "uneven" in note
+def test_research_page_source_filter(page, dev_server):
+    """The per-source filter lives on the research page only: all
+    archives by default, one archive as an advanced override."""
+    from conftest import goto_research
+    goto_research(page)
+    assert page.locator("#source").count() == 1
+    assert page.locator("#source option").count() == 5
+    assert page.locator("#source").input_value() == "all"
+    assert "This filter only narrows the rows the tools below use" in \
+        page.locator(".research-filter").inner_text()

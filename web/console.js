@@ -31,8 +31,10 @@ const $ = id => document.getElementById(id);
 // search's results. modes.js (broad search) shares this variable.
 let activeJob = null;
 const sel = $("network");
-for (const [id,n] of Object.entries(NETWORKS)) {
-  const o = document.createElement("option"); o.value=id; o.textContent=`${n.name} — ${n.coverage} archive`; sel.appendChild(o);
+if (sel) {
+  for (const [id,n] of Object.entries(NETWORKS)) {
+    const o = document.createElement("option"); o.value=id; o.textContent=`${n.name} — ${n.coverage} archive`; sel.appendChild(o);
+  }
 }
 let lastRows = [];
 let lastId = ""; // identifier of the last search: the handle, or the
@@ -47,6 +49,13 @@ function setLastRows(rows, nets, sources){
   lastRows = rows;
   lastRowsNet = nets || rows.map(()=>null);
   lastRowsSource = sources || rows.map(()=> "wayback");
+  // Cross-page rows (web/state.js): the research tools run on
+  // research.html, a fresh page load — persist the rows there so the
+  // tools see the same captures as this search. Same tab only, never
+  // uploaded. finishSearch overwrites this with the search meta.
+  if (typeof window !== "undefined" && window.WS_STATE) {
+    try { window.WS_STATE.saveRows(lastRows, lastRowsNet, lastRowsSource, {}); } catch (e) {}
+  }
 }
 // The snapshot link for a row, by its source — Arquivo.pt rows link
 // to arquivo.pt, Ghostarchive rows to ghostarchive.org/archive/<id>,
@@ -70,14 +79,27 @@ function archiveLink(source, ts, orig, extra){
 }
 // Shared with the osint tools (batch.js, citations.js, evidence-pack.js):
 // the rows currently on screen, as CDX row arrays + their networks +
-// their sources.
+// their sources. On the research page a #source select narrows the
+// rows the tools see (the per-source filter, for evidence
+// provenance) — the search itself always ran all archives; this
+// only filters what citations / the evidence pack below include.
+// The homepage has no #source select, so its tools (none — they
+// moved) and exports see every row.
 if (typeof window !== "undefined") {
   window.WS_CONSOLE = {
-    getRows: function(){ return { rows: lastRows, nets: lastRowsNet, sources: lastRowsSource }; },
+    getRows: function(){
+      var bundle = { rows: lastRows, nets: lastRowsNet, sources: lastRowsSource };
+      var selEl = (typeof document !== "undefined") ? document.getElementById("source") : null;
+      var f = selEl ? selEl.value : "all";
+      if (f && f !== "all" && window.WS_STATE) {
+        return window.WS_STATE.filterBySource(bundle, f);
+      }
+      return bundle;
+    },
     archiveLink: archiveLink,
   };
 }
-function rowNet(i){ return lastRowsNet[i] || (typeof sel !== "undefined" ? sel.value : ""); }
+function rowNet(i){ return lastRowsNet[i] || (sel ? sel.value : ""); }
 function rowSource(i){ return lastRowsSource[i] || "wayback"; }
 function showDlg(t,b){ $("dlgTitle").textContent=t; $("dlgBody").textContent=b; $("dlg").showModal(); }
 // --- Tier + licence (v1.5) -------------------------------------------
@@ -131,17 +153,25 @@ function applyTier(){
 async function verifyLicence(){
   const key = $("licence-key").value.trim();
   const st = $("licence-status");
-  if (!key) { st.textContent = "Paste a key first (DP1-…)."; return; }
-  st.textContent = "Checking key locally (demo verification)…";
+  if (!key) { st.textContent = "Paste a key first."; return; }
+  st.textContent = "Checking key…";
   try {
-    const res = await LIC.verifyKey(key, cfg.LICENCE && cfg.LICENCE.demo_secret);
+    // verifyAnyKey dispatches DP1 (demo HMAC) vs DP2 (production Ed25519)
+    // — the old verifyKey call only accepted DP1, so a real bought key
+    // failed here with "malformed key".
+    const res = await LIC.verifyAnyKey(key, cfg.LICENCE && cfg.LICENCE.demo_secret);
     if (!res.valid) { st.textContent = "Invalid key: " + res.reason; return; }
+    // Only demo (DP1) keys get the demo flag — a real DP2 key is a purchase.
+    const isDemo = res.scheme !== "DP2";
     try {
       localStorage.setItem("ws_licence", key);
       localStorage.setItem("ws_licence_tier", res.tier);
-      localStorage.setItem("ws_licence_demo", "1"); // DEMO ONLY — see header
+      if (isDemo) localStorage.setItem("ws_licence_demo", "1");
+      else localStorage.removeItem("ws_licence_demo");
     } catch(e) {}
-    st.textContent = `Demo key accepted — ${LIC.tierLabel(res.tier)} tier preview unlocked on this device only. This is NOT a purchase: demo keys are checked locally against a public demo secret and prove nothing about payment. Real licence keys are verified server-side and arrive by email after purchase.`;
+    st.textContent = isDemo
+      ? `Demo key accepted — ${LIC.tierLabel(res.tier)} tier preview unlocked on this device only. This is NOT a purchase: demo keys are checked locally against a public demo secret and prove nothing about payment.`
+      : `Licence active — ${LIC.tierLabel(res.tier)} tier unlocked on this device. Verified against the production public key. When you search, the key is sent only to our own server (as a header) so it can apply your tier's caps — never to the archives or anyone else.`;
     applyTier();
   } catch(e) { st.textContent = "Verification failed: " + e.message; }
 }
@@ -198,22 +228,26 @@ async function search(demo){
     $("status").textContent = "From/To dates must be YYYYMMDD (e.g. 20200101) — pick a date from the calendar or clear the field. No search was run.";
     return;
   }
-  // Archive source (web/arquivo.js). Default: Wayback CDX — unchanged
-  // behaviour when the selector or arquivo.js is absent. The demo
-  // search is always Wayback (jack's first post, 2006).
+  // Archive sources (web/arquivo.js). Every search runs ALL archives
+  // and merges the results — there is no source picker on the
+  // homepage any more (auto-search-all). A #source select only
+  // exists on the research page, as a filter on the rows the tools
+  // there see, never as a search input — so when it is absent the
+  // search is "both". The demo search is always Wayback (jack's
+  // first post, 2006).
   const AQ = (typeof window !== "undefined") ? window.WS_ARQUIVO : null;
   if (AQ) AQ.syncSourceUI(); // presets toggle broad programmatically — re-sync the note
-  const source = demo ? "wayback" : ((AQ && $("source")) ? ($("source").value || "wayback") : "wayback");
+  const source = demo ? "wayback" : ((AQ && $("source")) ? ($("source").value || "both") : "both");
   const keywordEl = $("keyword");
   const keyword = (!demo && AQ && keywordEl && !keywordEl.disabled) ? keywordEl.value.trim() : "";
   if (keyword && !caps.keyword_search) {
     showDlg("Keyword search needs Pro",
-      "Arquivo.pt keyword search — full-text search filtered to this handle — is a Pro Pack feature ($19 launch, once). CDX mode (no keyword) works on every plan, and the Wayback Machine search is free.");
+      "Arquivo.pt keyword search — full-text search filtered to this handle — is a Pro Pack feature ($19 launch, once). Searching all archives without a keyword works on every plan.");
     return;
   }
   // Single-post-URL mode (Track K item 2, web/url-mode.js): a pasted
   // post URL searches that one post instead of a whole handle — the
-  // network is detected from the link, exactly like the CLI's --url.
+  // network is detected from the link, exactly like the package's --url.
   // No feature gate (plans.py has no url flag — verified); only the
   // captures-per-search cap applies. A bad URL is an honest error
   // and NO fetch runs. A URL and a keyword can't be searched
@@ -249,7 +283,7 @@ async function search(demo){
   let arquivoNote = "";
   // URL mode skips the per-handle-listing gate: Arquivo.pt CDX
   // answers any exact URL, so the X/Bluesky/Mastodon-only listing
-  // limit does not apply (same as the CLI's --url).
+  // limit does not apply (same as the package's --url).
   if (runArquivo && !keyword && !arquivoPatterns && !postUrl) {
     if (source === "arquivo") {
       $("status").textContent = "Arquivo.pt can't list " + NETWORKS[net].name + " posts by handle — its per-handle index covers X, Bluesky and Mastodon only. Type a keyword to search its full text (Pro), or search the Wayback Machine instead.";
@@ -283,6 +317,7 @@ async function search(demo){
     runCommoncrawl = false;
     commoncrawlNote = "Common Crawl isn't available — its captures are missing from these results.";
   }
+  if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
   $("go").disabled=true; $("status").textContent="Searching the archives — this can take 20–60s…"; $("notice").textContent="";
   const fa = $("fail-actions"); if (fa) fa.hidden = true;
   const seen=new Set(); let rows=[]; let rowSources=[];
@@ -306,8 +341,20 @@ async function search(demo){
   // command to run elsewhere. modes.js renders the retry / sample /
   // direct-CDX options; without it, a plain honest message.
   const fail = (q) => {
+    // A tier gate / rate limit / suspension is not an archive
+    // failure — show the server's prompt, not the retry UI.
+    const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+    if (gateMsg) { $("status").textContent = gateMsg; return; }
     if (window.WS_MODES) window.WS_MODES.showFailure(q);
     else $("status").textContent = "Live search didn't complete — the archive didn't answer in time. No results are shown, because none were returned.";
+  };
+  // finishSearch + gate note: partial results stay, and the gate
+  // prompt (e.g. keyword needs Pro) is appended, never swallowed
+  // into a plain "0 captures".
+  const finish = (r, rs, lim, meta) => {
+    finishSearch(r, rs, lim, meta);
+    const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
+    if (gateMsg) $("status").textContent += " " + gateMsg;
   };
   const failQ = {net, id, limit, from, to, demo, source, url: postUrl || null};
   try{
@@ -319,7 +366,7 @@ async function search(demo){
       let failed = 0, failedArquivo = 0, failedWayback = 0, failedGhostarchive = 0, failedCommoncrawl = 0, total = 0;
       if (runWayback) {
         // URL mode: one step, the exact URL — no {id} in it, so
-        // fetchSingle's replace is a no-op (same as the CLI).
+        // fetchSingle's replace is a no-op (same as the package).
         for (const pat of (postUrl ? [postUrl] : NETWORKS[net].patterns)) {
           total += 1;
           try {
@@ -350,7 +397,7 @@ async function search(demo){
         }
       }
       if (total && failed === total) { fail(failQ); return; }
-      finishSearch(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
+      finish(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
         failedGhostarchive, failedCommoncrawl,
         counts: (runArquivo || runGhostarchive || runCommoncrawl) ? counts : null,
         arquivoNote, ghostarchiveNote, commoncrawlNote, stopped: false, url: postUrl || null});
@@ -422,7 +469,7 @@ async function search(demo){
       const failedCommoncrawl = failedSteps.filter((r) => (r.label || "").indexOf("Common Crawl") === 0).length;
       const failedWayback = failed - failedArquivo - failedGhostarchive - failedCommoncrawl;
       if (job.state === "failed") { fail(failQ); return; }
-      finishSearch(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
+      finish(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
         failedGhostarchive, failedCommoncrawl,
         counts: (runArquivo || runGhostarchive || runCommoncrawl) ? counts : null,
         arquivoNote, ghostarchiveNote, commoncrawlNote, stopped: job.state === "stopped", url: postUrl || null});
@@ -433,12 +480,12 @@ async function search(demo){
     fail(failQ);
   }finally{ $("go").disabled=false; }
 }
-$("go").onclick=()=>search(false);
-$("demo").onclick=()=>search(true);
+const goEl = $("go"); if (goEl) goEl.onclick=()=>search(false);
+const demoEl = $("demo"); if (demoEl) demoEl.onclick=()=>search(true);
 function download(name, text, type){
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click();
 }
-$("csv").onclick=()=>{
+const csvEl = $("csv"); if (csvEl) csvEl.onclick=()=>{
   // Source is the last column (additive — the archived_post_url
   // column keeps its position). An Arquivo.pt row's snapshot link
   // points to arquivo.pt, never web.archive.org.
@@ -446,10 +493,10 @@ $("csv").onclick=()=>{
   const body=lastRows.map((r,i)=>[rowNet(i),lastId || $("handle").value,r[1],r[2],archiveLink(rowSource(i),r[1],r[2],r[7]),r[4],r[3],rowSource(i)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
   download("archivecheck-captures.csv", head+body, "text/csv");
 };
-$("json").onclick=()=>{
+const jsonEl = $("json"); if (jsonEl) jsonEl.onclick=()=>{
   if (!currentCaps().exports.includes("json")) {
     showDlg("JSON export needs Starter",
-      "The Free tier exports CSV only. Starter ($9 launch) unlocks JSON — see Pricing below.");
+      "The Free tier exports CSV only. Starter ($9 launch) unlocks JSON — see Pricing in the menu.");
     return;
   }
   download("archivecheck-captures.json", JSON.stringify(lastRows.map((r,i)=>({network:rowNet(i),identifier:lastId || $("handle").value,archived_timestamp:r[1],original_post_url:r[2],archived_post_url:archiveLink(rowSource(i),r[1],r[2],r[7]),archived_statuscode:r[4],archived_mimetype:r[3],source:rowSource(i)})),null,2), "application/json");
@@ -458,11 +505,15 @@ $("json").onclick=()=>{
 // stays under the ~500-line ceiling). It initialises itself at load,
 // right after this file. The plain YYYYMMDD inputs still work if it
 // fails to load.
-$("licence-verify").onclick=()=>verifyLicence();
-$("licence-clear").onclick=()=>clearLicence();
+// Load-time wiring is guarded: console.js also loads on
+// research.html, which has no search form or licence card — the
+// tools there use the same globals, and a missing element must
+// never throw at load.
+const lvEl = $("licence-verify"); if (lvEl) lvEl.onclick=()=>verifyLicence();
+const lcEl = $("licence-clear"); if (lcEl) lcEl.onclick=()=>clearLicence();
 (function(){ try {
   const saved = localStorage.getItem("ws_licence");
-  if (saved) $("licence-key").value = saved;
+  if (saved) { const lk = $("licence-key"); if (lk) lk.value = saved; }
 } catch(e) {} applyTier();
   // Dashboard re-run links: ?network=x&handle=jack pre-fills the form.
   // A history entry from a single-post-URL search stores the URL as
@@ -470,9 +521,9 @@ $("licence-clear").onclick=()=>clearLicence();
   // post-URL field instead, so the re-run is the same URL search.
   const q = new URLSearchParams(location.search);
   const qn = q.get("network"), qh = q.get("handle");
-  if (qn && NETWORKS[qn]) sel.value = qn;
+  if (qn && NETWORKS[qn] && sel) sel.value = qn;
   if (qh) {
     if (/^https?:\/\//.test(qh)) { const pu = $("post-url"); if (pu) pu.value = qh; }
-    else $("handle").value = qh.replace(/^@/, "");
+    else { const h = $("handle"); if (h) h.value = qh.replace(/^@/, ""); }
   }
 })();

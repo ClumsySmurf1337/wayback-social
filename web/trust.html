@@ -19,10 +19,11 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Trust &amp; safety — ArchiveCheck">
 <meta name="twitter:description" content="What ArchiveCheck does and doesn't do. Public archived posts only. No DMs, no location, no monitoring, no face recognition, no verdicts.">
+<link rel="stylesheet" href="site.css">
 <style>
 :root{--bg:#0f1220;--card:#171b2e;--line:#2a3050;--text:#eef0ff;--muted:#9aa3c7;--accent:#1F9D63;--warn:#fbbf24}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
-a{color:#7c8cff}header{max-width:760px;margin:0 auto;padding:48px 20px 8px}
+a{color:#7c8cff}header{max-width:760px;margin:0 auto;padding:32px 20px 8px}
 h1{font-size:36px;margin:0 0 8px}h1 span{color:var(--accent)}
 .sub{color:var(--muted);font-size:18px;max-width:640px}
 main{max-width:760px;margin:0 auto;padding:20px}
@@ -37,6 +38,20 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
 </style>
 </head>
 <body>
+<nav class="topnav" aria-label="Site">
+  <div class="topnav-inner">
+    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
+    <div class="nav-links">
+      <a href="/">Search</a>
+      <a href="/pricing.html">Pricing</a>
+      <a href="/research.html">Research tools</a>
+      <a href="/guides/">Guides</a>
+      <a href="/trust.html" aria-current="page">Trust &amp; safety</a>
+      <a href="/dashboard.html">Dashboard</a>
+    </div>
+    <a class="nav-signin" href="/dashboard.html">Sign in</a>
+  </div>
+</nav>
 <header>
   <h1>Trust &amp; <span>safety</span></h1>
   <p class="sub">What ArchiveCheck does — and what it will never do.</p>
@@ -44,12 +59,22 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
 </header>
 <main>
   <section class="card">
+    <h2>Honest limits — the short version</h2>
+    <p>Public archived posts only — a match proves a post existed on a date, not who wrote it or why it was deleted. Found ≠ guilty. Not found ≠ not real.</p>
+    <div class="limits">
+      <p><b>Honest limits:</b> Public archived posts only. No private messages, no account access, no location tracking, no real-time monitoring, no face recognition, no verdicts, no minors. Found ≠ guilty. Not found ≠ not real.</p>
+    </div>
+    <p class="muted">This is the summary that used to sit on the homepage — it lives here now, so the search page stays a search page.</p>
+  </section>
+
+  <section class="card">
     <h2>What this tool does</h2>
-    <p>ArchiveCheck searches <b>public archived posts</b> — posts that were published in public and captured by a web archive (the Wayback Machine, Arquivo.pt, Common Crawl, multi-archive TimeMaps) or that are still live on a public feed (Bluesky, Mastodon, YouTube). A match proves a public post existed on the date it was captured. Nothing more.</p>
+    <p>ArchiveCheck searches <b>public archived posts</b> — posts that were published in public and captured by a web archive (the Wayback Machine, Arquivo.pt, Ghostarchive, Common Crawl, multi-archive TimeMaps) or that are still live on a public feed (Bluesky, Mastodon, YouTube). A match proves a public post existed on the date it was captured. Nothing more.</p>
     <div class="limits">
       <p><b>Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>A found post does not prove who wrote it, why it was deleted, or what happened off the public record. A post that isn't found may never have been archived, may have been posted under a different handle, or may simply not be saved anywhere yet.</p>
     </div>
+    <p><b>Honest limits:</b> archiving is uneven by network and by archive — some networks are barely saved anywhere, and live sources only know about posts that are still up. Post URLs that don't contain the username (YouTube watch URLs, Instagram /p/ codes, Pinterest pins) can't be listed per-user — paste the post URL in the single-post-URL field on the homepage to check that one post instead. Deleted posts keep their archived snapshot link.</p>
   </section>
 
   <section class="card">
@@ -80,16 +105,16 @@ footer{max-width:760px;margin:0 auto;padding:20px;color:var(--muted);font-size:1
   <section class="card">
     <h2>Privacy — local-first</h2>
     <ul>
-      <li>Searches run in your browser. Your licence key is stored <b>on your device only</b> and is never sent anywhere (demo keys are checked locally; real keys are verified server-side after purchase).</li>
+      <li>Searches run in your browser. Your licence key is stored <b>on your device</b>. It is checked in your browser — demo keys (DP1-…) against a public demo secret, real keys (DP2-…) against the production public key — and is only sent to our server if you link it to your account on the dashboard.</li>
       <li>We <b>never log searched handles, search results, or licence keys</b>. Your search history and usage counts live in your browser's local storage.</li>
-      <li>Analytics is page views only, via Cloudflare Web Analytics (free, cookieless) when enabled. Sales come from our payment provider (Paddle).</li>
+      <li>Analytics is page views only, via Cloudflare Web Analytics (free, cookieless) when enabled. Sales come from Stripe (Paddle as the alternative).</li>
       <li>Evidence packs you save are yours. Paid packs are stored for 12 months (free: 30 days), with a 30-day grace period after a refund, and deleted immediately on request.</li>
     </ul>
   </section>
 
   <section class="card">
     <h2>Report abuse / request a takedown</h2>
-    <p>If this tool is being used to harass or stalk someone, or if you want a result about you removed from our pages, email <a href="mailto:sales@example.com">sales@example.com</a> with the archived link and what happened. We review reports by hand and act on them.</p>
+    <p>If this tool is being used to harass or stalk someone, or if you want a result about you removed from our pages, email <a href="mailto:sales@deletedproof.northforgelabs.dev">sales@deletedproof.northforgelabs.dev</a> with the archived link and what happened. We review reports by hand and act on them.</p>
     <p class="muted">We cannot delete posts from the Wayback Machine or any other archive — those are run by their own operators. We can remove our own pages and links that point at them.</p>
   </section>
 </main>

@@ -1,5 +1,10 @@
 """E2E: Common Crawl as a web source (issue #8 follow-up, Track L) —
-the source selector in the console search form.
+every search runs ALL archives and merges the results
+(auto-search-all, 2026-11-27 layout split). There is no source
+picker on the homepage any more; the only per-source control is the
+filter on the research page, which narrows the rows the tools
+there see (covered by test_ghostarchive.py's research-filter test —
+not duplicated here).
 
 Runs against the local dev server (scripts/dev-server.mjs, real
 middleware + real /api/commoncrawl Function) with MOCKED CDX and
@@ -87,7 +92,7 @@ def goto(page):
     # browser cannot reach — the step would hang on its 120s stall
     # bound and the test would time out.
     page.goto(DEV_BASE + "&arquivo=proxy", wait_until="domcontentloaded")
-    page.wait_for_selector("#plans .plan", timeout=15_000)
+    page.wait_for_selector("#go", timeout=15_000)
     return page
 
 
@@ -99,24 +104,25 @@ def run_search(page, expect):
     return page.locator("#status").inner_text()
 
 
-def test_commoncrawl_only_search(page, dev_server):
+def test_merged_search_includes_commoncrawl_rows(page, dev_server):
     mock_cdx(page)
     mock_commoncrawl(page)
+    mock_arquivo_empty(page)
+    mock_ghostarchive_empty(page)
     goto(page)
-    page.select_option("#source", "commoncrawl")
-    status = run_search(page, "Found 2 capture(s)")
-    assert "Common Crawl: 2" in status
+    # No picker: the default search runs all archives and merges.
+    status = run_search(page, "Found 3 capture(s)")
+    assert "Common Crawl: 1" in status
     rows = page.locator("#results tbody tr")
-    assert rows.count() == 2
-    for i in range(2):
+    assert rows.count() == 3
+    for i in range(3):
         cells = rows.nth(i).locator("td")
-        assert cells.nth(4).inner_text() == "Common Crawl"
-        # The snapshot link is the index record itself — Common
-        # Crawl has no replay URL, and the test must not find a
-        # Wayback link passed off as a CC capture.
-        href = cells.nth(2).locator("a").get_attribute("href")
-        assert "index.commoncrawl.org/CC-MAIN-2026-47-index" in href
-    assert "web.archive.org" not in page.locator("#results").inner_text()
+        assert cells.nth(4).inner_text() in ("Wayback", "Common Crawl")
+    # The Common-Crawl-only capture links to the index record —
+    # Common Crawl has no replay URL.
+    hrefs = [rows.nth(i).locator("td").nth(2).locator("a").get_attribute("href")
+             for i in range(3)]
+    assert "index.commoncrawl.org/CC-MAIN-2026-47-index" in hrefs[2]
 
 
 def test_all_archives_merges_and_dedups(page, dev_server):
@@ -125,7 +131,6 @@ def test_all_archives_merges_and_dedups(page, dev_server):
     mock_arquivo_empty(page)
     mock_ghostarchive_empty(page)
     goto(page)
-    page.select_option("#source", "both")
     status = run_search(page, "Found 3 capture(s)")
     assert "Wayback: 2" in status and "Common Crawl: 1" in status
     rows = page.locator("#results tbody tr")
@@ -145,27 +150,20 @@ def test_one_source_failing_leaves_the_other(page, dev_server):
     mock_arquivo_empty(page)
     mock_ghostarchive_empty(page)
     goto(page)
-    page.select_option("#source", "both")
     status = run_search(page, "Found 2 capture(s)")
     assert "Common Crawl index didn't answer" in status
     assert page.locator("#results tbody tr").count() == 2
 
 
 def test_commoncrawl_empty_is_honest_not_a_failure(page, dev_server):
+    """An empty index answer is "no captures from that archive",
+    not a failure: in the merged search the Wayback rows still
+    show, with no failure actions and no "didn't answer" text."""
     mock_cdx(page)
     mock_commoncrawl(page, empty=True)
+    mock_arquivo_empty(page)
+    mock_ghostarchive_empty(page)
     goto(page)
-    page.select_option("#source", "commoncrawl")
-    status = run_search(page, "No captures found")
-    # An empty index answer is "no captures", not a failure: no
-    # failure actions, no "didn't answer" text.
+    status = run_search(page, "Found 2 capture(s)")
     assert "didn't answer" not in status
     assert page.locator("#fail-actions").is_hidden()
-
-
-def test_commoncrawl_source_note(page, dev_server):
-    goto(page)
-    page.select_option("#source", "commoncrawl")
-    note = page.locator("#source-note").inner_text()
-    assert "Common Crawl" in note
-    assert "index record" in note

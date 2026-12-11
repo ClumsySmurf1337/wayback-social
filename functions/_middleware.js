@@ -17,7 +17,25 @@
 // Unknown hosts, localhost and *.pages.dev fall back to the apex
 // ArchiveCheck brand (getBrand). Non-HTML responses, non-GET requests,
 // non-200 responses and any path other than / /index.html
-// /dashboard.html pass through untouched.
+// /dashboard[.html] /pricing[.html] /research[.html] pass through
+// untouched. Clean URLs (/dashboard, /pricing, /research) are in the
+// set too: Pages 308-redirects the .html URL to the clean one, so a
+// rule that only listed the .html form never fired on the URL
+// visitors actually get (the dashboard title failed live on every
+// subdomain until this was fixed, 2026-11-27).
+//
+// Page titles: the index page gets the brand's seoTitle, the
+// dashboard its dashboardTitle, and the pricing / research pages get
+// "<Page> — <Brand>". The index + dashboard pages also get the
+// brand's meta description, og/twitter tags and JSON-LD name +
+// description, and the index page gets the wordmark/tagline/footer.
+// The pricing / research pages keep their OWN meta description,
+// og:description and JSON-LD (they describe the page, not the
+// brand), and their canonical + og:url are NEVER rewritten to the
+// brand's root canonical — that would tell crawlers the pricing
+// page IS the homepage. Only the index page's canonical is the
+// brand root; the dashboard keeps its own canonical handling as
+// before (rewritten on production hosts, like the index page).
 //
 // The static files carry the apex brand as their fallback, so the page
 // is correctly branded even where this middleware does not run
@@ -26,7 +44,13 @@
 // body[data-brand] — the middleware does not touch those.
 import { getBrand } from "./_lib/brands.js";
 
-const HTML_PATHS = new Set(["/", "/index.html", "/dashboard.html"]);
+const HTML_PATHS = new Set(["/", "/index.html", "/dashboard.html", "/dashboard", "/pricing.html", "/pricing", "/research.html", "/research"]);
+const PAGE_TITLES = {
+  "/pricing.html": "Pricing",
+  "/pricing": "Pricing",
+  "/research.html": "Research tools",
+  "/research": "Research tools",
+};
 
 /** element(el) { el.setAttribute(name, value); } — meta/link tags. */
 class SetAttr {
@@ -98,20 +122,39 @@ export async function onRequest(context) {
 
   const brand = getBrand(url.hostname);
   const isIndex = url.pathname === "/" || url.pathname === "/index.html";
+  const isDashboard = url.pathname === "/dashboard.html" || url.pathname === "/dashboard";
+  const pageTitle = PAGE_TITLES[url.pathname];
   // Dashboard keeps its own title ("Dashboard — <Brand>") and its own
   // page copy; only the index page gets the wordmark/tagline/footer.
-  const title = isIndex ? brand.seoTitle : brand.dashboardTitle;
+  // Pricing / research keep their own page copy too — only their
+  // title (and the og/twitter titles, which must match it) is
+  // brand-suffixed.
+  const title = isIndex
+    ? brand.seoTitle
+    : isDashboard
+      ? brand.dashboardTitle
+      : `${pageTitle} — ${brand.name}`;
 
   const rewriter = new HTMLRewriter()
     .on("title", new SetText(title))
-    .on('meta[name="description"]', new SetAttr("content", brand.metaDescription))
-    .on('meta[property="og:title"]', new SetAttr("content", brand.seoTitle))
-    .on('meta[property="og:description"]', new SetAttr("content", brand.metaDescription))
-    .on('meta[property="og:site_name"]', new SetAttr("content", brand.name))
-    .on('meta[name="twitter:title"]', new SetAttr("content", brand.seoTitle))
-    .on('meta[name="twitter:description"]', new SetAttr("content", brand.metaDescription))
-    .on('script[type="application/ld+json"]', new JsonLd(brand));
-  if (isProductionHost(url.hostname)) {
+    .on('meta[property="og:site_name"]', new SetAttr("content", brand.name));
+  if (isIndex || isDashboard) {
+    rewriter
+      .on('meta[name="description"]', new SetAttr("content", brand.metaDescription))
+      .on('meta[property="og:title"]', new SetAttr("content", brand.seoTitle))
+      .on('meta[property="og:description"]', new SetAttr("content", brand.metaDescription))
+      .on('meta[name="twitter:title"]', new SetAttr("content", brand.seoTitle))
+      .on('meta[name="twitter:description"]', new SetAttr("content", brand.metaDescription))
+      .on('script[type="application/ld+json"]', new JsonLd(brand));
+  } else {
+    // Pricing / research: the og/twitter titles match the page title
+    // (not the brand's seoTitle), and the page's own description,
+    // canonical and JSON-LD are left exactly as written.
+    rewriter
+      .on('meta[property="og:title"]', new SetAttr("content", title))
+      .on('meta[name="twitter:title"]', new SetAttr("content", title));
+  }
+  if (isProductionHost(url.hostname) && (isIndex || isDashboard)) {
     rewriter
       .on('link[rel="canonical"]', new SetAttr("href", brand.canonical))
       .on('meta[property="og:url"]', new SetAttr("content", brand.canonical));

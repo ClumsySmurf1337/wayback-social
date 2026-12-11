@@ -19,6 +19,10 @@
 // Price IDs live in the STRIPE_PRICE_IDS env var (JSON:
 // {"price_...": "starter", ...}), never in code — the fallback
 // map below is empty by design, same as the Paddle webhook.
+// Subscription prices (issue #33) may map to an object instead:
+// {"price_...": {"tier": "pro", "period": "month"}} — both shapes
+// are accepted everywhere (resolvePrice below). One-time prices
+// keep the plain string shape.
 const PRICE_TO_TIER_FALLBACK = {};
 
 /** Seats for a tier: Studio is the 5-seat pack, the rest are 1. */
@@ -43,6 +47,29 @@ export function normalizeTier(value) {
   return null;
 }
 
+/** Normalise a billing period: Stripe intervals and our own
+ * month|year (subscriptions.billing_period). Null when unknown. */
+export function normalizePeriod(value) {
+  const p = String(value || "").toLowerCase().trim();
+  if (p === "month" || p === "monthly") return "month";
+  if (p === "year" || p === "annual" || p === "annually" || p === "yearly") return "year";
+  return null;
+}
+
+/** Resolve a price id through STRIPE_PRICE_IDS. The value may be
+ * a tier string ("pro" — one-time prices) or {tier, period}
+ * (subscription prices). Returns {tier, period} or null. */
+export function resolvePrice(priceId, env) {
+  if (!priceId) return null;
+  const raw = priceMap(env)[priceId];
+  if (raw && typeof raw === "object") {
+    const tier = normalizeTier(raw.tier);
+    return tier ? { tier, period: normalizePeriod(raw.period) } : null;
+  }
+  const tier = normalizeTier(raw);
+  return tier ? { tier, period: null } : null;
+}
+
 async function fetchLineItems(sessionId, secret) {
   const res = await fetch(
     `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/line_items?limit=5`,
@@ -53,10 +80,17 @@ async function fetchLineItems(sessionId, secret) {
   return Array.isArray(body?.data) ? body.data : [];
 }
 
-/** Tier for a Checkout Session: metadata first, line items second. */
+/** Tier (+ billing period for subscriptions) for a Checkout
+ * Session: metadata first, line items second. period is null for
+ * one-time purchases. */
 export async function resolveTier(session, env) {
   const metaTier = normalizeTier(session?.metadata?.tier);
-  if (metaTier) return { tier: metaTier, priceId: null, source: "session.metadata.tier" };
+  if (metaTier) {
+    return {
+      tier: metaTier, priceId: null, source: "session.metadata.tier",
+      period: normalizePeriod(session?.metadata?.billing_period || session?.metadata?.period),
+    };
+  }
   const secret = env.STRIPE_SECRET_KEY || "";
   if (!secret) {
     return { tier: null, priceId: null, source: null, error: "cannot determine tier: no session.metadata.tier and no STRIPE_SECRET_KEY to fetch line items" };
@@ -69,7 +103,10 @@ export async function resolveTier(session, env) {
   }
   const priceId = items?.[0]?.price?.id || null;
   if (!priceId) return { tier: null, priceId: null, source: null, error: "cannot determine tier: line items returned no price id" };
-  const mapped = normalizeTier(priceMap(env)[priceId]);
+  const mapped = resolvePrice(priceId, env);
   if (!mapped) return { tier: null, priceId, source: "line_items", error: `unmapped price_id: ${priceId} — set STRIPE_PRICE_IDS` };
-  return { tier: mapped, priceId, source: "line_items" };
+  return {
+    tier: mapped.tier, priceId, source: "line_items",
+    period: mapped.period || normalizePeriod(items?.[0]?.price?.recurring?.interval),
+  };
 }

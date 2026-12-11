@@ -1,10 +1,11 @@
-"""Sync pricing.yaml into plans.py + web/config.js (v1.3).
+"""Sync pricing.yaml into plans.py + web/config.js (v1.4).
 
 pricing.yaml is the single source of truth. Regenerates plans.py
-(caps, features, labels) and config.js (PRICING, FEATURE_CHART, fee
-math). Usage: `python scripts/sync_pricing.py` to rewrite,
-`--check` to exit 1 on drift. Stdlib only; YAML parsing is in
-yaml_subset.py (same directory).
+(caps, features, labels, subscription prices) and config.js
+(PRICING, SUBSCRIPTION_PRICING, FEATURE_CHART, fee math). Usage:
+`python scripts/sync_pricing.py` to rewrite, `--check` to exit 1
+on drift. Stdlib only; YAML parsing is in yaml_subset.py (same
+directory).
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ CONFIG_JS = ROOT / "web" / "config.js"
 
 TIER_ORDER = ("free", "starter", "pro", "studio", "bundle")
 CLI_PLANS = ("free", "starter", "pro", "studio")
+SUBSCRIPTION_TIERS = ("starter", "pro", "studio")
 CAP_KEYS = ("archive_limit", "find_networks", "batch_targets",
             "fetch_text", "evidence_reports", "seats")
 
@@ -43,6 +45,24 @@ def load_pricing(path: Path = PRICING_YAML) -> dict:
         raise ValueError(
             f"Bundle regular ${tiers['bundle']['regular']} != sum of "
             f"regulars ${bundle_regular} — fix pricing.yaml.")
+    # Subscriptions (issue #33): Starter/Pro/Studio only, annual is
+    # 2 months free (10x monthly). Bundle stays one-time-only.
+    for tier in TIER_ORDER:
+        sub = tiers[tier].get("subscription")
+        if tier in SUBSCRIPTION_TIERS:
+            if not sub or "monthly" not in sub or "annual" not in sub:
+                raise ValueError(
+                    f"pricing.yaml tier {tier} missing subscription "
+                    "monthly/annual prices")
+            if sub["annual"] != sub["monthly"] * 10:
+                raise ValueError(
+                    f"pricing.yaml tier {tier} subscription annual "
+                    f"${sub['annual']} != 10x monthly ${sub['monthly']} "
+                    "(annual is 2 months free) — fix pricing.yaml.")
+        elif sub:
+            raise ValueError(
+                f"pricing.yaml tier {tier} must not have a subscription "
+                "block (free/bundle are not subscribable)")
     return data
 
 
@@ -175,6 +195,14 @@ def gen_plans_block(data: dict) -> str:
     for t in CLI_PLANS:
         lines.append(f"    {t!r}: {tiers[t]['features']['exports']!r},")
     lines.append("}")
+    lines.append("# Subscriptions (issue #33): monthly/annual USD per tier;")
+    lines.append("# caps are PLAN_CAPS above. Bundle/free: no subscription.")
+    lines.append("SUBSCRIPTION_PRICES = {")
+    for t in SUBSCRIPTION_TIERS:
+        sub = tiers[t]["subscription"]
+        lines.append(f"    {t!r}: {{'monthly': {sub['monthly']}, "
+                     f"'annual': {sub['annual']}}},")
+    lines.append("}")
     lines.append("# __GENERATED_END__")
     return "\n".join(lines) + "\n"
 
@@ -239,6 +267,19 @@ def gen_config_block(data: dict) -> str:
                  "    },")
         lines.append(entry)
     lines.append("  ],")
+    # Subscriptions (issue #33): the pricing page's period toggle
+    # reads this. checkout_monthly/checkout_annual are keys into
+    # the CHECKOUT link map (web track adds the Payment Links).
+    lines.append("  SUBSCRIPTION_PRICING: {")
+    for t in SUBSCRIPTION_TIERS:
+        sub = tiers[t]["subscription"]
+        lines.append(
+            f"    {t}: {{ monthly: {sub['monthly']}, annual: {sub['annual']}, "
+            f"monthly_label: {_js_str(fmt_money(sub['monthly']) + '/mo')}, "
+            f"annual_label: {_js_str(fmt_money(sub['annual']) + '/yr')}, "
+            f"checkout_monthly: {_js_str(t + '_monthly')}, "
+            f"checkout_annual: {_js_str(t + '_annual')} }},")
+    lines.append("  },")
     lines.append("  FEATURE_CHART: [")
     for row in build_chart(data):
         vals = ", ".join(f"{t}: {_js_str(row['values'][t])}" for t in TIER_ORDER)

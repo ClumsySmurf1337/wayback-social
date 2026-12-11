@@ -18,12 +18,22 @@ Run:
 """
 import pytest
 
-from conftest import DEV_BASE, dev_server, goto_dev, page  # noqa: F401
+from conftest import dev_server, goto_dev, goto_pricing, goto_research, page  # noqa: F401
+from test_arquivo import mock_commoncrawl_empty, mock_ghostarchive_empty
+from test_ghostarchive import mock_arquivo_empty
 from test_osint_tools import mock_cdx
 
 BANNED = ("pipx", "command line", "use the CLI",
           "Prefer the command line", "wayback-social archive",
           "wayback-social batch", "$ wayback", "install wayback")
+
+
+def show_onetime(page):
+    """Switch the pricing page to the One-time tab (6 cards)."""
+    page.click('[data-period="onetime"]')
+    page.wait_for_function(
+        "document.querySelectorAll('#plans .plan').length === 6",
+        timeout=10_000)
 
 
 def assert_no_cli_bleed(where, text):
@@ -32,10 +42,16 @@ def assert_no_cli_bleed(where, text):
 
 
 def test_failed_search_shows_retry_no_cli_text(page, dev_server):
-    """Abort /api/cdx: the failure UI must offer retry + direct link +
-    labelled sample — never demo rows as results, never CLI text."""
+    """Abort every archive route: the failure UI must offer retry +
+    direct link + labelled sample — never demo rows as results,
+    never CLI text. All four archives are aborted because the merged
+    search runs them all — aborting only CDX would leave the job
+    waiting on the other archives' stall bounds."""
     goto_dev(page)
     page.route("**/api/cdx*", lambda r: r.abort())
+    page.route("**/api/arquivo*", lambda r: r.abort())
+    page.route("**/api/ghostarchive*", lambda r: r.abort())
+    page.route("**/api/commoncrawl*", lambda r: r.abort())
     page.locator("#handle").fill("jack")
     page.locator("#network").select_option("x")
     page.locator("#go").click()
@@ -55,7 +71,7 @@ def test_failed_search_shows_retry_no_cli_text(page, dev_server):
 def test_diff_free_block_dialog_no_cli_text(page, dev_server):
     """Deleted diff is Starter+ (pricing.yaml): free tier gets a dialog,
     not a search, not CLI text."""
-    goto_dev(page)
+    goto_research(page)
     page.locator("#osint-toggle").click()
     page.locator('[data-osint-tab="diff"]').click()
     page.locator("#diff-go").click()
@@ -68,9 +84,15 @@ def test_diff_free_block_dialog_no_cli_text(page, dev_server):
 
 def test_evidence_free_block_dialog_no_cli_text(page, dev_server):
     """Rows on screen + free tier: the pack button must refuse with the
-    Studio reason — and never download, never mention the CLI."""
+    Studio reason — and never download, never mention the CLI. The
+    search runs on the homepage console; the other archives are
+    mocked empty so the merged search finishes on the mocked CDX
+    alone."""
     goto_dev(page)
     mock_cdx(page)
+    mock_arquivo_empty(page)
+    mock_ghostarchive_empty(page)
+    mock_commoncrawl_empty(page)
     page.locator("#handle").fill("jack")
     page.locator("#network").select_option("x")
     page.locator("#go").click()
@@ -87,7 +109,7 @@ def test_evidence_free_block_dialog_no_cli_text(page, dev_server):
 
 def test_batch_all_bad_lines_reported_no_cli_text(page, dev_server):
     """No valid targets: the skipped-line report stays on screen."""
-    goto_dev(page)
+    goto_research(page)
     page.locator("#osint-toggle").click()
     page.locator("#batch-lines").fill("not a valid line")
     page.locator("#batch-go").click()
@@ -104,18 +126,18 @@ def test_batch_bad_line_plus_valid_target_runs(page, dev_server):
     to the final status (punch-list P4 fix: the notice used to be
     overwritten by the progress text, so the user never learned which
     line was skipped)."""
-    goto_dev(page)
+    goto_research(page)
     mock_cdx(page)
     page.locator("#osint-toggle").click()
     page.locator("#batch-lines").fill("not a valid line\nx jack")
     page.locator("#batch-go").click()
-    # Wait for the skipped-line note, which renderBatch only re-attaches
-    # to the FINAL status. Do NOT wait on 'done': the progress text
-    # "Batch: 0/1 targets done…" contains "done", so that wait matches
-    # mid-run and the assertions read a progress string (flaky failure
-    # 2026-11-27: full E2E 108/109 + isolated repro, product proven
-    # correct by probe — final status carries the notice).
-    page.wait_for_selector("#batch-status:has-text('Skipped')", timeout=60_000)
+    # Wait for the FINAL status: runBatch sets the skipped-line note
+    # on #batch-status synchronously at the start (before the
+    # bot-check + the job run), so waiting on 'Skipped' matches
+    # instantly and the results assertion reads an empty table while
+    # the job is still running. The final status re-attaches the
+    # notice ("Batch done: … Skipped 1 line(s): …").
+    page.wait_for_selector("#batch-status:has-text('Batch done')", timeout=60_000)
     status = page.locator("#batch-status").inner_text()
     assert_no_cli_bleed("batch status", status)
     assert "Skipped 1 line(s)" in status, status
@@ -131,7 +153,8 @@ def test_checkout_default_opens_live_stripe_link(page, dev_server):
     buy.stripe.com, so a real popup would land on chrome-error:// and
     its URL would be lost. The link target itself is checked live by
     curl + Stripe read-back (see docs/stripe-vs-clerk.md §7)."""
-    goto_dev(page)
+    goto_pricing(page)
+    show_onetime(page)
     note = page.locator("#plans").locator("xpath=following-sibling::p[1]").inner_text()
     assert "Stripe" in note, note
     page.evaluate("window.__opened = []; window.open = (u, t) => { window.__opened.push(u); return null; };")
@@ -152,8 +175,8 @@ def test_checkout_placeholder_dialog_no_cli_text(page, dev_server):
     docs/push-readiness.md, not a CLI-bleed failure.) Paddle is the
     still-placeholder provider now that Stripe is the live default, so
     the dialog is exercised via ?checkout=paddle."""
-    page.goto(DEV_BASE + "&checkout=paddle", wait_until="domcontentloaded")
-    page.wait_for_selector("#plans .plan", timeout=15_000)
+    goto_pricing(page, "&checkout=paddle")
+    show_onetime(page)
     # Click the Starter card's Buy button directly by its data-plan —
     # filtering ".plan" by the text "Starter" matches 3 cards (the
     # Bundle and top-up cards both mention Starter in their copy).

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing — ArchiveCheck</title>
+<meta name="description" content="Starter $9/mo, Pro $19/mo, Studio $49/mo — or $90/$190/$490 a year. One-time packs from $9. Free search forever, no account needed.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://deletedproof.northforgelabs.dev/pricing.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ArchiveCheck">
+<meta property="og:title" content="Pricing — ArchiveCheck">
+<meta property="og:description" content="Starter $9/mo, Pro $19/mo, Studio $49/mo — or $90/$190/$490 a year. One-time packs from $9. Free search forever, no account needed.">
+<meta property="og:url" content="https://deletedproof.northforgelabs.dev/pricing.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Pricing — ArchiveCheck">
+<meta name="twitter:description" content="Starter $9/mo, Pro $19/mo, Studio $49/mo — or $90/$190/$490 a year. One-time packs from $9. Free search forever, no account needed.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","name":"Pricing — ArchiveCheck","description":"Starter $9/mo, Pro $19/mo, Studio $49/mo — or $90/$190/$490 a year. One-time packs from $9. Free search forever, no account needed.","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/pricing.html"}
+</script>
+<link rel="stylesheet" href="site.css">
+<style>
+:root{--bg:#0f1220;--card:#171b2e;--line:#2a3050;--text:#eef0ff;--muted:#9aa3c7;--accent:#7c8cff;--accent2:#4ade80;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent)}header{max-width:1020px;margin:0 auto;padding:32px 20px 8px}
+h1{font-size:36px;margin:0 0 8px}h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:18px;max-width:640px}
+main{max-width:1020px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+button{cursor:pointer;border:0;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:600}
+.btn{background:var(--accent);color:#fff}.btn2{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{color:var(--muted)}td a{word-break:break-all}
+.muted{color:var(--muted);font-size:14px}
+#notice{color:var(--warn)}footer{max-width:1020px;margin:0 auto;padding:20px;color:var(--muted);font-size:13px}
+</style>
+<script src="branding.js"></script>
+</head>
+<body>
+<nav class="topnav" aria-label="Site">
+  <div class="topnav-inner">
+    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
+    <div class="nav-links">
+      <a href="/">Search</a>
+      <a href="/pricing.html" aria-current="page">Pricing</a>
+      <a href="/research.html">Research tools</a>
+      <a href="/guides/">Guides</a>
+      <a href="/trust.html">Trust &amp; safety</a>
+      <a href="/dashboard.html">Dashboard</a>
+    </div>
+    <a class="nav-signin" href="/dashboard.html">Sign in</a>
+  </div>
+</nav>
+<header>
+  <h1>Pricing</h1>
+  <p class="sub">Free search forever. Pay once for a pack, or subscribe — the same caps either way, and every tier has a stated cap. No loot, no renewal traps: a subscription ends when you cancel it, a one-time pack never expires.</p>
+</header>
+<main>
+  <div class="period-toggle" role="group" aria-label="Billing period">
+    <button type="button" data-period="monthly" aria-pressed="true">Monthly</button>
+    <button type="button" data-period="annual" aria-pressed="false">Annual — 2 months free</button>
+    <button type="button" data-period="onetime" aria-pressed="false">One-time</button>
+  </div>
+  <p class="muted" id="launch-note"></p>
+  <div class="pricing" id="plans"></div>
+
+  <section class="trial-strip" aria-label="Try before you buy">
+    <h3>Try before you buy</h3>
+    <p class="muted" style="margin:0">A 7-day free trial (Starter caps, no evidence reports, one per account, no card — when it ends your account drops back to Free; nothing renews and nothing is charged), a $0.50 Sample pass (24 hours of Starter + 1 evidence report, once per account), a $1 Taster (Starter for 7 days + 1 report, once per account), and a $5 Week Pro (Pro for 7 days + 1 report, repeatable). Passes lapse to Free (or to any pack or subscription you own) — no auto-renew, no auto-charge. Sign in first so the pass lands on your account.</p>
+    <div class="trial-btns">
+      <button type="button" class="btn2" data-pass="trial">Start 7-day free trial</button>
+      <button type="button" class="btn2" data-pass="sample">Sample pass — $0.50</button>
+      <button type="button" class="btn2" data-pass="taster">Taster — $1</button>
+      <button type="button" class="btn2" data-pass="week_pro">Week Pro — $5</button>
+    </div>
+    <p class="muted" id="pass-note" role="status"></p>
+  </section>
+
+  <section class="card" id="compare">
+    <h2 style="margin-top:0">Compare packs — every feature, side by side</h2>
+    <p class="muted">Studio is a finite pack: 10 evidence-pack reports, 200 batch targets, 25,000 captures per search, 5 seats. Every tier has a stated cap — the caps are the product. Subscriptions add cloud-saved packs and monthly text-fetch credits on top of the same caps; a Studio subscription includes 10 evidence reports a month while subscribed, instead of 10 total. If you stop paying, your tier is kept to the end of the paid period (7-day grace on a failed payment), then drops to Free — or to any one-time pack you own, whichever is higher.</p>
+    <div style="overflow-x:auto"><table id="chart"><thead><tr><th>Feature</th><th>Free</th><th>Starter</th><th>Pro</th><th>Studio</th><th>Bundle</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="card" id="topup">
+    <h2 style="margin-top:0">Text-fetch top-up — $15 once</h2>
+    <p class="muted">Add 500 replay-text fetches to any paid pack. Credits never expire.</p>
+    <ul class="muted">
+      <li>500 text-fetch credits</li>
+      <li>Works with Starter, Pro and Studio</li>
+      <li>Never expires</li>
+    </ul>
+    <p><button class="btn" id="topup-buy">Buy 500 credits — $15</button></p>
+    <p class="muted">Checkout opens in a new tab via Stripe. Sign in first and the credits land on your account automatically; your balance shows on the dashboard.</p>
+  </section>
+</main>
+<footer>ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.</footer>
+
+<dialog id="dlg"><h3 id="dlgTitle" style="margin-top:0"></h3><p id="dlgBody" class="muted"></p><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></dialog>
+
+<script src="config.js"></script>
+<script src="runtime-config.js"></script>
+<script src="auth.js"></script>
+<script src="auth-ui.js"></script>
+<script>
+// pricing-ui.js expects the console's $ and showDlg globals, and the
+// console's cfg global (console.js defines it; this page has no
+// console, so define the three it needs — same dialog markup as the
+// homepage). Defined before pricing-ui.js loads.
+var cfg = window.WAYBACK_SOCIAL_CONFIG;
+function $(id) { return document.getElementById(id); }
+function showDlg(t, b) { $("dlgTitle").textContent = t; $("dlgBody").textContent = b; $("dlg").showModal(); }
+</script>
+<script src="pricing-ui.js"></script>
+<script>
+// Billing-period toggle: Monthly is the default (subscriptions are
+// the main model); One-time shows the packs that work today.
+document.querySelectorAll("[data-period]").forEach(function (b) {
+  b.addEventListener("click", function () { window.WS_PRICING_UI.renderPeriod(b.dataset.period); });
+});
+window.WS_PRICING_UI.renderPeriod("monthly");
+// Top-up: the one-time $15 pack, same link the homepage cards use.
+document.getElementById("topup-buy").addEventListener("click", function () {
+  // checkoutUrl appends client_reference_id when signed in, so the
+  // credits land on the account with no pasting.
+  var link = window.WS_PRICING_UI.checkoutUrl("topup");
+  if (!link) {
+    showDlg("Checkout not connected yet", "Text-fetch top-up ($15) — checkout isn't connected yet. Please check back soon.");
+    return;
+  }
+  window.open(link, "_blank");
+});
+</script>
+</body>
+</html>

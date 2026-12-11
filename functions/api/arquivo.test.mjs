@@ -13,6 +13,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { onRequest } from "./arquivo.js";
+// DP1 test keys (LICENCE_SECRET set in env below; in prod the secret
+// is unset, so DP1 demo keys unlock nothing there).
+import { createHmac } from "node:crypto";
+const TEST_SECRET = "test-secret";
+function dp1(tier) {
+  const r = "ABCDEFGHIJKLMNOP";
+  const c = createHmac("sha256", TEST_SECRET)
+    .update("DP1:" + tier.toUpperCase() + ":" + r).digest("hex").slice(0, 8);
+  return "DP1-" + tier.toUpperCase() + "-" + r + "-" + c;
+}
+const KEY_ENV = { LICENCE_SECRET: TEST_SECRET };
+
 
 const CDX_JSONL = [
   JSON.stringify({ urlkey: "com,twitter)/jack/status/20", timestamp: "20180809180019",
@@ -135,19 +147,33 @@ test("CDX mode: missing url, bad mode, bad output, bad dates, bad limit -> 400",
   }
 });
 
-test("CDX mode: limit clamps to 1000", async () => {
+test("CDX mode: limit clamps to the tier cap (anonymous 25, pro 2500)", async () => {
   const calls = stubFetch();
-  const { status, body } = await call(
+  const anon = await call(
     "https://example.com/api/arquivo?mode=cdx&url=x&limit=5000");
-  assert.equal(status, 200);
-  assert.equal(body.length, 4);
-  assert.ok(calls[0].includes("limit=1000"), calls[0]);
+  assert.equal(anon.status, 200);
+  assert.ok(calls[0].includes("limit=25"), calls[0]);
+  const pro = await call(
+    "https://example.com/api/arquivo?mode=cdx&url=x&limit=5000&licence_key=" + dp1("pro"),
+    KEY_ENV);
+  assert.equal(pro.status, 200);
+  assert.ok(calls[1].includes("limit=2500"), calls[1]);
+});
+
+test("keyword mode: anonymous/free get an honest 403 upgrade error", async () => {
+  stubFetch();
+  const { status, body } = await call(
+    "https://example.com/api/arquivo?mode=keyword&q=jack&handle=jack&limit=50");
+  assert.equal(status, 403);
+  assert.equal(body.tier, "free");
+  assert.equal(body.required_tier, "pro");
+  assert.ok(body.error.includes("Pro feature"), body.error);
 });
 
 test("keyword mode: handle filter is a URL match, sorted oldest first", async () => {
   stubFetch();
   const { status, body } = await call(
-    "https://example.com/api/arquivo?mode=keyword&q=jack&handle=jack&limit=50");
+    "https://example.com/api/arquivo?mode=keyword&q=jack&handle=jack&limit=50&licence_key=" + dp1("pro"), KEY_ENV);
   assert.equal(status, 200);
   // twitter.com/jack/status/20 + example.com/about-jack (URL
   // contains "jack"); twitter.com/other/status/9 is filtered out.
@@ -160,7 +186,7 @@ test("keyword mode: handle filter is a URL match, sorted oldest first", async ()
 test("keyword mode: handle is case-insensitive, @ stripped", async () => {
   stubFetch();
   const { status, body } = await call(
-    "https://example.com/api/arquivo?mode=keyword&q=jack&handle=%40JACK&limit=50");
+    "https://example.com/api/arquivo?mode=keyword&q=jack&handle=%40JACK&limit=50&licence_key=" + dp1("pro"), KEY_ENV);
   assert.equal(status, 200);
   assert.equal(body.length, 3);
 });
