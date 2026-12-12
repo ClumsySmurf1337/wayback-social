@@ -191,9 +191,6 @@ button:hover{background:var(--card2)}
   border-top-color:var(--brand-ink);border-radius:50%;
   animation:spin .8s linear infinite;vertical-align:-2px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.preset{margin:0 6px 8px 0}
-.preset[aria-pressed="true"]{background:var(--accent-soft);
-  border-color:var(--brand);color:var(--brand)}
 
 /* Tabs (search type + results) */
 .search-tabs,.results-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;

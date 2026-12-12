@@ -161,10 +161,12 @@ def test_index_has_branding_and_modes_wiring():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     for needle in ("branding.js", "console.js", "modes.js",
                    'id="search-hero"', 'id="fail-actions"',
-                   'id="broad-results"', 'id="presets"',
-                   'data-preset="catfish"', 'data-preset="journalist"',
-                   'data-preset="legal"', 'data-preset="researcher"'):
+                   'id="broad-results"'):
         assert needle in html, needle
+    # Preset picker removed 2026-12-12 (John: no point, did nothing
+    # visible) — presets-ui.js stays for subdomain default broad.
+    assert 'id="presets"' not in html and 'data-preset=' not in html
+    assert "What will you check?" not in html
     # Issue 16: no CLI command anywhere on the web page.
     for banned in ("wayback-social archive", "pipx install",
                    "wayback-social batch"):
