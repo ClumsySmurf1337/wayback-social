@@ -104,17 +104,53 @@ async function fetchPatternTimed(pat, id, limit, from, to, signal, timeoutMs) {
 // AbortError), so the check continues with the next pattern instead
 // of stopping the whole job.
 async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
-  let count = 0, failedPatterns = 0;
-  const samples = [];
+  let count = 0, failedPatterns = 0, answered = false;
+  const samples = [], sampleSources = [];
+  const add = (rows, source) => {
+    count += rows.length;
+    for (const r of rows) if (samples.length < SAMPLES_PER_NETWORK) {
+      samples.push(r); sampleSources.push(source);
+    }
+  };
   for (const pat of NETWORKS[net].patterns) {
     let rows;
-    try { rows = await fetchPatternTimed(pat, id, limit, from, to, signal, timeoutMs); }
+    try { rows = await fetchPatternTimed(pat, id, limit, from, to, signal, timeoutMs); answered = true; }
     catch (e) { if (e && e.name === "AbortError") throw e; failedPatterns += 1; continue; }
-    count += rows.length;
-    for (const r of rows) if (samples.length < SAMPLES_PER_NETWORK) samples.push(r);
+    add(rows, "wayback");
     if (count >= limit) break;
   }
-  return { net, count, samples, failed: count === 0 && failedPatterns > 0, failedPatterns };
+  // Coverage fallback (2026-12-12): all-network search used to query
+  // only the primary index, unlike single-network search — so big
+  // prefixes (X/IG/FB) that timed out there showed "(failed)" even
+  // when other free parts of the index could answer. When the
+  // primary check found nothing, ask the other sources that cover
+  // this network (broad crawl: all 14; full-text/social: X etc.).
+  // A source answering empty also clears "failed": the network was
+  // checked, it simply has no captures in range.
+  if (count === 0 && typeof window !== "undefined") {
+    const fallbacks = [
+      [window.WS_COMMONCRAWL, "fetchCommoncrawlTimed", "commoncrawl"],
+      [window.WS_ARQUIVO, "fetchArquivoTimed", "arquivo"],
+      [window.WS_GHOSTARCHIVE, "fetchGhostarchiveTimed", "ghostarchive"],
+    ];
+    for (const [mod, fn, source] of fallbacks) {
+      if (!mod || !mod.patternsFor || !mod[fn]) continue;
+      const pats = mod.patternsFor(net) || [];
+      for (const pat of pats) {
+        try {
+          const rows = await mod[fn]({ pattern: pat, handle: id, limit, from, to }, signal, timeoutMs);
+          answered = true; add(rows, source);
+        } catch (e) {
+          if (e && e.name === "AbortError") throw e;
+          failedPatterns += 1;
+        }
+        if (count >= limit) break;
+      }
+      if (count > 0) break;
+    }
+  }
+  return { net, count, samples, sampleSources,
+    failed: count === 0 && !answered && failedPatterns > 0, failedPatterns };
 }
 // All 14 networks are CHECKED for every tier (John 2026-12-11);
 // find_networks now caps how many networks' RESULTS are shown:
@@ -153,17 +189,19 @@ async function searchBroad(id, limit, from, to){
     $("status").textContent = bits.join(" ");
     const lockedSet = new Set(locked.map(p => p.net));
     $("stats").innerHTML = perNet.filter(p => !lockedSet.has(p.net)).map(p =>
-      `<div><b>${p.failed ? "—" : p.count}</b>${NETWORKS[p.net].name}${p.failed ? " (failed)" : ""}</div>`).join("") +
+      `<div><b>${p.failed ? "—" : p.count}</b>${NETWORKS[p.net].name}${p.failed ? " (didn't answer)" : ""}</div>`).join("") +
       (locked.length ? `<div><b>🔒 ${lockedCount}</b>${locked.length} more networks</div>` : "");
     // Grouped results: per network, up to 3 sample rows with links.
-    const flat = [], flatNets = [];
+    const flat = [], flatNets = [], flatSources = [];
     if (br) {
       br.innerHTML = visible.map(p => {
         const rowsHtml = p.samples.map(r => {
           const ts = r[1], orig = r[2];
+          const src = (p.sampleSources || [])[p.samples.indexOf(r)] || "wayback";
+          const snap = (typeof archiveLink === "function") ? archiveLink(src, ts, orig, r[7]) : "https://web.archive.org/web/" + ts + "/" + orig;
           return `<tr><td>${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}</td>` +
             `<td><a href="${orig}" target="_blank" rel="noopener">${orig}</a></td>` +
-            `<td><a href="https://web.archive.org/web/${ts}/${orig}" target="_blank" rel="noopener">Archived snapshot</a></td>` +
+            `<td><a href="${snap}" target="_blank" rel="noopener">Archived snapshot</a></td>` +
             `<td>${r[4] || ""} · ${r[3] || ""}</td></tr>`;
         }).join("");
         return `<h3>${NETWORKS[p.net].name} — ${p.count} capture${p.count === 1 ? "" : "s"}${p.count > SAMPLES_PER_NETWORK ? ` (showing ${p.samples.length})` : ""}</h3>` +
@@ -176,13 +214,16 @@ async function searchBroad(id, limit, from, to){
     if (br && visible.length && locked.length) {
       br.innerHTML += `<div class="locked-stack"><p>🔒 <b>${lockedCount} more captures</b> on ${locked.length} more networks — Starter shows 7 networks, Pro shows all 14. <a href="pricing.html">See plans</a></p></div>`;
     }
-    for (const p of visible) for (const r of p.samples) { flat.push(r); flatNets.push(p.net); }
-    setLastRows(flat, flatNets);
+    for (const p of visible) p.samples.forEach((r, i) => {
+      flat.push(r); flatNets.push(p.net);
+      flatSources.push((p.sampleSources || [])[i] || "wayback");
+    });
+    setLastRows(flat, flatNets, flatSources);
     // Cross-page rows (web/state.js): broad search has no
     // finishSearch, so persist here — the setLastRows call above
     // already saved the rows without meta; this adds what it was.
     if (typeof window !== "undefined" && window.WS_STATE) {
-      try { window.WS_STATE.saveRows(flat, flatNets, flat.map(function () { return "wayback"; }), { id: id, net: null, url: null, mode: "broad" }); } catch (e) {}
+      try { window.WS_STATE.saveRows(flat, flatNets, flatSources, { id: id, net: null, url: null, mode: "broad" }); } catch (e) {}
     }
     $("actions").hidden = !flat.length;
     recordHistory("broad", id, found.reduce((a, p) => a + p.count, 0));
