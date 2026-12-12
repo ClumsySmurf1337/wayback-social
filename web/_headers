@@ -19,5 +19,21 @@
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com https://static.cloudflareinsights.com https://*.clerk.accounts.dev https://clerk.northforgelabs.dev; style-src 'self' 'unsafe-inline'; connect-src 'self' https://web.archive.org https://archive.org https://*.clerk.accounts.dev https://clerk.northforgelabs.dev https://challenges.cloudflare.com https://cloudflareinsights.com; img-src 'self' data:; frame-src 'self' https://challenges.cloudflare.com https://clerk.northforgelabs.dev https://*.clerk.accounts.dev; frame-ancestors 'none'
   Cache-Control: public, max-age=0, must-revalidate
 
+# Unhashed JS/CSS: never serve stale accents/branding after a deploy.
+# Detach first — Pages joins duplicate Cache-Control values with a comma
+# instead of letting the later rule win. Note: the prod custom domain's
+# zone Browser Cache TTL (4h) rewrote max-age to 14400 on 2026-12-12
+# while pages.dev honoured max-age=0; if prod still shows 14400 after
+# deploy, set a zone Cache Rule (Browser TTL: Respect origin) for
+# *.deletedproof.northforgelabs.dev — _headers alone can't beat it.
+/*.css
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+
 /config.js
+  ! Cache-Control
   Cache-Control: no-store

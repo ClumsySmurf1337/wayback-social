@@ -87,3 +87,25 @@ def test_csp_covers_every_loader_host_in_js():
             f"{rel} loads {sorted(hosts)} but CSP {directive} lacks one"
         )
         assert script_hosts, f"{rel}: no loader host found in CSP script-src"
+
+
+def _header_rules():
+    rules, current = {}, None
+    for line in HEADERS.read_text().splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        if not line.startswith((" ", "\t")):
+            current = line.strip()
+            rules[current] = []
+        elif current:
+            rules[current].append(line.strip())
+    return rules
+
+
+def test_js_css_never_stale():
+    """Unhashed assets revalidate every load (stale variant accents)."""
+    rules = _header_rules()
+    for pattern in ("/*.css", "/*.js"):
+        assert "! Cache-Control" in rules[pattern], pattern
+        assert "Cache-Control: public, max-age=0, must-revalidate" in rules[pattern]
+    assert "Cache-Control: no-store" in rules["/config.js"]
