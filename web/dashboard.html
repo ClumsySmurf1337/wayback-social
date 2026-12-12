@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1F9D63">
+<meta name="theme-color" content="#454cd0">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <title>Dashboard — ArchiveCheck</title>
 <meta name="description" content="Your ArchiveCheck dashboard: plan, usage this month and search history. History stays on this device; your plan follows your account.">
@@ -13,6 +13,7 @@
 <script src="branding.js"></script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <nav class="topnav" aria-label="Site">
   <div class="topnav-inner">
     <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
@@ -32,7 +33,7 @@
   <p class="sub" data-auth-required hidden>Your tier, your usage, your history — search history and usage stay on this device (localStorage) and are never uploaded. Sign in — your plan follows you across devices. <a href="index.html">← Back to search</a></p>
   <p data-auth-required hidden><span class="pill" id="tier-badge"></span></p>
 </header>
-<main>
+<main id="main">
   <section class="card" data-auth-required hidden>
     <h2 style="margin-top:0">Usage this month</h2>
     <div class="stats" id="usage"></div>

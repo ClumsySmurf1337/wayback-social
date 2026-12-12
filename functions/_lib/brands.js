@@ -6,7 +6,7 @@ export const LIMITS_LINE = "Public archived posts only. Found \u2260 guilty. Not
 
 export const BRANDS = {
   "apex": {
-    "accent": "#1F9D63",
+    "accent": "#454cd0",
     "canonical": "https://deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — ArchiveCheck",
     "footer": "ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
@@ -18,10 +18,18 @@ export const BRANDS = {
     "preset": null,
     "seoTitle": "ArchiveCheck — Find deleted posts & check any profile in the archive",
     "tagline": "Check the archive before you trust the profile.",
+    "theme": {
+      "accent": "#454cd0",
+      "bg": "#f5f6fa",
+      "ink": "#ffffff",
+      "muted": "#526078",
+      "surface": "#ffffff",
+      "text": "#202c44"
+    },
     "wordmarkHtml": "Archive<span>Check</span>"
   },
   "app": {
-    "accent": "#E8A13D",
+    "accent": "#53dacb",
     "canonical": "https://app.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — DeletedProof",
     "footer": "DeletedProof by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
@@ -33,10 +41,18 @@ export const BRANDS = {
     "preset": null,
     "seoTitle": "DeletedProof — ArchiveCheck console: deleted posts, batch, evidence",
     "tagline": "Every capture. Every deletion. One console. Proof a post existed, dated and sourced.",
+    "theme": {
+      "accent": "#53dacb",
+      "bg": "#0b111c",
+      "ink": "#092d29",
+      "muted": "#a5b6c9",
+      "surface": "#131d2c",
+      "text": "#e8f0f7"
+    },
     "wordmarkHtml": "Deleted<span>Proof</span>"
   },
   "legal": {
-    "accent": "#C9A227",
+    "accent": "#e3b66c",
     "canonical": "https://legal.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — PastProof",
     "footer": "PastProof by ArchiveCheck · Triage, not court-ready. Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
@@ -48,10 +64,18 @@ export const BRANDS = {
     "preset": "legal",
     "seoTitle": "PastProof — Archived social media evidence for lawyers & paralegals",
     "tagline": "Proof from the past — archived posts, dated and sourced, ready to cite.",
+    "theme": {
+      "accent": "#e3b66c",
+      "bg": "#191b1a",
+      "ink": "#30220d",
+      "muted": "#b0b9a8",
+      "surface": "#242925",
+      "text": "#e4e7de"
+    },
     "wordmarkHtml": "Past<span>Proof</span>"
   },
   "osint": {
-    "accent": "#3E7CB1",
+    "accent": "#d1adff",
     "canonical": "https://osint.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — PostTrace",
     "footer": "PostTrace by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
@@ -63,10 +87,18 @@ export const BRANDS = {
     "preset": "journalist",
     "seoTitle": "PostTrace — OSINT archive search for journalists & researchers",
     "tagline": "Trace their posts across 14 networks — what they said, when, and what vanished.",
+    "theme": {
+      "accent": "#d1adff",
+      "bg": "#191423",
+      "ink": "#291a40",
+      "muted": "#c4b7d4",
+      "surface": "#241e31",
+      "text": "#f4eefc"
+    },
     "wordmarkHtml": "Post<span>Trace</span>"
   },
   "verify": {
-    "accent": "#E85D75",
+    "accent": "#91c5ff",
     "canonical": "https://verify.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — HandleHistory",
     "footer": "HandleHistory by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
@@ -78,6 +110,14 @@ export const BRANDS = {
     "preset": "catfish",
     "seoTitle": "HandleHistory — Is this a catfish? Check a dating profile's past posts",
     "tagline": "Is your match who they say they are? Read their handle's history before you meet.",
+    "theme": {
+      "accent": "#91c5ff",
+      "bg": "#0b1727",
+      "ink": "#10233e",
+      "muted": "#b1c4dc",
+      "surface": "#14243a",
+      "text": "#eff6ff"
+    },
     "wordmarkHtml": "Handle<span>History</span>"
   }
 };

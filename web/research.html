@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1F9D63">
+<meta name="theme-color" content="#454cd0">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <title>Research tools — ArchiveCheck</title>
 <meta name="description" content="Batch searches, deleted-only diff, citations and evidence packs for teams, journalists and lawyers. Built from your last homepage search.">
@@ -30,6 +30,7 @@
 <script src="branding.js"></script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <nav class="topnav" aria-label="Site">
   <div class="topnav-inner">
     <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
@@ -48,7 +49,7 @@
   <h1>Research tools</h1>
   <p class="sub">Batch, deleted diff, citations and evidence packs — for teams, researchers and newsrooms. The citations and evidence pack build from your last search on the <a href="/">homepage</a>; batch and the deleted diff can also run on their own below. Same archive, same tier caps, same honest limits — <a href="trust.html">Trust &amp; safety</a>.</p>
 </header>
-<main>
+<main id="main">
   <section class="card" data-auth-guest>
     <h2 style="margin-top:0">Sign in to use research tools</h2>
     <p class="muted">Batch, deleted diff, citations and evidence packs run on your account plan. Free search on the <a href="/">homepage</a> needs no account.</p>
@@ -79,10 +80,10 @@
 
       <div id="osint-panel-batch">
         <p class="muted">One target per line: <code>NETWORK @handle</code> — e.g. <code>x jack</code>, <code>instagram nasa</code>. Lines starting with <code>#</code> are comments. Your tier runs up to its batch cap at a time (Free: 3 · Starter: 10 · Pro: 50 · Studio: 200) — extra lines wait for the next run.</p>
-        <label>Targets</label>
+        <label for="batch-lines">Targets</label>
         <textarea id="batch-lines" rows="6" placeholder="x jack&#10;instagram nasa&#10;bluesky bsky.app" style="width:100%"></textarea>
         <div class="row">
-          <div><label>Captures per target</label><input id="batch-limit" type="number" value="20" min="1" max="1000"></div>
+          <div><label for="batch-limit">Captures per target</label><input id="batch-limit" type="number" value="20" min="1" max="1000"></div>
           <div><label>&nbsp;</label><button class="btn" id="batch-go" style="width:100%">Run batch</button></div>
         </div>
         <div id="batch-progress" hidden>
@@ -100,12 +101,12 @@
       <div id="osint-panel-diff" hidden>
         <p class="muted">One handle, one network — each archived post is checked live and marked <b>live</b>, <b>deleted</b>, or <b>unknown</b>. Unknown means the live site was login-walled or errored — it is never counted as deleted. Every row keeps its archived snapshot link. Deleted diff is a Starter feature (free tier: search + CSV only).</p>
         <div class="row">
-          <div><label>Network</label><select id="diff-network"></select></div>
-          <div><label>Handle / username (no @)</label><input id="diff-handle" placeholder="jack" value="jack"></div>
+          <div><label for="diff-network">Network</label><select id="diff-network"></select></div>
+          <div><label for="diff-handle">Handle / username (no @)</label><input id="diff-handle" placeholder="jack" value="jack"></div>
         </div>
         <div class="row">
-          <div><label>From (optional) — YYYYMMDD</label><input id="diff-from" placeholder="20200101" inputmode="numeric"></div>
-          <div><label>To (optional) — YYYYMMDD</label><input id="diff-to" placeholder="20231231" inputmode="numeric"></div>
+          <div><label for="diff-from">From (optional) — YYYYMMDD</label><input id="diff-from" placeholder="20200101" inputmode="numeric"></div>
+          <div><label for="diff-to">To (optional) — YYYYMMDD</label><input id="diff-to" placeholder="20231231" inputmode="numeric"></div>
           <div><label>&nbsp;</label><button class="btn" id="diff-go" style="width:100%">Run deleted diff</button></div>
         </div>
         <p><label style="display:inline"><input type="checkbox" id="diff-only-deleted" style="width:auto"> Only deleted — show deleted posts only</label></p>
@@ -127,7 +128,7 @@
         <p><label style="display:inline"><input type="checkbox" id="cite-live" style="width:auto"> Include live verdicts — check each post live now (takes a few seconds)</label></p>
         <p><button class="btn" id="cite-build">Build citation list</button></p>
         <p id="cite-status" class="muted"></p>
-        <label>Citation list — copy the text, or download it below</label>
+        <label for="cite-output">Citation list — copy the text, or download it below</label>
         <textarea id="cite-output" rows="10" readonly style="width:100%"></textarea>
         <p id="cite-actions" hidden><button class="btn2" id="cite-copy">Copy to clipboard</button> <button class="btn2" id="cite-md">Download .md</button> <button class="btn2" id="cite-csv">Download .csv</button></p>
       </div>

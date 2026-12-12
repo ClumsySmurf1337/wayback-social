@@ -20,7 +20,9 @@ and CI). Stdlib only.
 
 Validation (fails loudly rather than shipping bad copy):
   * exactly the five brands apex/app/verify/osint/legal, each with
-    all required fields; accent a #RRGGBB hex; preset null or one
+    all required fields; accent and every theme token
+    (bg/surface/accent/ink/text/muted) a #RRGGBB hex, with
+    theme.accent matching accent; preset null or one
     of the seven preset ids; footer contains the limits line and
     the umbrella name.
   * seoTitle 30-70 chars and metaDescription 50-160 chars — the
@@ -42,10 +44,12 @@ BRANDS_JS = ROOT / "functions" / "_lib" / "brands.js"
 
 BRAND_KEYS = ("apex", "app", "verify", "osint", "legal")
 REQUIRED_FIELDS = (
-    "key", "name", "wordmarkHtml", "tagline", "hero", "accent", "preset",
-    "seoTitle", "metaDescription", "jsonLdName", "canonical", "footer",
-    "dashboardTitle",
+    "key", "name", "wordmarkHtml", "tagline", "hero", "accent", "theme",
+    "preset", "seoTitle", "metaDescription", "jsonLdName", "canonical",
+    "footer", "dashboardTitle",
 )
+THEME_FIELDS = ("bg", "surface", "accent", "ink", "text", "muted")
+HEX_RE = re.compile(r"#[0-9A-Fa-f]{6}")
 PRESETS = {
     "catfish", "relationship", "brand", "hiring", "legal", "journalist",
     "researcher",
@@ -110,8 +114,21 @@ def load_brands(path: Path = BRANDS_JSON) -> dict:
         for field in REQUIRED_FIELDS:
             if field not in b:
                 raise ValueError(f"brand {key} missing field: {field}")
-        if not re.fullmatch(r"#[0-9A-Fa-f]{6}", b["accent"]):
+        if not isinstance(b["accent"], str) or not HEX_RE.fullmatch(b["accent"]):
             raise ValueError(f"brand {key} accent not #RRGGBB: {b['accent']!r}")
+        theme = b["theme"]
+        if not isinstance(theme, dict) or tuple(sorted(theme)) != tuple(sorted(THEME_FIELDS)):
+            raise ValueError(
+                f"brand {key} theme must have exactly {sorted(THEME_FIELDS)}, "
+                f"got {sorted(theme) if isinstance(theme, dict) else type(theme).__name__}")
+        for field in THEME_FIELDS:
+            if not isinstance(theme[field], str) or not HEX_RE.fullmatch(theme[field]):
+                raise ValueError(
+                    f"brand {key} theme.{field} not #RRGGBB: {theme[field]!r}")
+        if theme["accent"].lower() != b["accent"].lower():
+            raise ValueError(
+                f"brand {key} theme.accent {theme['accent']!r} != "
+                f"accent {b['accent']!r}")
         if b["preset"] is not None and b["preset"] not in PRESETS:
             raise ValueError(f"brand {key} preset unknown: {b['preset']!r}")
         if not (30 <= len(b["seoTitle"]) <= 70):

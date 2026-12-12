@@ -41,9 +41,10 @@ function makeDom(ids) {
   };
 }
 
-function loadUi(documentStub) {
+function loadUi(documentStub, windowExtra) {
   const sandbox = {
-    window: { WS_AUTH: A, WAYBACK_SOCIAL_CONFIG: {} },
+    window: Object.assign(
+      { WS_AUTH: A, WAYBACK_SOCIAL_CONFIG: {} }, windowExtra || {}),
     document: documentStub,
     console,
   };
@@ -251,6 +252,38 @@ async function testProdGuard() {
   check("clerk primary button has explicit colors",
     opts.appearance.elements.formButtonPrimary.color === "#ffffff" &&
     !!opts.appearance.elements.formButtonPrimary.backgroundColor);
+  check("clerk colorPrimary falls back to apex accent without branding",
+    opts.appearance.variables.colorPrimary === "#454cd0" &&
+    opts.appearance.elements.formButtonPrimary.backgroundColor === "#454cd0",
+    opts.appearance.variables.colorPrimary);
+})();
+
+/* --- Clerk appearance follows the per-host brand accent/ink --- */
+(function () {
+  const dom = makeDom(["auth-area"]);
+  const Ui = loadUi(dom, {
+    location: { hostname: "app.deletedproof.northforgelabs.dev" },
+    ArchiveBranding: {
+      getBrand: function (host) {
+        return host === "app.deletedproof.northforgelabs.dev"
+          ? { name: "DeletedProof", accent: "#53dacb",
+              theme: { accent: "#53dacb", ink: "#092d29" } }
+          : { name: "ArchiveCheck", accent: "#454cd0",
+              theme: { accent: "#454cd0", ink: "#ffffff" } };
+      },
+    },
+  });
+  const opts = Ui._clerkOptions();
+  check("clerk sign-in title carries subdomain brand",
+    opts.localization.signIn.start.title === "Sign in to DeletedProof",
+    opts.localization.signIn.start.title);
+  check("clerk colorPrimary uses brand accent",
+    opts.appearance.variables.colorPrimary === "#53dacb" &&
+    opts.appearance.elements.formButtonPrimary.backgroundColor === "#53dacb",
+    opts.appearance.variables.colorPrimary);
+  check("clerk on-primary text uses brand ink",
+    opts.appearance.variables.colorTextOnPrimaryBackground === "#092d29" &&
+    opts.appearance.elements.formButtonPrimary.color === "#092d29");
 })();
 
 /* --- Auth gate: account content hidden signed out, prompt shown;
