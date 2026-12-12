@@ -69,6 +69,8 @@ import { onRequest as billingPortal } from "../functions/api/billing-portal.js";
 import { onRequest as liveCheck } from "../functions/api/live-check.js";
 import { onRequest as licenceCheck } from "../functions/api/licence-check.js";
 import { onRequest as packsUpload } from "../functions/api/packs-upload.js";
+import { onRequest as packsList } from "../functions/api/packs-list.js";
+import { onRequest as packsDownload } from "../functions/api/packs-download.js";
 import { onRequest as stripeWebhook } from "../functions/api/stripe-webhook.js";
 import { onRequest as runtimeConfig } from "../functions/api/config.js";
 import { onRequest as trial } from "../functions/api/trial.js";
@@ -244,6 +246,21 @@ const server = http.createServer(async (req, res) => {
         R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY || "",
         PACKS_BUCKET: process.env.PACKS_BUCKET || "deletedproof-packs",
       } });
+      return;
+    }
+    if (url.pathname === "/api/packs-list" || url.pathname === "/api/packs-download") {
+      // GET list / POST download, Clerk Bearer or x-licence-key.
+      // No D1 here -> honest 503 from the real endpoints.
+      await callFunction(req, res,
+        url.pathname === "/api/packs-list" ? packsList : packsDownload,
+        { body: true, headers: ["authorization", "x-licence-key"], env: {
+          CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY || "",
+          LICENCE_ED25519_PUBLIC_KEY: process.env.LICENCE_ED25519_PUBLIC_KEY || "",
+          R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID || "",
+          R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID || "",
+          R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY || "",
+          PACKS_BUCKET: process.env.PACKS_BUCKET || "deletedproof-packs",
+        } });
       return;
     }
     if (url.pathname === "/api/stripe-webhook") {

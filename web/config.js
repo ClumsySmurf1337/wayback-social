@@ -92,7 +92,7 @@ window.WAYBACK_SOCIAL_CONFIG = {
     {
       id: "free", name: "Free", price: "$0", cadence: "forever",
       blurb: "Try it. A taste — paid tiers do the real digging.",
-      features: ["10 captures per search", "All 14 networks checked, results from 2", "1 targets per batch", "Text fetch for 2 posts", "CSV export"],
+      features: ["10 captures per search", "All 14 networks checked, results from 2", "1 target per batch", "Text fetch for 2 posts", "CSV export"],
       cta: "Start free", checkout: null, featured: false,
     },
     {

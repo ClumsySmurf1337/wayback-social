@@ -19,14 +19,27 @@ python3 scripts/seo_check.py http://localhost:8000/
 
 ## Weekly routine (15 minutes, all free)
 
-1. Run `seo_check.py` against the live URL; fix any FAIL.
+1. Run the weekly report script; fix any FAIL:
+
+   ```bash
+   python3 scripts/seo_weekly_report.py
+   ```
+
+   It reuses `seo_check.py` against the live URL (homepage plus
+   every guide page under `web/guides/*/index.html`), and writes
+   `docs/seo-report-YYYY-MM-DD.md` with the pass/fail table, the
+   sitemap URL count and newest/oldest `lastmod` (with a stale
+   warning when the newest is over 14 days old — check it matches
+   the last deploy date), and the manual checklist below. Options:
+   `--base URL` (default `https://deletedproof.northforgelabs.dev`),
+   `--out PATH`, `--stdout` to print instead of writing a file.
+   Exit code 1 = a check failed (the report is still written).
 2. Google Search Console → Performance: which queries brought
    clicks? Any new query in the top 20 gets a guide or a homepage
    tweak. Check Coverage for errors.
 3. Bing Webmaster Tools → same, quick glance (Bing feeds DuckDuckGo).
 4. Cloudflare Web Analytics → top pages, top referrers, any 404 spike
    (a 404 spike usually means a preset anchor link broke).
-5. Check the sitemap `lastmod` matches the last deploy date.
 
 ## Free rank tracking (no paid tool)
 

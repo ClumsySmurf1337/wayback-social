@@ -109,6 +109,16 @@ button:hover{filter:brightness(1.12)}
 .pro-badge{font-size:11px;background:var(--warn);color:#111;border-radius:99px;
   padding:1px 7px;margin-left:6px;font-weight:700}
 
+/* Facet chips (network/status/year, shown rows only) */
+.facet-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.facet-chips[hidden]{display:none}
+.facet-label{color:var(--muted);font-size:13px;font-weight:700;margin-left:8px}
+.facet-label:first-child{margin-left:0}
+.facet-chips button{background:transparent;color:var(--muted);border:1px solid var(--line);
+  border-radius:99px;padding:6px 12px;font-size:14px}
+.facet-chips button[aria-pressed="true"]{background:var(--brand);color:#fff;border-color:transparent}
+.facet-chips button.facet-clear{border-style:dashed}
+
 /* Pills, stats, tables */
 .pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:99px;
   border:1px solid var(--line);color:var(--muted);margin:2px}
@@ -120,6 +130,20 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
 th{color:var(--muted);font-weight:600}
 td a{word-break:break-all}
+td{overflow-wrap:anywhere}
+/* Results: give the Post (full URL/text) column room; scroll the
+ * wrapper instead of squashing columns on narrow screens. */
+@media(min-width:721px){
+  #results{min-width:680px}
+  #results th:nth-child(1){width:15%}
+  #results th:nth-child(2){width:40%}
+  #results th:nth-child(3){width:17%}
+  #results th:nth-child(4){width:16%}
+  #results th:nth-child(5){width:12%}
+}
+/* Clerk prebuilt UI: primary (Continue) button text must stay
+ * visible despite the bare-button rules above. */
+.cl-formButtonPrimary{background:#1F9D63 !important;color:#fff !important}
 tr.net-group td{background:var(--bg2);color:var(--muted);font-weight:700}
 @media(max-width:720px){
   .card{padding:16px;margin:12px 0}

@@ -6,10 +6,13 @@
  * is blurred placeholder bars + a count + a pricing CTA.
  * Deleted/Live tabs filter on data-status, which is a real live
  * verdict only when one was checked — otherwise "unknown", and
- * the tab says so instead of inventing a count. */
+ * the tab says so instead of inventing a count. Facet chips
+ * (network/status/year) likewise count and filter only the rows
+ * actually shown — locked captures never enter the counts. */
 (function () {
   "use strict";
   var lastTotal = 0, lastShown = 0, activeTab = "all", inFinish = false;
+  var activeFacets = { network: null, status: null, year: null };
 
   // --- pure helpers (unit-tested in results-tabs.test.js) ---
   function tabCounts(statuses) {
@@ -31,7 +34,32 @@
     if (tab === "live") return status === "live";
     return true;
   }
-  var api = { tabCounts: tabCounts, lockedCount: lockedCount, rowVisible: rowVisible };
+  // Facets: items are {network, status, year}; missing/empty
+  // values are not counted. In facetMatch a null/empty active
+  // value passes everything (no filter on that facet).
+  var FACETS = ["network", "status", "year"];
+  function facetCounts(items) {
+    var c = { network: {}, status: {}, year: {} };
+    (items || []).forEach(function (it) {
+      if (!it) return;
+      FACETS.forEach(function (k) {
+        var v = it[k];
+        if (v === null || v === undefined || v === "") return;
+        v = String(v); c[k][v] = (c[k][v] || 0) + 1;
+      });
+    });
+    return c;
+  }
+  function facetMatch(item, active) {
+    if (!active) return true;
+    return FACETS.every(function (k) {
+      var a = active[k];
+      if (a === null || a === undefined || a === "") return true;
+      return !!item && String(item[k] || "") === String(a);
+    });
+  }
+  var api = { tabCounts: tabCounts, lockedCount: lockedCount, rowVisible: rowVisible,
+    facetCounts: facetCounts, facetMatch: facetMatch };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
   window.WS_RESULTS_TABS = api;
@@ -85,21 +113,74 @@
     return Array.prototype.slice.call(
       document.querySelectorAll("#results tbody tr:not(.net-group)"));
   }
+  function rowItem(tr) {
+    return { network: tr.dataset.network || "",
+      status: tr.dataset.status || "unknown", year: tr.dataset.year || "" };
+  }
+  // Facet chips: single-select per facet (click again to clear
+  // that facet), combined with the tab filter in applyTab.
+  // Counts come from the shown rows only. The "deleted" status
+  // chip is omitted on free, matching the locked Deleted tab —
+  // its count/verdict is never revealed or filterable there.
+  function renderFacets(list) {
+    var box = $("facet-chips"); if (!box) return;
+    box.innerHTML = "";
+    if (!list.length) { box.hidden = true; return; }
+    var counts = facetCounts(list.map(rowItem)), t = tier();
+    if (t === "free") { delete counts.status.deleted; activeFacets.status =
+      activeFacets.status === "deleted" ? null : activeFacets.status; }
+    var labels = { network: "Network", status: "Status", year: "Year" };
+    FACETS.forEach(function (k) {
+      var vals = Object.keys(counts[k]).sort(function (a, b) {
+        return k === "year" ? b.localeCompare(a)
+          : counts[k][b] - counts[k][a] || a.localeCompare(b);
+      });
+      if (!vals.length) return;
+      var lab = document.createElement("span");
+      lab.className = "facet-label"; lab.textContent = labels[k]; box.appendChild(lab);
+      vals.forEach(function (v) {
+        var name = k === "network" && typeof NETWORKS !== "undefined" && NETWORKS[v]
+          ? NETWORKS[v].name : v.charAt(0).toUpperCase() + v.slice(1);
+        var b = document.createElement("button");
+        b.type = "button"; b.dataset.facet = k; b.dataset.value = v;
+        b.setAttribute("aria-pressed", activeFacets[k] === v ? "true" : "false");
+        b.textContent = name + " (" + counts[k][v] + ")";
+        b.addEventListener("click", function () {
+          activeFacets[k] = activeFacets[k] === v ? null : v;
+          renderFacets(rows()); applyTab(activeTab);
+        });
+        box.appendChild(b);
+      });
+    });
+    if (FACETS.some(function (k) { return activeFacets[k]; })) {
+      var clear = document.createElement("button");
+      clear.type = "button"; clear.className = "facet-clear";
+      clear.textContent = "Clear filters ×";
+      clear.addEventListener("click", function () {
+        activeFacets = { network: null, status: null, year: null };
+        renderFacets(rows()); applyTab(activeTab);
+      });
+      box.appendChild(clear);
+    }
+    box.hidden = !box.children.length;
+  }
   function applyTab(tab) {
     activeTab = tab;
     var t = tier(), list = rows();
     document.querySelectorAll("#results tbody tr.net-group").forEach(function (g) { g.remove(); });
     list.forEach(function (tr) {
-      tr.hidden = !rowVisible(tr.dataset.status || "unknown", tab, t);
+      tr.hidden = !(rowVisible(tr.dataset.status || "unknown", tab, t) &&
+        facetMatch(rowItem(tr), activeFacets));
     });
-    if (tab === "network" && list.length) {
+    var visible = list.filter(function (tr) { return !tr.hidden; });
+    if (tab === "network" && visible.length) {
       var seen = {};
-      list.forEach(function (tr) {
+      visible.forEach(function (tr) {
         var net = tr.dataset.network || "network";
         if (seen[net]) return; seen[net] = true;
         var g = document.createElement("tr"); g.className = "net-group";
         var name = (typeof NETWORKS !== "undefined" && NETWORKS[net]) ? NETWORKS[net].name : net;
-        var count = list.filter(function (r) { return (r.dataset.network || "") === net; }).length;
+        var count = visible.filter(function (r) { return (r.dataset.network || "") === net; }).length;
         g.innerHTML = "<td colspan=\"5\">" + name + " — " + count + " shown</td>";
         tr.parentNode.insertBefore(g, tr);
       });
@@ -112,7 +193,9 @@
           ? "Deleted-post check is a Starter feature — the count is checked live, never guessed."
           : (tab === "deleted" || tab === "live") && c.unknown === c.all && c.all
             ? "Live/deleted status hasn't been checked for these captures yet — run the deleted-diff on Research tools."
-            : "";
+            : list.length && !visible.length
+              ? "No shown captures match these filters."
+              : "";
     }
     document.querySelectorAll("#results-tabs button").forEach(function (b) {
       b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false");
@@ -123,7 +206,11 @@
     var bar = $("results-tabs"); if (!bar) return;
     var list = rows(), broad = $("broad-results");
     var hasBroad = broad && broad.innerHTML.trim().length > 0;
-    if (!list.length && !hasBroad) { bar.hidden = true; renderLocked(0); return; }
+    // New results: stale facet picks must not hide fresh rows.
+    activeFacets = { network: null, status: null, year: null };
+    if (!list.length && !hasBroad) {
+      bar.hidden = true; renderFacets([]); renderLocked(0); return;
+    }
     var c = tabCounts(list.map(function (r) { return r.dataset.status || "unknown"; }));
     var nets = {};
     list.forEach(function (r) { if (r.dataset.network) nets[r.dataset.network] = true; });
@@ -142,6 +229,7 @@
     bar.querySelectorAll("button").forEach(function (b) {
       b.addEventListener("click", function () { applyTab(b.dataset.tab); });
     });
+    renderFacets(list); // broad-only results have no facet rows
     applyTab(hasBroad && !list.length ? "network" : activeTab);
   }
 

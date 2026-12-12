@@ -1,4 +1,7 @@
-// GET/POST /api/link-licence — attach a licence key to a Clerk account.
+// GET/POST/DELETE /api/link-licence — attach/detach a licence key
+// to a Clerk account. DELETE (or POST {action:"unlink"}) frees the
+// seat: clears licence_key_hash + tier on the users row; any
+// subscription/pass entitlement is untouched (separate rows).
 //
 // WHY: a licence key bought on Paddle is just a string. A signed-in
 // user posts it here; the Function verifies the Clerk session, verifies
@@ -204,6 +207,25 @@ function bearerToken(request) {
   return m ? m[1].trim() : null;
 }
 
+/* Unlink: free this account's seat. Idempotent — unlinking an
+ * account with nothing linked is ok:true, already_unlinked. */
+async function unlinkLicence(env, session) {
+  const row = await env.DB.prepare(
+    "SELECT tier, licence_key_hash FROM users WHERE clerk_user_id = ?"
+  ).bind(session.userId).first();
+  const sub = await subscriptionState(env, session, "free");
+  const state = { effective_tier: sub.effective_tier,
+    subscription: sub.subscription, pass: sub.pass };
+  if (!row || !row.licence_key_hash) {
+    return json({ ok: true, linked: false, already_unlinked: true, ...state });
+  }
+  await env.DB.prepare(
+    `UPDATE users SET licence_key_hash = NULL, tier = 'free',
+       updated_at = ? WHERE clerk_user_id = ?`
+  ).bind(Math.floor(Date.now() / 1000), session.userId).run();
+  return json({ ok: true, linked: false, unlinked_tier: row.tier, ...state });
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const limited = await checkRateLimit(env, request,
@@ -247,9 +269,12 @@ export async function onRequest(context) {
       });
     }
 
+    if (request.method === "DELETE") return unlinkLicence(env, session);
+
     if (request.method === "POST") {
       let body = {};
       try { body = await request.json(); } catch (e) {}
+      if (body.action === "unlink") return unlinkLicence(env, session);
       const key = (body.licence_key || "").trim();
       if (!key) return json({ error: "licence_key is required" }, 400);
       const check = await verifyLicenceKey(key, env);

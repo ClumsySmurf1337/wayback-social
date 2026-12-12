@@ -98,7 +98,7 @@ def tier_features(data: dict, tier: str) -> list[str]:
     out = [f"{fmt_num(caps['archive_limit'])} captures per search"]
     out.append("All 14 networks" if caps["find_networks"] == 14
                else f"All 14 networks checked, results from {caps['find_networks']}")
-    out.append(f"{caps['batch_targets']} targets per batch")
+    out.append(f"{caps['batch_targets']} target{'s' if caps['batch_targets'] != 1 else ''} per batch")
     out.append(f"Text fetch for {fmt_num(caps['fetch_text'])} posts")
     exports = [e.upper() for e in feats["exports"]]
     out.append(" + ".join(exports) + " export")

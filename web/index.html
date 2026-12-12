@@ -11,14 +11,14 @@
   per-subdomain brand server-side — the static text here is only the
   fallback for crawlers and no-JS visitors, never the repo name. -->
 <title>ArchiveCheck — Find deleted posts & check any profile in the archive</title>
-<meta name="description" content="Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.">
+<meta name="description" content="Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; subscriptions and packs from $9.">
 <meta name="keywords" content="find deleted tweets, deleted instagram posts archive, catfish check archived posts, deleted posts archive, archived tweets, web archive search, deleted post search, archive search">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://deletedproof.northforgelabs.dev/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ArchiveCheck">
 <meta property="og:title" content="ArchiveCheck — Find deleted posts & check any profile in the archive">
-<meta property="og:description" content="Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.">
+<meta property="og:description" content="Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; subscriptions and packs from $9.">
 <meta property="og:url" content="https://deletedproof.northforgelabs.dev/">
 <meta property="og:image" content="https://deletedproof.northforgelabs.dev/og.png">
 <meta property="og:image:width" content="1200">
@@ -28,7 +28,7 @@
 <meta name="twitter:image" content="https://deletedproof.northforgelabs.dev/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ArchiveCheck — Find deleted posts & check any profile in the archive">
-<meta name="twitter:description" content="Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.">
+<meta name="twitter:description" content="Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; subscriptions and packs from $9.">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ArchiveCheck","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Windows, macOS, Linux","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"9","priceCurrency":"USD","name":"Starter"},{"@type":"Offer","price":"19","priceCurrency":"USD","name":"Pro Pack"},{"@type":"Offer","price":"49","priceCurrency":"USD","name":"Studio"},{"@type":"Offer","price":"59","priceCurrency":"USD","name":"All-in Bundle"},{"@type":"Offer","price":"15","priceCurrency":"USD","name":"Text-fetch top-up (500 credits)"}],"description":"Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+."}
 </script>
@@ -92,7 +92,7 @@
       <div class="row">
         <div><label id="limit-label">Limit (Free: up to 10)</label><input id="limit" type="number" value="10" min="1" max="1000"></div>
       </div>
-      <p class="muted">All-network search checks the ArchiveCheck index for each network your tier covers; free shows a slim preview, Pro checks all 14.</p>
+      <p class="muted">All-network search checks all 14 networks on every plan; Free shows results from 2 networks, Starter 7, Pro / Studio all 14.</p>
     </details>
     <p><button class="btn" id="go" style="width:100%">Search archive</button></p>
     <p class="muted">Free, no account · 20–60s · nothing uploaded · the person searched is never notified</p>
@@ -110,6 +110,7 @@
     <div class="stats" id="stats"></div>
     <div id="search-skeleton" class="skeleton" hidden aria-hidden="true"><div></div><div></div><div></div></div>
     <div class="results-tabs" id="results-tabs" role="tablist" aria-label="Results" hidden></div>
+    <div class="facet-chips" id="facet-chips" aria-label="Filter shown captures" hidden></div>
     <div id="locked-stack" hidden></div>
     <div id="broad-results"></div>
     <div style="overflow-x:auto"><table id="results" hidden><thead><tr><th>Archived</th><th>Post</th><th>Archived snapshot</th><th>Status</th><th>Source</th></tr></thead><tbody></tbody></table></div>
@@ -135,13 +136,13 @@
     <div class="steps">
       <div class="step"><b><span>1.</span> Search a handle — or paste one post URL</b><p>Pick a network and a handle, or paste a full post URL to check that one post. No account, nothing uploaded.</p></div>
       <div class="step"><b><span>2.</span> The index is checked, results merged</b><p>Our index runs every check together; the same capture found twice shows once. Caps apply to the merged list.</p></div>
-      <div class="step"><b><span>3.</span> Export, or build an evidence pack</b><p>Download CSV or JSON, or build a dated evidence pack from the results — on the <a href="research.html">Research tools</a> page.</p></div>
+      <div class="step"><b><span>3.</span> Export, or build an evidence pack</b><p>Download CSV (Free) or JSON (Starter+), or build a dated evidence pack from the results — on the <a href="research.html">Research tools</a> page.</p></div>
     </div>
   </section>
 
   <section class="card" id="pricing-teaser">
-    <h2 style="margin-top:0">Pricing — free search, packs from $9</h2>
-    <p class="muted">Real results free (10 captures/search). Packs from $9 once — Starter $9, Pro $19, Studio $49, Bundle $59 — or subscribe from $9/mo. No $1 trial that renews. Cheaper than the rivals: Social Catfish is $27.48/mo, Spokeo $19.95/mo, Hunchly $169/yr — our Pro launch pack is $19 <b>once</b>. <a href="pricing.html">See all pricing</a>.</p>
+    <h2 style="margin-top:0">Pricing — free search, subscriptions from $9/mo</h2>
+    <p class="muted">Real results free: 10 captures per search, all 14 networks checked with results shown from 2, CSV export — no account needed. Subscribe from $9/mo (Starter $9, Pro $19, Studio $49; annual $90/$190/$490), or buy a one-time pack from $9 (Bundle $59) — same caps either way. No $1 trial that renews. Cheaper than the rivals: Social Catfish is $27.48/mo, Spokeo $19.95/mo, Hunchly $169/yr. <a href="pricing.html">See all pricing</a>.</p>
   </section>
 
   <section class="card" id="account">

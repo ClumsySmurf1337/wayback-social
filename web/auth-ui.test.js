@@ -237,6 +237,48 @@ async function testProdGuard() {
     dom.els["auth-area"].innerHTML);
 }
 
+/* --- Clerk localization/appearance: per-host brand titles, visible
+ * primary button (blank Continue fix). --- */
+(function () {
+  const dom = makeDom(["auth-area"]);
+  const Ui = loadUi(dom);
+  const opts = Ui._clerkOptions();
+  check("clerk sign-in title carries brand",
+    opts.localization.signIn.start.title === "Sign in to ArchiveCheck",
+    opts.localization.signIn.start.title);
+  check("clerk sign-up title carries brand",
+    opts.localization.signUp.start.title.indexOf("ArchiveCheck") !== -1);
+  check("clerk primary button has explicit colors",
+    opts.appearance.elements.formButtonPrimary.color === "#ffffff" &&
+    !!opts.appearance.elements.formButtonPrimary.backgroundColor);
+})();
+
+/* --- Auth gate: account content hidden signed out, prompt shown;
+ * signed in flips both (dashboard/research, 2026-12-12). --- */
+(function () {
+  const dom = makeDom(["auth-area"]);
+  const req = { hidden: true }, guest = { hidden: false };
+  const signinBtn = {}, signupBtn = {};
+  dom.querySelectorAll = function (sel) {
+    return { "[data-auth-required]": [req], "[data-auth-guest]": [guest],
+             "[data-auth-signin]": [signinBtn],
+             "[data-auth-signup]": [signupBtn] }[sel] || [];
+  };
+  const Ui = loadUi(dom);
+  Ui._setClerk(fakeClerk({}));
+  Ui.applyAuthGate();
+  check("gate: signed out hides account content", req.hidden === true);
+  check("gate: signed out shows sign-in prompt", guest.hidden === false);
+  check("gate: prompt buttons wired",
+    typeof signinBtn.onclick === "function" &&
+    typeof signupBtn.onclick === "function");
+  Ui._setClerk(fakeClerk({ user: { id: "u1", firstName: "T" } }));
+  Ui.applyAuthGate();
+  check("gate: signed in shows account content", req.hidden === false);
+  check("gate: signed in hides sign-in prompt", guest.hidden === true);
+  Ui._setClerk(null);
+})();
+
 testUiBundleLoads().then(testProdGuard).then(function () {
   if (failed > 0) { console.log("\n" + failed + " auth-ui check(s) failed."); process.exit(1); }
   console.log("\nAll auth-ui checks passed.");

@@ -98,7 +98,8 @@
 // cannot be linked until the migrations are applied (the row is
 // still stored, just without the Stripe identifiers).
 import { mintKey, keyHash } from "../_lib/dp2.js";
-import { sendLicenceEmail } from "../_lib/licence-email.js";
+import { sendLicenceEmail, sendTopupReceiptEmail } from "../_lib/licence-email.js";
+import { alertWebhookProblem } from "../_lib/alert-email.js";
 import { verifyStripeSignature } from "../_lib/stripe-signature.js";
 import { resolveTier, tierSeats } from "../_lib/stripe-tier.js";
 import {
@@ -207,8 +208,8 @@ async function recordEvent(db, eventId, eventType) {
  * account (issue #32). The buyer is found by email; the Clerk
  * user id is attached when the buyer has a linked account, else
  * the row stays email-keyed until the balance endpoint claims it.
- * No licence key, no licence email — Stripe sends the receipt and
- * the dashboard shows the balance. The metadata mirror is updated
+ * No licence key; a top-up receipt email confirms the new balance
+ * (sendTopupReceiptEmail, never blocks). The metadata mirror is updated
  * best-effort; D1 is the authority either way. */
 async function creditTopup(db, env, eventId, session) {
   const sessionId = session?.id;
@@ -237,6 +238,15 @@ async function creditTopup(db, env, eventId, session) {
     throw e;
   }
   const balance = await creditBalance(db, clerkUserId, email);
+  // Receipt email only on a fresh credit — a duplicate delivery
+  // must not re-email. Failure never blocks (credits are banked).
+  const mail = inserted.inserted
+    ? await sendTopupReceiptEmail(env, {
+        email, credits: CREDITS_PER_TOPUP, balance, appUrl: env.APP_URL })
+    : { sent: false, reason: "duplicate delivery — receipt already sent" };
+  if (inserted.inserted && !mail.sent) {
+    console.warn(`[stripe-webhook] top-up credited for ${email} but receipt email NOT sent: ${mail.reason}`);
+  }
   if (clerkUserId) {
     const sync = await syncCreditsMetadata(env, clerkUserId, balance);
     if (!sync.ok) console.warn(`[stripe-webhook] top-up credited but metadata mirror not updated: ${sync.reason}`);
@@ -245,7 +255,8 @@ async function creditTopup(db, env, eventId, session) {
     status: 200,
     body: {
       ok: true, credited: CREDITS_PER_TOPUP, balance,
-      duplicate: !inserted.inserted, email,
+      duplicate: !inserted.inserted, email, email_sent: mail.sent,
+      ...(mail.sent ? {} : { email_error: mail.reason }),
       ...(clerkUserId ? { clerk_user_id: clerkUserId } : { claimed: false, note: "no linked Clerk account yet — credits are held by email and claimed on sign-in" }),
       stripe_session_id: sessionId,
     },
@@ -624,8 +635,16 @@ export async function onRequest(context) {
   if (!env.DB) return json({ error: "D1 binding DB not configured" }, 500);
   try {
     const result = await handleStripeEvent(event, env, env.DB);
+    // Operator alerting (never blocks, never throws): 5xx, failed
+    // licence email, refused pass. Stub until RESEND_API_KEY lands.
+    await alertWebhookProblem(env, {
+      provider: "Stripe", eventId: event?.id, eventType: event?.type,
+      status: result.status, body: result.body });
     return json(result.body, result.status);
   } catch (err) {
+    await alertWebhookProblem(env, {
+      provider: "Stripe", eventId: event?.id, eventType: event?.type,
+      status: 500, body: { error: String(err?.message || err) } });
     return json({ error: `webhook failed: ${err?.message || err}` }, 500);
   }
 }
