@@ -19,9 +19,12 @@
  * yet (canonical option b, 2026-11-27); the subdomains borrow the
  * northforgelabs.dev host.
  *
- * Base palette (v1, unchanged): ink navy #0F1E33, evidence green #1F9D63,
- * paper #F7F4EC, alert amber #E8A13D, slate #5A6B7F, deleted red #C0392B.
- * Each subdomain shifts exactly ONE accent colour; everything else stays.
+ * Theme tokens (UI pack v2 brand-packs tokens.css): each brand carries
+ * theme{bg,surface,accent,ink,text,muted} — apex bright indigo #454cd0
+ * on #f5f6fa, app navy/teal, verify ocean, osint plum, legal
+ * graphite/amber. applyBranding sets them as --brand-* vars on :root
+ * plus data-brand on <html> (matching the pack's :root[data-brand]
+ * selectors); body[data-brand] is kept for existing hooks.
  *
  * Honest-limits copy: every brand carries the same limits line and it is
  * applied on every subdomain — "Public archived posts only. Found ≠ guilty.
@@ -53,7 +56,9 @@
    *   tagline      one line under the wordmark (the .sub paragraph)
    *   hero         the search-section headline promise (data attribute;
    *                index.html wires it to the #search h2 via the snippet)
-   *   accent       the ONE shifted accent colour for this subdomain
+   *   accent       pack accent colour (=== theme.accent)
+   *   theme        {bg,surface,accent,ink,text,muted} #RRGGBB tokens,
+   *                applied as --brand-bg/-surface/-accent/-ink/-text/-muted
    *   preset       default preset id (catfish/relationship/brand/hiring/
    *                legal/journalist/researcher) — applied if the page has
    *                a button[data-preset] control for it (button-scoped:
@@ -64,7 +69,7 @@
   // BEGIN GENERATED BRANDS
   var BRANDS = {
   "apex": {
-    "accent": "#1F9D63",
+    "accent": "#454cd0",
     "canonical": "https://deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — ArchiveCheck",
     "footer": "ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
@@ -76,10 +81,18 @@
     "preset": null,
     "seoTitle": "ArchiveCheck — Find deleted posts & check any profile in the archive",
     "tagline": "Check the archive before you trust the profile.",
+    "theme": {
+      "accent": "#454cd0",
+      "bg": "#f5f6fa",
+      "ink": "#ffffff",
+      "muted": "#526078",
+      "surface": "#ffffff",
+      "text": "#202c44"
+    },
     "wordmarkHtml": "Archive<span>Check</span>"
   },
   "app": {
-    "accent": "#E8A13D",
+    "accent": "#53dacb",
     "canonical": "https://app.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — DeletedProof",
     "footer": "DeletedProof by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
@@ -91,10 +104,18 @@
     "preset": null,
     "seoTitle": "DeletedProof — ArchiveCheck console: deleted posts, batch, evidence",
     "tagline": "Every capture. Every deletion. One console. Proof a post existed, dated and sourced.",
+    "theme": {
+      "accent": "#53dacb",
+      "bg": "#0b111c",
+      "ink": "#092d29",
+      "muted": "#a5b6c9",
+      "surface": "#131d2c",
+      "text": "#e8f0f7"
+    },
     "wordmarkHtml": "Deleted<span>Proof</span>"
   },
   "legal": {
-    "accent": "#C9A227",
+    "accent": "#e3b66c",
     "canonical": "https://legal.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — PastProof",
     "footer": "PastProof by ArchiveCheck · Triage, not court-ready. Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
@@ -106,10 +127,18 @@
     "preset": "legal",
     "seoTitle": "PastProof — Archived social media evidence for lawyers & paralegals",
     "tagline": "Proof from the past — archived posts, dated and sourced, ready to cite.",
+    "theme": {
+      "accent": "#e3b66c",
+      "bg": "#191b1a",
+      "ink": "#30220d",
+      "muted": "#b0b9a8",
+      "surface": "#242925",
+      "text": "#e4e7de"
+    },
     "wordmarkHtml": "Past<span>Proof</span>"
   },
   "osint": {
-    "accent": "#3E7CB1",
+    "accent": "#d1adff",
     "canonical": "https://osint.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — PostTrace",
     "footer": "PostTrace by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
@@ -121,10 +150,18 @@
     "preset": "journalist",
     "seoTitle": "PostTrace — OSINT archive search for journalists & researchers",
     "tagline": "Trace their posts across 14 networks — what they said, when, and what vanished.",
+    "theme": {
+      "accent": "#d1adff",
+      "bg": "#191423",
+      "ink": "#291a40",
+      "muted": "#c4b7d4",
+      "surface": "#241e31",
+      "text": "#f4eefc"
+    },
     "wordmarkHtml": "Post<span>Trace</span>"
   },
   "verify": {
-    "accent": "#E85D75",
+    "accent": "#91c5ff",
     "canonical": "https://verify.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — HandleHistory",
     "footer": "HandleHistory by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
@@ -136,6 +173,14 @@
     "preset": "catfish",
     "seoTitle": "HandleHistory — Is this a catfish? Check a dating profile's past posts",
     "tagline": "Is your match who they say they are? Read their handle's history before you meet.",
+    "theme": {
+      "accent": "#91c5ff",
+      "bg": "#0b1727",
+      "ink": "#10233e",
+      "muted": "#b1c4dc",
+      "surface": "#14243a",
+      "text": "#eff6ff"
+    },
     "wordmarkHtml": "Handle<span>History</span>"
   }
 };
@@ -191,11 +236,10 @@
    * Those page-copy rewrites only run on a page that opts in with
    * <body data-brand-page="full"> (the homepage). Every other page
    * keeps its own title and headings — branding.js still sets
-   * --brand-accent, body[data-brand] / [data-umbrella] /
-   * [data-default-preset], and the nav wordmark (.nav-wordmark),
-   * so the nav and the accent follow the subdomain everywhere.
-   * It also sets --brand-accent on :root and body[data-brand] /
-   * body[data-default-preset] for CSS and for tests to read.
+   * the --brand-* theme vars and data-brand on <html>,
+   * body[data-brand] / [data-umbrella] / [data-default-preset],
+   * and the nav wordmark (.nav-wordmark), so the nav and theme
+   * follow the subdomain everywhere.
    */
   function applyBranding(doc, hostname) {
     doc = doc || (typeof document !== "undefined" ? document : null);
@@ -260,8 +304,18 @@
     var navWord = doc.querySelector && doc.querySelector(".nav-wordmark");
     if (navWord) navWord.innerHTML = brand.wordmarkHtml;
 
+    if (root && root.setAttribute) {
+      root.setAttribute("data-brand", brand.key);
+    }
     if (root && root.style && root.style.setProperty) {
-      root.style.setProperty("--brand-accent", brand.accent);
+      var theme = brand.theme || {};
+      // --brand-accent kept (existing CSS/hooks); theme.accent === accent.
+      root.style.setProperty("--brand-accent", theme.accent || brand.accent);
+      if (theme.bg) root.style.setProperty("--brand-bg", theme.bg);
+      if (theme.surface) root.style.setProperty("--brand-surface", theme.surface);
+      if (theme.ink) root.style.setProperty("--brand-ink", theme.ink);
+      if (theme.text) root.style.setProperty("--brand-text", theme.text);
+      if (theme.muted) root.style.setProperty("--brand-muted", theme.muted);
     }
     if (body) {
       if (body.setAttribute) {

@@ -170,15 +170,20 @@
    * Clerk Dashboard step, not code), so localization titles carry
    * the subdomain brand: ArchiveCheck / DeletedProof /
    * HandleHistory / PostTrace / PastProof. */
-  function brandName() {
+  function brandInfo() {
     try {
       var B = window.ArchiveBranding;
-      if (B && B.getBrand) return B.getBrand(window.location.hostname).name;
+      if (B && B.getBrand) return B.getBrand(window.location.hostname) || {};
     } catch (e) {}
-    return "ArchiveCheck";
+    return {};
   }
   function clerkOptions() {
-    var brand = brandName();
+    var info = brandInfo();
+    var brand = info.name || "ArchiveCheck";
+    /* Apex indigo fallback when branding.js has not loaded (or the
+     * brand carries no accent); ink is the text colour on accent. */
+    var accent = info.accent || "#454cd0";
+    var ink = (info.theme && info.theme.ink) || "#ffffff";
     return {
       localization: {
         signIn: { start: {
@@ -195,9 +200,9 @@
        * light background. Pin explicit colors here (and in site.css
        * .cl-formButtonPrimary as a belt-and-braces override). */
       appearance: {
-        variables: { colorPrimary: "#1F9D63", colorTextOnPrimaryBackground: "#ffffff" },
+        variables: { colorPrimary: accent, colorTextOnPrimaryBackground: ink },
         elements: {
-          formButtonPrimary: { backgroundColor: "#1F9D63", color: "#ffffff" },
+          formButtonPrimary: { backgroundColor: accent, color: ink },
         },
       },
     };

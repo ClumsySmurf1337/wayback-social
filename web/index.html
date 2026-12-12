@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1F9D63">
+<meta name="theme-color" content="#454cd0">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <!-- Static copy uses the umbrella brand ArchiveCheck (docs/naming-v2.md).
   branding.js swaps title / meta / wordmark per subdomain at runtime,
@@ -11,7 +11,7 @@
   per-subdomain brand server-side — the static text here is only the
   fallback for crawlers and no-JS visitors, never the repo name. -->
 <title>ArchiveCheck — Find deleted posts & check any profile in the archive</title>
-<meta name="description" content="Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; subscriptions and packs from $9.">
+<meta name="description" content="Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.">
 <meta name="keywords" content="find deleted tweets, deleted instagram posts archive, catfish check archived posts, deleted posts archive, archived tweets, web archive search, deleted post search, archive search">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://deletedproof.northforgelabs.dev/">
@@ -38,6 +38,7 @@
 <script src="branding.js"></script>
 </head>
 <body data-brand-page="full">
+<a class="skip-link" href="#main">Skip to main content</a>
 <nav class="topnav" aria-label="Site">
   <div class="topnav-inner">
     <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
@@ -59,7 +60,7 @@
   <p><span class="pill" id="tier-badge">Free tier — 10 captures/search</span> <a href="dashboard.html">My dashboard</a> · <a href="pricing.html">Upgrade</a></p>
   <p id="auth-area"><span class="muted">Sign-in loading…</span></p>
 </header>
-<main>
+<main id="main">
   <section class="card" id="search">
     <h2 style="margin-top:0" id="search-hero">Search the archive</h2>
     <div class="search-tabs" role="tablist" aria-label="Search type">
@@ -69,28 +70,28 @@
     </div>
     <div id="tab-handle" role="tabpanel">
       <div class="row">
-        <div><label>Network</label><select id="network"></select></div>
-        <div><label>Handle / username (no @)</label><input id="handle" placeholder="e.g. jack"></div>
+        <div><label for="network">Network</label><select id="network"></select></div>
+        <div><label for="handle">Handle / username (no @)</label><input id="handle" placeholder="e.g. jack"></div>
       </div>
       <p><label class="check-row"><input type="checkbox" id="broad"><span> All networks — checks all 14 networks (Free shows results from 2 · Starter: 7 · Pro / Studio: all)</span></label></p>
     </div>
     <div id="tab-url" role="tabpanel" hidden>
-      <div><label>Single post URL — check one post, any network</label><input id="post-url" placeholder="https://x.com/jack/status/20" autocomplete="off"></div>
+      <div><label for="post-url">Single post URL — check one post, any network</label><input id="post-url" placeholder="https://x.com/jack/status/20" autocomplete="off"></div>
       <p class="muted">The network is detected from the link. Works on every plan; only the captures-per-search cap applies (Free: 10).</p>
     </div>
     <div id="tab-keyword" role="tabpanel" hidden>
-      <div><label>Keyword — full-text search (Pro)</label><input id="keyword" placeholder="e.g. twttr"></div>
+      <div><label for="keyword">Keyword — full-text search (Pro)</label><input id="keyword" placeholder="e.g. twttr"></div>
       <p class="muted">Search post text across the ArchiveCheck index. Keyword full-text search needs Pro; pick a network and handle on the Handle tab too.</p>
     </div>
     <div class="row">
-      <div><label>From date</label><div class="date-wrap"><input id="from" placeholder="20240101" inputmode="numeric"><button type="button" class="btn2 date-clear" id="from-clear" title="Clear the From date">×</button></div></div>
-      <div><label>To date</label><div class="date-wrap"><input id="to" placeholder="20261231" inputmode="numeric"><button type="button" class="btn2 date-clear" id="to-clear" title="Clear the To date">×</button></div></div>
+      <div><label for="from">From date</label><div class="date-wrap"><input id="from" placeholder="20240101" inputmode="numeric"><button type="button" class="btn2 date-clear" id="from-clear" title="Clear the From date" aria-label="Clear the From date">×</button></div></div>
+      <div><label for="to">To date</label><div class="date-wrap"><input id="to" placeholder="20261231" inputmode="numeric"><button type="button" class="btn2 date-clear" id="to-clear" title="Clear the To date" aria-label="Clear the To date">×</button></div></div>
     </div>
     <p class="muted" id="date-note">Free: last 2 years · 🔒 All-time range: Starter+</p>
     <details class="advanced">
       <summary>Advanced — limit</summary>
       <div class="row">
-        <div><label id="limit-label">Limit (Free: up to 10)</label><input id="limit" type="number" value="10" min="1" max="1000"></div>
+        <div><label id="limit-label" for="limit">Limit (Free: up to 10)</label><input id="limit" type="number" value="10" min="1" max="1000"></div>
       </div>
       <p class="muted">All-network search checks all 14 networks on every plan; Free shows results from 2 networks, Starter 7, Pro / Studio all 14.</p>
     </details>

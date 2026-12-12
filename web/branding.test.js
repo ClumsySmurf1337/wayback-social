@@ -42,6 +42,12 @@ for (const [host, key, name] of HOSTS) {
 const PRESETS = new Set(["catfish", "relationship", "brand", "hiring", "legal", "journalist", "researcher"]);
 for (const [key, b] of Object.entries(BRANDS)) {
   check("brand " + key + " accent", /^#[0-9A-Fa-f]{6}$/.test(b.accent), true);
+  for (const f of ["bg", "surface", "accent", "ink", "text", "muted"]) {
+    check("brand " + key + " theme." + f,
+      !!(b.theme && /^#[0-9A-Fa-f]{6}$/.test(b.theme[f])), true);
+  }
+  check("brand " + key + " theme.accent === accent",
+    b.theme && b.theme.accent.toLowerCase(), b.accent.toLowerCase());
   check("brand " + key + " preset valid", b.preset === null || PRESETS.has(b.preset), true);
   check("brand " + key + " footer has limits line", b.footer.includes("Found \u2260 guilty"), true);
   check("brand " + key + " footer names umbrella", b.footer.includes("ArchiveCheck"), true);
@@ -68,7 +74,11 @@ function fakeDoc(hostname, fullPage) {
   return {
     title: "",
     location: { hostname },
-    documentElement: { style: { _props: {}, setProperty(k, v) { this._props[k] = v; } } },
+    documentElement: {
+      _attrs: {},
+      setAttribute(k, v) { this._attrs[k] = v; },
+      style: { _props: {}, setProperty(k, v) { this._props[k] = v; } },
+    },
     body: {
       _attrs: {},
       setAttribute(k, v) { this._attrs[k] = v; },
@@ -109,6 +119,12 @@ for (const [host, key] of [
   check("applyBranding(" + host + ") nav wordmark", doc._els.nav.innerHTML, brand.wordmarkHtml);
   check("applyBranding(" + host + ") accent var",
     doc.documentElement.style._props["--brand-accent"], brand.accent);
+  check("applyBranding(" + host + ") html data-brand",
+    doc.documentElement._attrs["data-brand"], key);
+  for (const f of ["bg", "surface", "accent", "ink", "text", "muted"]) {
+    check("applyBranding(" + host + ") --brand-" + f,
+      doc.documentElement.style._props["--brand-" + f], brand.theme[f]);
+  }
   check("applyBranding(" + host + ") body data-brand", doc.body._attrs["data-brand"], key);
   check("applyBranding(" + host + ") json-ld name",
     JSON.parse(doc._els.ld.textContent).name, brand.jsonLdName);
@@ -137,6 +153,12 @@ for (const [host, key] of [
   check("non-full " + host + " nav wordmark", doc._els.nav.innerHTML, brand.wordmarkHtml);
   check("non-full " + host + " accent var",
     doc.documentElement.style._props["--brand-accent"], brand.accent);
+  check("non-full " + host + " html data-brand",
+    doc.documentElement._attrs["data-brand"], key);
+  for (const f of ["bg", "surface", "accent", "ink", "text", "muted"]) {
+    check("non-full " + host + " --brand-" + f,
+      doc.documentElement.style._props["--brand-" + f], brand.theme[f]);
+  }
   check("non-full " + host + " body data-brand", doc.body._attrs["data-brand"], key);
   check("non-full " + host + " preset not clicked", doc.clickedPreset, null);
 }

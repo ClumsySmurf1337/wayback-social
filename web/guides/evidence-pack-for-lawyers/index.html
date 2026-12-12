@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1F9D63">
+<meta name="theme-color" content="#454cd0">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <!-- Static guide page. Like trust.html, this page is intentionally NOT
   run through branding.js or the SSR middleware, so its title and
@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="../../site.css">
 </head>
 <body class="narrow">
+<a class="skip-link" href="#main">Skip to main content</a>
 <nav class="topnav" aria-label="Site">
   <div class="topnav-inner">
     <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
@@ -54,7 +55,7 @@
   <p class="sub">Turn archived posts into a dated, citable record: deleted diff, replay links, timestamps, and a SHA-256 manifest. Built for triage — not as court-ready evidence on its own.</p>
   <p><a href="../../index.html">← Back to search</a> · <a href="../../dashboard.html">My dashboard</a> · <a href="index.html">All guides</a></p>
 </header>
-<main>
+<main id="main">
   <section class="card">
     <h2>What an evidence pack is</h2>
     <p>A Studio evidence pack is a ZIP built from the results on screen: <code>report.html</code> (a readable report), <code>captures.csv</code> / <code>.json</code> / <code>.jsonl</code> (every capture with its timestamp and snapshot link), <code>manifest.json</code> and <code>manifest.sha256</code> (a hash of every file, so any later change is detectable), and a <code>README.txt</code>. Studio includes 10 evidence-pack reports; each one you build is logged on the dashboard (used X / 10), and the 11th is blocked with a top-up prompt. Packs you save are stored for 12 months (free: 30 days), with a 30-day grace period after a refund, and deleted immediately on request.</p>

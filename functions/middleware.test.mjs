@@ -21,7 +21,14 @@
  *      <Brand>" and og/twitter titles match it, while the page's own
  *      meta description, canonical, og:url and h1 are untouched
  *      (rewriting the pricing canonical to the brand root would tell
- *      crawlers the pricing page IS the homepage).
+ *      crawlers the pricing page IS the homepage). Same untouched
+ *      set for /trust, /guides, /guides/* and /404, whose titles
+ *      keep the page's own text with the apex brand swapped for the
+ *      request brand ("Trust & safety — <Brand>", "<Brand> guides —
+ *      ..."); a comparison title ("ArchiveCheck vs ...") is NOT
+ *      swapped. Every guide on disk is exercised, so a new guide
+ *      whose title breaks the pattern fails here instead of
+ *      silently serving the apex brand on subdomains.
  *   3. Passthrough: non-HTML paths, non-HTML content-type, non-GET,
  *      non-200 responses are returned byte-identical.
  *   4. The static files themselves carry the apex brand (no
@@ -31,7 +38,7 @@
  * tests/e2e/test_ssr_branding.py (scripts/dev-server.mjs runs the
  * middleware). Live-deploy verification is in docs/ssr-branding.md.
  */
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -52,6 +59,24 @@ const DASHBOARD_HTML = await readFile(
 );
 const PRICING_HTML = await readFile(join(ROOT, "web", "pricing.html"), "utf-8");
 const RESEARCH_HTML = await readFile(join(ROOT, "web", "research.html"), "utf-8");
+const TRUST_HTML = await readFile(join(ROOT, "web", "trust.html"), "utf-8");
+const NOT_FOUND_HTML = await readFile(join(ROOT, "web", "404.html"), "utf-8");
+const GUIDES_HTML = await readFile(join(ROOT, "web", "guides", "index.html"), "utf-8");
+const GUIDE_HTML = await readFile(
+  join(ROOT, "web", "guides", "find-deleted-tweets", "index.html"),
+  "utf-8",
+);
+const VS_GUIDE_HTML = await readFile(
+  join(ROOT, "web", "guides", "archivecheck-vs-social-catfish", "index.html"),
+  "utf-8",
+);
+// Every guide slug on disk, for the all-guides sweep below.
+const GUIDE_SLUGS = (
+  await readdir(join(ROOT, "web", "guides"), { withFileTypes: true })
+)
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
 
 let passed = 0;
 let failed = 0;
@@ -253,6 +278,77 @@ for (const [host, key] of HOSTS) {
     check(`${host} ${pagePath} og:url untouched`,
       metaContent(page.text, "og:url"), metaContent(pageHtml, "og:url"));
   }
+  // Trust / guides / 404: the page's own title with the apex brand
+  // swapped for the request brand; og/twitter titles match it and
+  // og:site_name is the brand, while the page's own meta
+  // description, canonical, og:url, JSON-LD and h1 are untouched
+  // (canonical stays on the apex host, like pricing/research, so
+  // subdomain copies consolidate to the one indexed URL).
+  for (const [pagePath, pageHtml, wantTitle] of [
+    ["/trust", TRUST_HTML, `Trust & safety — ${brand.name}`],
+    ["/trust.html", TRUST_HTML, `Trust & safety — ${brand.name}`],
+    ["/guides", GUIDES_HTML, `${brand.name} guides — deleted posts, catfish, evidence`],
+    ["/guides/", GUIDES_HTML, `${brand.name} guides — deleted posts, catfish, evidence`],
+    ["/guides/index.html", GUIDES_HTML, `${brand.name} guides — deleted posts, catfish, evidence`],
+    ["/guides/find-deleted-tweets", GUIDE_HTML, `How to find deleted tweets — ${brand.name}`],
+    ["/guides/find-deleted-tweets/", GUIDE_HTML, `How to find deleted tweets — ${brand.name}`],
+    ["/guides/find-deleted-tweets/index.html", GUIDE_HTML, `How to find deleted tweets — ${brand.name}`],
+    // Comparison guide: ArchiveCheck is the subject, not a suffix —
+    // the title must NOT be swapped to the subdomain brand.
+    ["/guides/archivecheck-vs-social-catfish/", VS_GUIDE_HTML, titleOf(VS_GUIDE_HTML)],
+    ["/404", NOT_FOUND_HTML, `Page not found — ${brand.name}`],
+    ["/404.html", NOT_FOUND_HTML, `Page not found — ${brand.name}`],
+  ]) {
+    const page = await served(host, pagePath, pageHtml);
+    check(`${host} ${pagePath} title`, unescapeAttr(titleOf(page.text)), wantTitle);
+    check(`${host} ${pagePath} og:title`, metaContent(page.text, "og:title"), metaContent(pageHtml, "og:title") === null ? null : wantTitle);
+    check(`${host} ${pagePath} twitter:title`, metaContent(page.text, "twitter:title"), metaContent(pageHtml, "twitter:title") === null ? null : wantTitle);
+    check(`${host} ${pagePath} og:site_name`, metaContent(page.text, "og:site_name"), metaContent(pageHtml, "og:site_name") === null ? null : brand.name);
+    check(`${host} ${pagePath} meta description untouched`,
+      metaContent(page.text, "description"), metaContent(pageHtml, "description"));
+    check(`${host} ${pagePath} og:description untouched`,
+      metaContent(page.text, "og:description"), metaContent(pageHtml, "og:description"));
+    check(`${host} ${pagePath} h1 untouched`, h1Of(page.text), h1Of(pageHtml));
+    check(`${host} ${pagePath} canonical untouched`, canonicalOf(page.text), canonicalOf(pageHtml));
+    check(`${host} ${pagePath} og:url untouched`,
+      metaContent(page.text, "og:url"), metaContent(pageHtml, "og:url"));
+    check(`${host} ${pagePath} JSON-LD untouched`,
+      JSON.stringify(jsonLd(page.text)), JSON.stringify(jsonLd(pageHtml)));
+  }
+}
+
+// --- every guide on disk: title follows the swap pattern ---
+// On a non-apex host each guide title is either brand-suffixed or
+// an untouched comparison title; on the apex host every title is
+// byte-identical to the static file. A new guide whose title
+// matches neither pattern fails the pattern check instead of
+// silently serving the apex brand on every subdomain.
+check("guides found on disk", GUIDE_SLUGS.length >= 1, true);
+for (const slug of GUIDE_SLUGS) {
+  const guideHtml = await readFile(
+    join(ROOT, "web", "guides", slug, "index.html"),
+    "utf-8",
+  );
+  const staticTitle = unescapeAttr(titleOf(guideHtml));
+  const verify = await served(
+    "verify.deletedproof.northforgelabs.dev",
+    `/guides/${slug}/`,
+    guideHtml,
+  );
+  const verifyTitle = unescapeAttr(titleOf(verify.text));
+  check(`guide ${slug} title pattern recognised`,
+    staticTitle.endsWith(" — ArchiveCheck") || staticTitle.startsWith("ArchiveCheck vs "),
+    true);
+  const expected = staticTitle.endsWith(" — ArchiveCheck")
+    ? staticTitle.slice(0, -"ArchiveCheck".length) + "HandleHistory"
+    : staticTitle;
+  check(`guide ${slug} title on verify host`, verifyTitle, expected);
+  check(`guide ${slug} og:title matches title`,
+    metaContent(verify.text, "og:title"), verifyTitle);
+  check(`guide ${slug} canonical untouched`,
+    canonicalOf(verify.text), canonicalOf(guideHtml));
+  const apex = await served("deletedproof.northforgelabs.dev", `/guides/${slug}/`, guideHtml);
+  check(`guide ${slug} title on apex host unchanged`, titleOf(apex.text), titleOf(guideHtml));
 }
 
 // --- passthrough: nothing else is rewritten ---
@@ -272,6 +368,19 @@ const robots = await served("verify.deletedproof.northforgelabs.dev", "/robots.t
   contentType: "text/plain",
 });
 check("passthrough /robots.txt unchanged", robots.text, "User-agent: *");
+// Paths outside the branded set stay untouched, including prefix
+// lookalikes of the new /guides/ wildcard.
+for (const path of ["/nav.html", "/trust-foo", "/guidesx", "/guides-foo/", "/404-foo"]) {
+  const page = await served("verify.deletedproof.northforgelabs.dev", path, TRUST_HTML);
+  check(`passthrough ${path} unchanged`, page.text, TRUST_HTML);
+}
+// The status guard still wins on the new paths: a real not-found
+// response (404 status, served at /404 or at the unknown URL)
+// passes through with the apex title, exactly as before.
+const notFound = await served("verify.deletedproof.northforgelabs.dev", "/404", NOT_FOUND_HTML, { status: 404 });
+check("passthrough 404-status /404 unchanged", notFound.text, NOT_FOUND_HTML);
+const unknown = await served("verify.deletedproof.northforgelabs.dev", "/no-such-page", NOT_FOUND_HTML, { status: 404 });
+check("passthrough 404-status unknown path unchanged", unknown.text, NOT_FOUND_HTML);
 
 // --- regression (issue #9): a literal tag name inside <style> or an
 // HTML comment is raw text, not an element. Before the shim protected
@@ -305,6 +414,12 @@ check("static pricing <title> has no wayback-social", titleOf(PRICING_HTML).incl
 check("static pricing <title> is the apex brand", titleOf(PRICING_HTML), "Pricing — ArchiveCheck");
 check("static research <title> has no wayback-social", titleOf(RESEARCH_HTML).includes("wayback-social"), false);
 check("static research <title> is the apex brand", titleOf(RESEARCH_HTML), "Research tools — ArchiveCheck");
+check("static trust <title> has no wayback-social", titleOf(TRUST_HTML).includes("wayback-social"), false);
+check("static trust <title> is the apex brand", unescapeAttr(titleOf(TRUST_HTML)), "Trust & safety — ArchiveCheck");
+check("static guides <title> has no wayback-social", titleOf(GUIDES_HTML).includes("wayback-social"), false);
+check("static guides <title> is the apex brand", titleOf(GUIDES_HTML), "ArchiveCheck guides — deleted posts, catfish, evidence");
+check("static 404 <title> has no wayback-social", titleOf(NOT_FOUND_HTML).includes("wayback-social"), false);
+check("static 404 <title> is the apex brand", titleOf(NOT_FOUND_HTML), "Page not found — ArchiveCheck");
 
 console.log(`\n${passed}/${passed + failed} checks passed.`);
 if (failed) {

@@ -17,12 +17,14 @@
 // Unknown hosts, localhost and *.pages.dev fall back to the apex
 // ArchiveCheck brand (getBrand). Non-HTML responses, non-GET requests,
 // non-200 responses and any path other than / /index.html
-// /dashboard[.html] /pricing[.html] /research[.html] pass through
-// untouched. Clean URLs (/dashboard, /pricing, /research) are in the
-// set too: Pages 308-redirects the .html URL to the clean one, so a
-// rule that only listed the .html form never fired on the URL
-// visitors actually get (the dashboard title failed live on every
-// subdomain until this was fixed, 2026-11-27).
+// /dashboard[.html] /pricing[.html] /research[.html] /trust[.html]
+// /guides[/...] /404[.html] pass through untouched. Clean URLs
+// (/dashboard, /pricing, /research, /trust) are in the set too: Pages
+// 308-redirects the .html URL to the clean one, so a rule that only
+// listed the .html form never fired on the URL visitors actually get
+// (the dashboard title failed live on every subdomain until this was
+// fixed, 2026-11-27). Guides are directory indexes, so /guides,
+// /guides/, /guides/<slug>/ and the /index.html forms all match.
 //
 // Page titles: the index page gets the brand's seoTitle, the
 // dashboard its dashboardTitle, and the pricing / research pages get
@@ -37,6 +39,26 @@
 // brand root; the dashboard keeps its own canonical handling as
 // before (rewritten on production hosts, like the index page).
 //
+// Trust / guides / 404 follow the pricing pattern, with the title
+// taken from the page itself: a trailing " — ArchiveCheck" (or the
+// guides index's leading "ArchiveCheck guides — ") becomes the
+// request brand, and og/twitter titles get the same swap so they
+// always match <title>; og:site_name is the brand as everywhere.
+// Everything else on those pages is deliberately left alone: the
+// meta/og/twitter descriptions and the JSON-LD describe the PAGE
+// (Article/WebPage, not the brand — rewriting them to the brand's
+// metaDescription would clobber the page's own SEO copy), and the
+// canonical + og:url stay on the apex host exactly like pricing /
+// research, so the copies served on every subdomain consolidate to
+// the one indexed URL in the sitemap instead of competing as
+// per-brand duplicates. A title that does not follow the pattern
+// is left untouched — e.g. "ArchiveCheck vs Social Catfish", where
+// ArchiveCheck is the product being compared, not a brand suffix,
+// so swapping in the subdomain brand would misstate the page.
+// Note the status guard above: /404[.html] is branded only when
+// served with 200. A real not-found response (404 status, at the
+// unknown URL) still passes through with the apex title, as before.
+//
 // The static files carry the apex brand as their fallback, so the page
 // is correctly branded even where this middleware does not run
 // (localhost dev servers, file://). web/branding.js remains as the
@@ -44,13 +66,25 @@
 // body[data-brand] — the middleware does not touch those.
 import { getBrand } from "./_lib/brands.js";
 
-const HTML_PATHS = new Set(["/", "/index.html", "/dashboard.html", "/dashboard", "/pricing.html", "/pricing", "/research.html", "/research"]);
+const HTML_PATHS = new Set([
+  "/", "/index.html", "/dashboard.html", "/dashboard",
+  "/pricing.html", "/pricing", "/research.html", "/research",
+  "/trust.html", "/trust", "/404.html", "/404",
+  "/guides", "/guides/", "/guides/index.html",
+]);
 const PAGE_TITLES = {
   "/pricing.html": "Pricing",
   "/pricing": "Pricing",
   "/research.html": "Research tools",
   "/research": "Research tools",
 };
+
+/** Branded paths: the exact set above plus every guide page under
+ *  /guides/ (slug, trailing-slash and /index.html forms). The
+ *  trailing slash in the prefix keeps /guidesx and /guides-foo out. */
+function isHtmlPath(pathname) {
+  return HTML_PATHS.has(pathname) || pathname.startsWith("/guides/");
+}
 
 /** element(el) { el.setAttribute(name, value); } — meta/link tags. */
 class SetAttr {
@@ -72,6 +106,66 @@ class SetText {
   }
   element(el) {
     el.setInnerContent(this.value, { html: this.html });
+  }
+}
+
+/** Trust / guides / 404 titles: swap the static apex brand in the
+ *  page's own title for the request brand — trailing
+ *  " — ArchiveCheck", or the guides index's leading
+ *  "ArchiveCheck guides — ". Any other title (comparison guides
+ *  where ArchiveCheck is the subject) is returned unchanged. */
+const APEX_NAME = "ArchiveCheck";
+function brandTitle(value, brand) {
+  if (value.endsWith(` — ${APEX_NAME}`)) {
+    return value.slice(0, -APEX_NAME.length) + brand.name;
+  }
+  if (value.startsWith(`${APEX_NAME} guides — `)) {
+    return brand.name + value.slice(APEX_NAME.length);
+  }
+  return value;
+}
+
+/** <title> variant of brandTitle: buffer the existing text (same
+ *  pattern as JsonLd below), write the swapped title back before
+ *  the end tag. `html: true` preserves entities already in the
+ *  static title ("Trust &amp; safety") exactly as written. */
+class BrandTitleText {
+  constructor(brand) {
+    this.brand = brand;
+    // Not `this.text` — that would shadow the text() handler below.
+    this.buffer = "";
+  }
+  element(el) {
+    el.onEndTag((tag) => {
+      tag.before(brandTitle(this.buffer, this.brand), { html: true });
+    });
+  }
+  text(t) {
+    this.buffer += t.text;
+    t.remove();
+  }
+}
+
+/** og:title / twitter:title variant: transform the existing content
+ *  attribute so it always matches the swapped <title>. Entities are
+ *  decoded first (single pass) so setAttribute re-escapes exactly
+ *  once whether getAttribute returned the raw or decoded value. */
+const ENTITIES = {
+  "&amp;": "&", "&quot;": '"', "&apos;": "'", "&#39;": "'",
+  "&lt;": "<", "&gt;": ">",
+};
+class BrandTitleAttr {
+  constructor(brand) {
+    this.brand = brand;
+  }
+  element(el) {
+    const value = el.getAttribute("content");
+    if (value == null) return;
+    const decoded = value.replace(
+      /&(?:amp|quot|apos|lt|gt|#39);/g,
+      (entity) => ENTITIES[entity],
+    );
+    el.setAttribute("content", brandTitle(decoded, this.brand));
   }
 }
 
@@ -116,7 +210,7 @@ export async function onRequest(context) {
   const url = new URL(context.request.url);
   if (context.request.method !== "GET") return response;
   if (response.status !== 200) return response;
-  if (!HTML_PATHS.has(url.pathname)) return response;
+  if (!isHtmlPath(url.pathname)) return response;
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("text/html")) return response;
 
@@ -128,15 +222,19 @@ export async function onRequest(context) {
   // page copy; only the index page gets the wordmark/tagline/footer.
   // Pricing / research keep their own page copy too — only their
   // title (and the og/twitter titles, which must match it) is
-  // brand-suffixed.
+  // brand-suffixed. Trust / guides / 404 (no PAGE_TITLES entry) keep
+  // their own title text with the apex brand swapped for the
+  // request brand (brandTitle); title stays null for them.
   const title = isIndex
     ? brand.seoTitle
     : isDashboard
       ? brand.dashboardTitle
-      : `${pageTitle} — ${brand.name}`;
+      : pageTitle
+        ? `${pageTitle} — ${brand.name}`
+        : null;
 
   const rewriter = new HTMLRewriter()
-    .on("title", new SetText(title))
+    .on("title", title ? new SetText(title) : new BrandTitleText(brand))
     .on('meta[property="og:site_name"]', new SetAttr("content", brand.name));
   if (isIndex || isDashboard) {
     rewriter
@@ -146,13 +244,20 @@ export async function onRequest(context) {
       .on('meta[name="twitter:title"]', new SetAttr("content", brand.seoTitle))
       .on('meta[name="twitter:description"]', new SetAttr("content", brand.metaDescription))
       .on('script[type="application/ld+json"]', new JsonLd(brand));
-  } else {
+  } else if (title) {
     // Pricing / research: the og/twitter titles match the page title
     // (not the brand's seoTitle), and the page's own description,
     // canonical and JSON-LD are left exactly as written.
     rewriter
       .on('meta[property="og:title"]', new SetAttr("content", title))
       .on('meta[name="twitter:title"]', new SetAttr("content", title));
+  } else {
+    // Trust / guides / 404: the og/twitter titles get the same
+    // brand swap as <title>; the page's own description, canonical,
+    // og:url and JSON-LD are left exactly as written (see header).
+    rewriter
+      .on('meta[property="og:title"]', new BrandTitleAttr(brand))
+      .on('meta[name="twitter:title"]', new BrandTitleAttr(brand));
   }
   if (isProductionHost(url.hostname) && (isIndex || isDashboard)) {
     rewriter
