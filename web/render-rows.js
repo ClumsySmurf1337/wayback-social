@@ -105,7 +105,7 @@ function finishSearch(rows, rowSources, limit, meta){
       ? `Found ${rows.length} capture(s) of this post on ${NETWORKS[meta.net].name}.${shownNote}`
       : `Found ${rows.length} capture(s) for @${meta.id} on ${NETWORKS[meta.net].name}.${shownNote}`];
     if (meta.stopped) bits.push("Search stopped early — partial results.");
-    if (meta.failed) bits.push(meta.failed + " request(s) didn't answer — results may be incomplete.");
+    if (meta.failed) bits.push(meta.failed + " check(s) still didn't answer after an automatic retry — shown captures are real, but more may exist. Search again for the full picture.");
     // "Showing X only" is only true when the failed source
     // contributed no rows; a partial failure (one pattern of
     // several) must not claim the other source is all there is.
@@ -121,7 +121,7 @@ function finishSearch(rows, rowSources, limit, meta){
     if (meta.arquivoNote) bits.push(meta.arquivoNote);
     if (meta.ghostarchiveNote) bits.push(meta.ghostarchiveNote);
     if (meta.commoncrawlNote) bits.push(meta.commoncrawlNote);
-    $("status").textContent = bits.join(" ");
+    $("status").textContent = [...new Set(bits)].join(" ");
   }
   renderRows(rows.slice(0, limit), rowSources.slice(0, limit));
   if (rows.length) { recordHistory(meta.net, meta.id, rows.length); recordUsage(); }
