@@ -18,18 +18,17 @@ def goto_dashboard(page, path="/dashboard.html"):
     return page
 
 
-def test_dashboard_loads_with_free_tier(page):
+def test_dashboard_signed_out_shows_only_signin_prompt(page):
+    # Auth gate (2026-12-12): signed out, no tier/usage/billing/
+    # history — only the sign-in prompt.
     goto_dashboard(page)
-    # Title is hostname-branded (branding.js rewrites it on every
-    # page), so the "dashboard" check is the URL, not the title.
     assert "dashboard" in page.url
-    assert "Free tier" in page.locator("#tier-badge").inner_text()
-    usage = page.locator("#usage").inner_text()
-    assert "0" in usage and "web searches this month" in usage, usage
-    assert "0 / 0" in usage, usage  # evidence packs used / included (Free: 0)
-    assert page.locator("#history-empty").is_visible()
-    assert "Cloudflare Web Analytics" in page.locator("body").inner_text()
-    assert "never" in page.locator("body").inner_text().lower()
+    assert not page.locator("#tier-badge").is_visible()
+    assert not page.locator("#usage").is_visible()
+    assert not page.locator("#billing-card").is_visible()
+    assert not page.locator("#history").is_visible()
+    assert page.locator("#account-card").is_visible()
+    assert "Sign in" in page.locator("#account-card").inner_text()
     shot(page, "dashboard.png")
 
 

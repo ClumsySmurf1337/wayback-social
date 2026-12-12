@@ -34,9 +34,23 @@ export const TIER_CAPS_LINE = {
 // it can reach real buyers.
 export const SANDBOX_FROM = "ArchiveCheck <onboarding@resend.dev>";
 
-export async function sendLicenceEmail(env, { email, tier, key, appUrl }) {
-  if (!env.RESEND_API_KEY) return { sent: false, reason: "RESEND_API_KEY not configured — licence minted, email skipped (set the secret to deliver keys)" };
+async function sendResend(env, { email, subject, html, text, skippedReason }) {
+  if (!env.RESEND_API_KEY) return { sent: false, reason: skippedReason };
   const from = env.RESEND_FROM || SANDBOX_FROM;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from, to: [email], subject, html, text }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    return { sent: false, reason: `Resend ${res.status}: ${detail.slice(0, 200)}` };
+  }
+  const body = await res.json().catch(() => ({}));
+  return { sent: true, reason: "sent", id: body?.id || null };
+}
+
+export async function sendLicenceEmail(env, { email, tier, key, appUrl }) {
   const verifyUrl = `${(appUrl || "https://app.deletedproof.northforgelabs.dev").replace(/\/$/, "")}/dashboard.html`;
   const tierLabel = { starter: "Starter", pro: "Pro Pack", studio: "Studio" }[tier] || tier;
   const capsLine = TIER_CAPS_LINE[tier] || "";
@@ -64,15 +78,35 @@ export async function sendLicenceEmail(env, { email, tier, key, appUrl }) {
 <p style="color:#5A6B7F;font-size:13px">Keep it safe — this is the only copy we send. If you lose it, reply to this email.<br>
 Public archived posts only. Found &ne; guilty. Not found &ne; not real.</p>
 </body></html>`;
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [email], subject, html, text }),
-  });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    return { sent: false, reason: `Resend ${res.status}: ${detail.slice(0, 200)}` };
-  }
-  const body = await res.json().catch(() => ({}));
-  return { sent: true, reason: "sent", id: body?.id || null };
+  return sendResend(env, { email, subject, html, text,
+    skippedReason: "RESEND_API_KEY not configured — licence minted, email skipped (set the secret to deliver keys)" });
+}
+
+/** Top-up receipt email (gap audit §4: top-up buyers got no email
+ * from us, only Stripe's receipt). Confirms credits landed and the
+ * new balance; same never-blocks contract as the licence email —
+ * credits are already in the ledger before this is called. */
+export async function sendTopupReceiptEmail(env, { email, credits, balance, appUrl }) {
+  const dashUrl = `${(appUrl || "https://app.deletedproof.northforgelabs.dev").replace(/\/$/, "")}/dashboard.html`;
+  const subject = `ArchiveCheck: ${credits} text-fetch credits added`;
+  const text = [
+    `Thanks for topping up ArchiveCheck.`,
+    ``,
+    `${credits} text-fetch credits were added to your account.`,
+    `New balance: ${balance} credits. Credits never expire.`,
+    ``,
+    `See your balance any time: ${dashUrl}`,
+    `One credit recovers the text of one post past your plan's included amount; a fetch that returns no text costs nothing.`,
+    ``,
+    `Public archived posts only. Found ≠ guilty. Not found ≠ not real.`,
+  ].join("\n");
+  const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;color:#0F1E33;max-width:560px;margin:0 auto;padding:24px">
+<h1 style="font-size:20px">${credits} credits added</h1>
+<p>Thanks for topping up ArchiveCheck. <strong>${credits} text-fetch credits</strong> were added to your account; your new balance is <strong>${balance} credits</strong>. Credits never expire.</p>
+<p><a href="${dashUrl}" style="background:#1F9D63;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">See my balance</a></p>
+<p style="color:#5A6B7F;font-size:13px">One credit recovers the text of one post past your plan's included amount; a fetch that returns no text costs nothing.<br>
+Public archived posts only. Found &ne; guilty. Not found &ne; not real.</p>
+</body></html>`;
+  return sendResend(env, { email, subject, html, text,
+    skippedReason: "RESEND_API_KEY not configured — credits added, receipt email skipped" });
 }

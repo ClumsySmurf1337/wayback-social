@@ -49,7 +49,12 @@
   <p class="sub">Batch, deleted diff, citations and evidence packs — for teams, researchers and newsrooms. The citations and evidence pack build from your last search on the <a href="/">homepage</a>; batch and the deleted diff can also run on their own below. Same archive, same tier caps, same honest limits — <a href="trust.html">Trust &amp; safety</a>.</p>
 </header>
 <main>
-  <p class="research-summary" id="research-summary">Loading your last search…</p>
+  <section class="card" data-auth-guest>
+    <h2 style="margin-top:0">Sign in to use research tools</h2>
+    <p class="muted">Batch, deleted diff, citations and evidence packs run on your account plan. Free search on the <a href="/">homepage</a> needs no account.</p>
+    <p><button class="btn" data-auth-signin>Sign in</button> <button class="btn2" data-auth-signup>Sign up</button></p>
+  </section>
+  <p class="research-summary" id="research-summary" data-auth-required hidden>Loading your last search…</p>
 
   <div class="research-filter" hidden>
     <select id="source" aria-hidden="true" tabindex="-1">
@@ -61,7 +66,7 @@
     </select>
   </div>
 
-  <section class="card" id="osint-tools">
+  <section class="card" id="osint-tools" data-auth-required hidden>
     <h2 style="margin-top:0">Batch, deleted diff, citations</h2>
     <p class="muted">Batch runs the same archive search across many handles; deleted diff checks each post live and marks it live / deleted / unknown; citations turn the results on screen into a citable list. Same archive, same tier caps, same honest limits.</p>
     <p><button class="btn2" id="osint-toggle" aria-pressed="false">Research tools — batch, deleted diff, citations</button></p>

@@ -38,6 +38,9 @@ function renderRows(rows, sources){
     if (tr.dataset) {
       tr.dataset.status = r.live_verdict || "unknown";
       tr.dataset.network = (typeof rowNet === "function" && rowNet(i)) || "";
+      // Facet chips filter on this; undated rows get "" (no year
+      // chip, and a year filter hides them) — never a faked year.
+      tr.dataset.year = ts && /^\d{4}/.test(ts) ? ts.slice(0, 4) : "";
     }
     const snap = archiveLink(src, ts, orig, r[7]);
     const snapLabel = snapLabelFor(src, ts, r[7]);

@@ -75,6 +75,10 @@ function makeFakeDB() {
                   });
                 }
               }
+              if (s.includes("UPDATE users SET licence_key_hash = NULL")) {
+                const u = users.get(args[1]);
+                if (u) Object.assign(u, { licence_key_hash: null, tier: "free", updated_at: args[0] });
+              }
               return { success: true, meta: { changes: 1 } };
             },
           };
@@ -213,4 +217,39 @@ test("DP1 demo key is always 1 seat, even claiming studio", async () => {
   assert.deepEqual(first.body.seats, { used: 1, included: 1 });
   assert.equal((await link(db, "user_b", key)).status, 403);
   assert.equal((await link(db, "user_a", key)).status, 200);
+});
+
+test("unlink frees the seat; idempotent; POST action form works", async () => {
+  installClerkStub();
+  const db = makeFakeDB();
+  const key = mintKey("pro", PRIVATE_PEM);
+  db.seedLicence({ key_hash: await keyHash(key), tier: "pro", seats: 1 });
+  assert.equal((await link(db, "user_a", key)).status, 200);
+  assert.equal((await link(db, "user_b", key)).status, 403);
+  const del = await linkLicence({
+    request: new Request("https://example.com/api/link-licence", {
+      method: "DELETE",
+      headers: { Authorization: "Bearer " + makeSessionToken({ sid: "sess_user_a", sub: "user_a" }) },
+    }),
+    env: env(db),
+  });
+  const delBody = await del.json();
+  assert.equal(del.status, 200, JSON.stringify(delBody));
+  assert.equal(delBody.linked, false);
+  assert.equal(delBody.unlinked_tier, "pro");
+  // Seat freed: user_b can now link.
+  assert.equal((await link(db, "user_b", key)).status, 200);
+  // Unlinking again is a no-op success (POST {action:"unlink"}).
+  const again = await linkLicence({
+    request: new Request("https://example.com/api/link-licence", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + makeSessionToken({ sid: "sess_user_a", sub: "user_a" }),
+        "content-type": "application/json" },
+      body: JSON.stringify({ action: "unlink" }),
+    }),
+    env: env(db),
+  });
+  const againBody = await again.json();
+  assert.equal(again.status, 200);
+  assert.equal(againBody.already_unlinked, true);
 });

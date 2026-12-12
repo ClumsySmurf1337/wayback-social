@@ -28,7 +28,32 @@
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
+  /* Auth gate (John 2026-12-12): account pages must not show
+   * usage/tier/billing/history/tools signed out. Elements marked
+   * data-auth-required stay hidden until Clerk reports a user;
+   * data-auth-guest (the sign-in prompt) shows only signed out.
+   * Pages ship them hidden, so there is no flash of account data
+   * before Clerk loads. Guest prompt buttons opt in with
+   * data-auth-signin / data-auth-signup. */
+  function applyAuthGate() {
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    var signedIn = !!A._state().user;
+    document.querySelectorAll("[data-auth-required]").forEach(function (el) {
+      el.hidden = !signedIn;
+    });
+    document.querySelectorAll("[data-auth-guest]").forEach(function (el) {
+      el.hidden = signedIn;
+    });
+    document.querySelectorAll("[data-auth-signin]").forEach(function (el) {
+      el.onclick = function () { openSignIn(); };
+    });
+    document.querySelectorAll("[data-auth-signup]").forEach(function (el) {
+      el.onclick = function () { openSignUp(); };
+    });
+  }
+
   function renderAuth() {
+    applyAuthGate();
     if (typeof document === "undefined") return;
     var area = document.getElementById("auth-area");
     if (!area) return;
@@ -140,6 +165,44 @@
     } catch (e) { return null; }
   }
 
+  /* Per-host brand for Clerk's prebuilt UI. The Clerk application
+   * name is global (dashboard rename Socialz -> ArchiveCheck is a
+   * Clerk Dashboard step, not code), so localization titles carry
+   * the subdomain brand: ArchiveCheck / DeletedProof /
+   * HandleHistory / PostTrace / PastProof. */
+  function brandName() {
+    try {
+      var B = window.ArchiveBranding;
+      if (B && B.getBrand) return B.getBrand(window.location.hostname).name;
+    } catch (e) {}
+    return "ArchiveCheck";
+  }
+  function clerkOptions() {
+    var brand = brandName();
+    return {
+      localization: {
+        signIn: { start: {
+          title: "Sign in to " + brand,
+          subtitle: "Welcome back — your plan follows you.",
+        } },
+        signUp: { start: {
+          title: "Create your " + brand + " account",
+          subtitle: "Free search needs no account. Sign up to keep your plan on every device.",
+        } },
+      },
+      /* Blank Continue button: site.css styles bare `button` with no
+       * text color, which Clerk's primary button inherited on a
+       * light background. Pin explicit colors here (and in site.css
+       * .cl-formButtonPrimary as a belt-and-braces override). */
+      appearance: {
+        variables: { colorPrimary: "#1F9D63", colorTextOnPrimaryBackground: "#ffffff" },
+        elements: {
+          formButtonPrimary: { backgroundColor: "#1F9D63", color: "#ffffff" },
+        },
+      },
+    };
+  }
+
   async function initAuth(cfg) {
     var rc = await runtimeConfig();
     var key = (rc && rc.clerk && rc.clerk.publishable_key) ||
@@ -154,7 +217,7 @@
       }
       var uiCtor = await loadUiBundle(key);
       A._setClerk(clerk);
-      await clerk.load({ ui: { ClerkUI: uiCtor } });
+      await clerk.load(Object.assign({ ui: { ClerkUI: uiCtor } }, clerkOptions()));
       if (clerk.addListener) clerk.addListener(function () { A._syncUser(); });
       A._syncUser();
       uiState = null;
@@ -215,6 +278,8 @@
   A.openSignUp = openSignUp;
   A.signOut = signOut;
   A.renderAuth = renderAuth;
+  A.applyAuthGate = applyAuthGate;
+  A._clerkOptions = clerkOptions;
 
   if (typeof document !== "undefined") {
     var boot = function () {

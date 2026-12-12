@@ -189,6 +189,24 @@ def test_dashboard_has_usage_history_account():
     assert "Licence key" not in html
 
 
+def test_dashboard_and_research_auth_gated():
+    # Signed out: only the sign-in prompt — usage/tier/billing/
+    # history and research tools ship hidden behind the auth gate
+    # (web/auth-ui.js applyAuthGate reveals them on sign-in).
+    dash = (WEB / "dashboard.html").read_text(encoding="utf-8")
+    assert dash.count("data-auth-required hidden") >= 6
+    assert 'id="billing-card" data-auth-required hidden' in dash
+    assert "data-auth-signin" in dash and "data-auth-signup" in dash
+    # render() must not populate usage/history signed out.
+    assert "WS_AUTH.isSignedIn" in dash
+    research = (WEB / "research.html").read_text(encoding="utf-8")
+    assert 'id="osint-tools" data-auth-required hidden' in research
+    assert "data-auth-guest" in research
+    assert "Sign in to use research tools" in research
+    auth_ui = (WEB / "auth-ui.js").read_text(encoding="utf-8")
+    assert "applyAuthGate" in auth_ui
+
+
 def test_config_has_licence_and_analytics():
     cfg = (WEB / "config.js").read_text(encoding="utf-8")
     assert "LICENCE" in cfg and "demo_secret" in cfg

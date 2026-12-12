@@ -140,7 +140,8 @@ test("bundle metadata tier mints studio; topup credits 500, no key, no licence r
   assert.equal(db.credits[0].kind, "topup");
   assert.equal(db.credits[0].delta, 500);
   assert.equal(db.credits[0].ref, "cs_6", "the session id is the idempotency key");
-  assert.equal(fetchCalls.filter((c) => c.url.includes("resend.com")).length, 1, "top-up sends no key email");
+  assert.equal(topup.body.email_sent, true, "top-up receipt email sent");
+  assert.equal(fetchCalls.filter((c) => c.url.includes("resend.com")).length, 2, "bundle key email + top-up receipt");
   const patch = fetchCalls.find((c) => c.url.includes("/v1/users/user_test123/metadata"));
   assert.ok(patch, "metadata mirror updated with the new balance");
   assert.equal(JSON.parse(patch.body).public_metadata.credits_balance, 500);
@@ -198,5 +199,5 @@ test("Resend 4xx/5xx: purchase still succeeds, failure logged, licence row intac
   assert.equal(body.email_sent, false);
   assert.match(body.email_error, /429/);
   assert.equal(db.licences.size, 1);
-  assert.equal(fetchCalls.filter((c) => c.url.includes("resend.com")).length, 1);
+  assert.equal(fetchCalls.filter((c) => c.url.includes("resend.com")).length, 2); // failed licence email + operator alert
 });
