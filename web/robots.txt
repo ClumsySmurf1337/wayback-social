@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /nav
+Disallow: /api/
 
 Sitemap: https://deletedproof.northforgelabs.dev/sitemap.xml
