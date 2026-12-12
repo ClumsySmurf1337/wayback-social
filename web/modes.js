@@ -147,7 +147,7 @@ async function searchBroad(id, limit, from, to){
     if (locked.length) bits.push(`🔒 ${lockedCount} capture${lockedCount === 1 ? "" : "s"} on ${locked.length} more network${locked.length === 1 ? "" : "s"} — ${currentTier()} shows ${caps.find_networks} networks; Starter shows 7, Pro shows all 14.`);
     if (stopped) bits.push("Search stopped early — partial results.");
     if (failedNets.length) bits.push(failedNets.length + " network(s) didn't answer (" + failedNets.map(p => NETWORKS[p.net].name).join(", ") + ") — results may be incomplete.");
-    else if (failedPatterns) bits.push(failedPatterns + " request(s) to the archive didn't answer — results may be incomplete.");
+    else if (failedPatterns) bits.push(failedPatterns + " check(s) still didn't answer after an automatic retry — shown captures are real, but more may exist.");
     const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
     if (gateMsg) bits.push(gateMsg);
     $("status").textContent = bits.join(" ");

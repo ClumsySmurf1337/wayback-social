@@ -177,7 +177,18 @@ class SearchJob {
       this._controller = (typeof AbortController !== "undefined")
         ? new AbortController() : null;
       try {
-        const value = await step.run(this._controller ? this._controller.signal : undefined);
+        let value;
+        try {
+          value = await step.run(this._controller ? this._controller.signal : undefined);
+        } catch (e1) {
+          if ((e1 && e1.name === "AbortError") || this._stopRequested) throw e1;
+          // One automatic retry: archive patterns often answer on a
+          // second ask; only a double failure counts as failed.
+          this._emitProgress(step.label + " — retrying once");
+          this._controller = (typeof AbortController !== "undefined")
+            ? new AbortController() : null;
+          value = await step.run(this._controller ? this._controller.signal : undefined);
+        }
         this.results.push({ label: step.label, ok: true, value });
       } catch (e) {
         // Aborted by Stop counts as a stopped step, not a failure.

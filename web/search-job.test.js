@@ -190,6 +190,17 @@ async function main() {
     check("job11 done after settled", job11.state, "done");
   }
 
+  {
+    // Failed step auto-retries once; second success counts ok.
+    let tries=0;
+    const job12=new SearchJob([{label:"flaky",run:async()=>{tries++;if(tries===1)throw new Error("503");return 7;}}]);
+    const r12=await job12.start();
+    check("retry once succeeds", r12[0].ok && r12[0].value===7 && tries===2, true);
+    let tries2=0;
+    const job13=new SearchJob([{label:"dead",run:async()=>{tries2++;throw new Error("503");}}]);
+    const r13=await job13.start();
+    check("double failure recorded once", !r13[0].ok && tries2===2 && job13.state==="failed", true);
+  }
   console.log(failures === 0
     ? `\nAll search-job checks passed (${checks} checks).`
     : `\n${failures} FAILURES out of ${checks} checks.`);
