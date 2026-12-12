@@ -103,7 +103,10 @@ async function fetchPatternTimed(pat, id, limit, from, to, signal, timeoutMs) {
 // A timed-out pattern is a failed pattern (TimeoutError, not
 // AbortError), so the check continues with the next pattern instead
 // of stopping the whole job.
+const BROAD_NETWORK_TIMEOUT_MS = 45_000;
 async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
+  const deadline = Date.now() + (typeof timeoutMs === "number" ? timeoutMs : FETCH_TIMEOUT_MS);
+  const remaining = () => Math.max(1, deadline - Date.now());
   let count = 0, failedPatterns = 0, answered = false;
   const samples = [], sampleSources = [];
   const add = (rows, source) => {
@@ -114,7 +117,7 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
   };
   for (const pat of NETWORKS[net].patterns) {
     let rows;
-    try { rows = await fetchPatternTimed(pat, id, limit, from, to, signal, timeoutMs); answered = true; }
+    try { rows = await fetchPatternTimed(pat, id, limit, from, to, signal, remaining()); answered = true; }
     catch (e) { if (e && e.name === "AbortError") throw e; failedPatterns += 1; continue; }
     add(rows, "wayback");
     if (count >= limit) break;
@@ -127,7 +130,7 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
   // this network (broad crawl: all 14; full-text/social: X etc.).
   // A source answering empty also clears "failed": the network was
   // checked, it simply has no captures in range.
-  if (count === 0 && typeof window !== "undefined") {
+  if (count === 0 && Date.now() < deadline && typeof window !== "undefined") {
     const fallbacks = [
       [window.WS_COMMONCRAWL, "fetchCommoncrawlTimed", "commoncrawl"],
       [window.WS_ARQUIVO, "fetchArquivoTimed", "arquivo"],
@@ -138,7 +141,7 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
       const pats = mod.patternsFor(net) || [];
       for (const pat of pats) {
         try {
-          const rows = await mod[fn]({ pattern: pat, handle: id, limit, from, to }, signal, timeoutMs);
+          const rows = await mod[fn]({ pattern: pat, handle: id, limit, from, to }, signal, remaining());
           answered = true; add(rows, source);
         } catch (e) {
           if (e && e.name === "AbortError") throw e;
@@ -243,7 +246,7 @@ async function searchBroad(id, limit, from, to){
       // recorded result — not a thrown error that kills the rest.
       job = new SJ.SearchJob(nets.map((net) => ({
         label: net,
-        run: async (signal) => checkNetwork(net, id, limit, from, to, signal),
+        run: async (signal) => checkNetwork(net, id, limit, from, to, signal, BROAD_NETWORK_TIMEOUT_MS),
       })), {
         onProgress: (p) => {
           const name = (p.current && NETWORKS[p.current]) ? NETWORKS[p.current].name : "…";
@@ -309,5 +312,5 @@ async function searchBroad(id, limit, from, to){
 window.WS_MODES = { searchBroad, showFailure, loadSample, activatePreset, PRESETS, LIMITS_LINE, fetchPatternTimed };
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { fetchPatternTimed, checkNetwork, FETCH_TIMEOUT_MS, searchBroad, SAMPLES_PER_NETWORK, splitBroad };
+  module.exports = { fetchPatternTimed, checkNetwork, FETCH_TIMEOUT_MS, BROAD_NETWORK_TIMEOUT_MS, searchBroad, SAMPLES_PER_NETWORK, splitBroad };
 }
