@@ -47,6 +47,10 @@ class SearchJob {
     this._running = null;
     this._resumeWaiters = []; // waitForResume() promises
     this._abandoned = false;
+    this.concurrency = Math.max(1, (opts && opts.concurrency) || 1);
+    this.retry = !opts || opts.retry !== false;
+    this._queue = null; this._doneCount = 0; this._controllers = new Set();
+    this._pauseWaiters = [];
   }
 
   // The promise of the CURRENT run (from the latest start()/resume()).
@@ -72,9 +76,9 @@ class SearchJob {
   // Steps completed (a step aborted by Stop does NOT count until it
   // is retried and finishes — results[] can hold one extra record for
   // the aborted attempt, so progress must never count records).
-  get done() { return this.index; }
+  get done() { return this._doneCount; }
   get total() { return this.steps.length; }
-  get remaining() { return this.steps.slice(this.index); }
+  get remaining() { return this._queue ? this._queue.map(i=>this.steps[i]) : this.steps.slice(this.index); }
   get allFailed() {
     return this.results.length > 0 && this.results.every((r) => !r.ok);
   }
@@ -87,7 +91,7 @@ class SearchJob {
 
   _emitProgress(current) {
     this.onProgress({
-      done: this.index,
+      done: this._doneCount,
       total: this.steps.length,
       current: current || "",
       state: this.state,
@@ -98,7 +102,7 @@ class SearchJob {
   // Wait while paused. Resolves true to continue, false when stopped.
   _waitIfPaused() {
     if (!this._paused) return Promise.resolve(!this._stopRequested);
-    return new Promise((resolve) => { this._resumeResolve = resolve; });
+    return new Promise((resolve) => { this._pauseWaiters.push(resolve); });
   }
 
   start() {
@@ -133,11 +137,7 @@ class SearchJob {
     const loopWaiting = !this._loopExited;
     this._setState("running");
     for (const r of this._resumeWaiters.splice(0)) r(true);
-    if (this._resumeResolve) {
-      const r = this._resumeResolve;
-      this._resumeResolve = null;
-      r(true);
-    }
+    for (const r of this._pauseWaiters.splice(0)) r(true);
     if (!loopWaiting) { this._loopExited = false; this._running = this._run(); }
     return true;
   }
@@ -155,12 +155,8 @@ class SearchJob {
     if (this.state !== "running" && this.state !== "paused") return false;
     this._stopRequested = true;
     this._paused = false;
-    if (this._controller) { try { this._controller.abort(); } catch (e) {} }
-    if (this._resumeResolve) {
-      const r = this._resumeResolve;
-      this._resumeResolve = null;
-      r(false);
-    }
+    for (const c of this._controllers) { try { c.abort(); } catch (e) {} }
+    for (const r of this._pauseWaiters.splice(0)) r(false);
     this._setState("stopped");
     this._emitProgress("");
     return true;
@@ -168,49 +164,51 @@ class SearchJob {
 
   async _run() {
     this._loopExited = false;
-    while (this.index < this.steps.length) {
-      if (this._stopRequested || this._completeRequested) break;
-      if (!(await this._waitIfPaused())) break;
-      if (this._stopRequested || this._completeRequested) break;
-      const step = this.steps[this.index];
-      this._emitProgress(step.label);
-      this._controller = (typeof AbortController !== "undefined")
-        ? new AbortController() : null;
-      try {
-        let value;
+    if (!this._queue) this._queue = this.steps.map((_, i) => i);
+    const worker = async () => {
+      while (this._queue.length) {
+        if (this._stopRequested || this._completeRequested) return;
+        if (!(await this._waitIfPaused())) return;
+        if (this._stopRequested || this._completeRequested) return;
+        const idx = this._queue.shift();
+        if (idx === undefined) return;
+        const step = this.steps[idx];
+        this.index = idx;
+        this._emitProgress(step.label);
+        const runOnce = async () => {
+          const c = (typeof AbortController !== "undefined") ? new AbortController() : null;
+          if (c) this._controllers.add(c);
+          try { return await step.run(c ? c.signal : undefined); }
+          finally { if (c) this._controllers.delete(c); }
+        };
         try {
-          value = await step.run(this._controller ? this._controller.signal : undefined);
-        } catch (e1) {
-          if ((e1 && e1.name === "AbortError") || this._stopRequested) throw e1;
-          // One automatic retry: archive patterns often answer on a
-          // second ask; only a double failure counts as failed.
-          this._emitProgress(step.label + " — retrying once");
-          this._controller = (typeof AbortController !== "undefined")
-            ? new AbortController() : null;
-          value = await step.run(this._controller ? this._controller.signal : undefined);
+          let value;
+          try { value = await runOnce(); }
+          catch (e1) {
+            if (!this.retry || (e1 && e1.name === "AbortError") || this._stopRequested) throw e1;
+            this._emitProgress(step.label + " — retrying once");
+            value = await runOnce();
+          }
+          this.results.push({ label: step.label, ok: true, value, _idx: idx });
+          this._doneCount += 1;
+        } catch (e) {
+          if (e && e.name === "AbortError") {
+            this.results.push({ label: step.label, ok: false, error: e, aborted: true, _idx: idx });
+            this._queue.unshift(idx); // retried on resume
+            return;
+          }
+          this.results.push({ label: step.label, ok: false, error: e, _idx: idx });
+          this._doneCount += 1;
         }
-        this.results.push({ label: step.label, ok: true, value });
-      } catch (e) {
-        // Aborted by Stop counts as a stopped step, not a failure.
-        if (e && e.name === "AbortError") {
-          this.results.push({ label: step.label, ok: false, error: e, aborted: true });
-          break;
-        }
-        this.results.push({ label: step.label, ok: false, error: e });
+        this._emitProgress(step.label);
       }
-      this.index += 1;
-      this._emitProgress(step.label);
-      if (this._stopRequested || this._completeRequested) break;
-    }
-    this._controller = null;
+    };
+    await Promise.all(Array.from({length: Math.min(this.concurrency, Math.max(1,this._queue.length))}, worker));
+    this.results.sort((a,b)=>(a._idx||0)-(b._idx||0));
     this._loopExited = true;
-    if (this._stopRequested) {
-      this._setState("stopped");
-    } else if (this.allFailed) {
-      this._setState("failed");
-    } else {
-      this._setState("done");
-    }
+    if (this._stopRequested) this._setState("stopped");
+    else if (this.allFailed && !this._queue.length) this._setState("failed");
+    else this._setState("done");
     this._emitProgress("");
     return this.results;
   }
