@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""SEO health check for the wayback-social web app (stdlib only).
+"""SEO health check for the wayback-social web app (stdlib; curl
+fallback only when a proxy truncates urllib reads — see fetch()).
 
 Usage:
   python3 scripts/seo_check.py https://wayback-social.pages.dev/
@@ -21,7 +22,10 @@ from __future__ import annotations
 import html as html_mod
 import json
 import re
+import shutil
+import subprocess
 import sys
+import http.client
 import urllib.error
 import urllib.request
 
@@ -32,7 +36,25 @@ def fetch(url: str) -> tuple[int, str]:
     req = urllib.request.Request(url, headers={"User-Agent": "wayback-social-seo-check/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-            return r.status, r.read().decode("utf-8", errors="replace")
+            try:
+                body = r.read()
+            except http.client.IncompleteRead as e:
+                # Some proxies truncate chunked bodies for urllib while
+                # curl/browsers get them whole (seen live 2026-12-11:
+                # homepage read died mid-body, seo_check reported
+                # HTTP 0 on a healthy site). The partial body still
+                # carries the <head> every check below reads.
+                body = e.partial or b""
+            if len(body) < 500 and shutil.which("curl"):
+                # Empty/truncated partial (proxy ate the chunked
+                # body): curl gets it whole in the same environment.
+                out = subprocess.run(
+                    ["curl", "-sL", "-m", str(TIMEOUT), "-A",
+                     "wayback-social-seo-check/1.0", url],
+                    capture_output=True, timeout=TIMEOUT + 10)
+                if len(out.stdout) > len(body):
+                    body = out.stdout
+            return r.status, body.decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         return e.code, ""
     except Exception as e:
@@ -116,6 +138,27 @@ def check(base: str) -> list[tuple[str, bool, str]]:
     status, sm = fetch(base + "/sitemap.xml")
     ok = status == 200 and "<urlset" in sm
     add("sitemap.xml reachable + valid", ok, f"HTTP {status}")
+
+    # og:image must serve an actual image, not the SPA/404 HTML
+    # fallback (live 2026-12-11: /og.png returned 200 text/html
+    # because the binary had never been pushed — every social card
+    # was broken while the meta tags looked perfect).
+    m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\'](.*?)["\']',
+                  html, re.IGNORECASE)
+    og_url = m.group(1) if m else ""
+    # Check the path on THIS base so local/preview runs test the
+    # build under test, not production.
+    og_path = "/" + og_url.rsplit("/", 1)[-1] if og_url else "/og.png"
+    req = urllib.request.Request(base + og_path,
+                                 headers={"User-Agent": "wayback-social-seo-check/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            ctype = r.headers.get_content_type()
+            ok = r.status == 200 and ctype.startswith("image/")
+            detail = f"HTTP {r.status} {ctype}"
+    except Exception as e:
+        ok, detail = False, str(e)[:80]
+    add("og:image serves an image", ok, detail)
     return results
 
 
