@@ -109,3 +109,24 @@ def test_js_css_never_stale():
         assert "! Cache-Control" in rules[pattern], pattern
         assert "Cache-Control: public, max-age=0, must-revalidate" in rules[pattern]
     assert "Cache-Control: no-store" in rules["/config.js"]
+
+
+# Bump together with every HTML ref when these assets change shape:
+# prod browser profiles kept serving pre-UI-migration branding.js/site.css
+# despite max-age=0 headers (2026-12-12), so refs carry a version query.
+ASSET_VERSION = "20261212ui"
+VERSIONED_ASSETS = ("site.css", "branding.js", "auth-ui.js", "config.js")
+
+
+def test_core_asset_refs_are_versioned():
+    """Every HTML ref to a core asset carries ?v=ASSET_VERSION."""
+    seen = {name: 0 for name in VERSIONED_ASSETS}
+    for page in sorted((ROOT / "web").rglob("*.html")):
+        for ref in re.findall(r'(?:href|src)="([^"]+)"', page.read_text()):
+            name = ref.split("?", 1)[0].rsplit("/", 1)[-1]
+            if name in seen:
+                seen[name] += 1
+                assert ref.endswith(f"{name}?v={ASSET_VERSION}"), (
+                    f"{page.relative_to(ROOT)}: unversioned/stale ref {ref!r}"
+                )
+    assert all(seen.values()), f"asset never referenced: {seen}"
