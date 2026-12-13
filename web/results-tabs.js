@@ -74,6 +74,24 @@
   if (typeof document === "undefined") return;
   window.WS_RESULTS_TABS = api;
   function $(id) { return document.getElementById(id); }
+  // New search: stale tabs/facets/locked teaser/stats from the
+  // previous search must not sit over (or filter) the next one.
+  // console.js search() and modes.js searchBroad() call this
+  // before fetching; renderTabs() also resets the active tab.
+  function clearResults() {
+    lastTotal = 0; lastShown = 0; activeTab = "all";
+    activeFacets = { network: null, status: null, year: null };
+    ["results-tabs", "facet-chips", "locked-stack"].forEach(function (id) {
+      var el = $(id); if (el) { el.innerHTML = ""; el.hidden = true; }
+    });
+    var broad = $("broad-results"); if (broad) broad.innerHTML = "";
+    var tb = document.querySelector("#results tbody");
+    if (tb) tb.innerHTML = "";
+    var res = $("results"); if (res) res.hidden = true;
+    var act = $("actions"); if (act) act.hidden = true;
+    var stats = $("stats"); if (stats) stats.innerHTML = "";
+  }
+  api.clearResults = clearResults;
   function tier() {
     try { return (typeof currentTier === "function" && currentTier()) || "free"; }
     catch (e) { return "free"; }
@@ -224,6 +242,7 @@
   }
   function renderTabs() {
     var bar = $("results-tabs"); if (!bar) return;
+    activeTab = "all"; // fresh results start on All, never a stale tab
     var list = rows(), broad = $("broad-results");
     var hasBroad = broad && broad.innerHTML.trim().length > 0;
     // New results: stale facet picks must not hide fresh rows.
@@ -290,6 +309,8 @@
         lastShown = document.querySelectorAll("#broad-results tbody tr").length;
         lastTotal = lastShown;
         renderTabs();
+      } else if (broad && !rows().length) {
+        renderTabs(); // cleared for a new search: hide stale tabs
       }
     }).observe($("broad-results"), { childList: true });
   }

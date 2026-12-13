@@ -286,6 +286,11 @@ async function search(){
     net = urlNet; id = postUrl;
   }
   if (!await ensureSearchToken()) return; // bot check first (no-op when unconfigured)
+  // Stale results tabs/facets from the previous search never
+  // carry into this one (results-tabs.js owns that DOM).
+  if (window.WS_RESULTS_TABS && window.WS_RESULTS_TABS.clearResults) {
+    window.WS_RESULTS_TABS.clearResults();
+  }
   if ((($("broad") && $("broad").checked) || net === "__all") && !postUrl) { await searchBroad(id, limit, from, to); return; }
   if (net === "__all") net = "x";
   // Which sources run. Arquivo.pt CDX mode only lists X, Bluesky and
