@@ -104,6 +104,16 @@ async function fetchPatternTimed(pat, id, limit, from, to, signal, timeoutMs) {
 // AbortError), so the check continues with the next pattern instead
 // of stopping the whole job.
 const BROAD_NETWORK_TIMEOUT_MS = 45_000;
+// Networks checked in parallel. MUST be passed to SearchJob — its
+// default concurrency is 1 (sequential), which is exactly the bug
+// that kept prod all-network search at ~30s/network despite the
+// parallel SearchJob landing (2026-12-12).
+const BROAD_CONCURRENCY = 5;
+function broadJobOpts(onProgress, onState) {
+  // retry:false — coverage fallback sources already cover a failed
+  // primary check; a job-level retry would double the deadline.
+  return { concurrency: BROAD_CONCURRENCY, retry: false, onProgress, onState };
+}
 async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
   const deadline = Date.now() + (typeof timeoutMs === "number" ? timeoutMs : FETCH_TIMEOUT_MS);
   const remaining = () => Math.max(1, deadline - Date.now());
@@ -236,7 +246,7 @@ async function searchBroad(id, limit, from, to){
     if (!SJ) {
       // search-job.js missing: sequential loop, same failure rules.
       for (const net of nets) {
-        try { perNet.push(await checkNetwork(net, id, limit, from, to)); }
+        try { perNet.push(await checkNetwork(net, id, limit, from, to, undefined, BROAD_NETWORK_TIMEOUT_MS)); }
         catch (e) { perNet.push({ net, count: 0, samples: [], failed: true, failedPatterns: 1 }); }
         $("status").textContent = `All-network search: checked ${perNet.length}/${nets.length} networks…`;
       }
@@ -247,13 +257,13 @@ async function searchBroad(id, limit, from, to){
       job = new SJ.SearchJob(nets.map((net) => ({
         label: net,
         run: async (signal) => checkNetwork(net, id, limit, from, to, signal, BROAD_NETWORK_TIMEOUT_MS),
-      })), {
-        onProgress: (p) => {
+      })), broadJobOpts(
+        (p) => {
           const name = (p.current && NETWORKS[p.current]) ? NETWORKS[p.current].name : "…";
           $("status").textContent = `All-network search: checking ${name} — ${p.done}/${p.total} networks done.`;
         },
-        onState: (s) => { if (s === "done" || s === "failed" || s === "stopped") $("go").disabled = false; },
-      });
+        (s) => { if (s === "done" || s === "failed" || s === "stopped") $("go").disabled = false; },
+      ));
       SJ.bindSearchControls(job, {
         bar: $("job-progress"), barFill: $("job-fill"), barText: $("job-text"),
         pauseBtn: $("job-pause"), stopBtn: $("job-stop"), resumeBtn: $("job-resume"),
@@ -312,5 +322,5 @@ async function searchBroad(id, limit, from, to){
 window.WS_MODES = { searchBroad, showFailure, loadSample, activatePreset, PRESETS, LIMITS_LINE, fetchPatternTimed };
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { fetchPatternTimed, checkNetwork, FETCH_TIMEOUT_MS, BROAD_NETWORK_TIMEOUT_MS, searchBroad, SAMPLES_PER_NETWORK, splitBroad };
+  module.exports = { fetchPatternTimed, checkNetwork, FETCH_TIMEOUT_MS, BROAD_NETWORK_TIMEOUT_MS, BROAD_CONCURRENCY, broadJobOpts, searchBroad, SAMPLES_PER_NETWORK, splitBroad };
 }
