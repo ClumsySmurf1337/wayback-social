@@ -147,7 +147,7 @@ window.WAYBACK_SOCIAL_CONFIG = {
     {label: "Support", values: {free: "Community", starter: "Community", pro: "Community", studio: "Priority (human inbox, 48h)", bundle: "Priority (human inbox, 48h)"}},
   ],
   // __PRICING_END__
-  FREE_LIMIT: 25,
+  FREE_LIMIT: 10, // = pricing.yaml free archive_limit (test_pricing_sync pins it)
   CDX_BASE: "https://web.archive.org/cdx/search/cdx",
   // Same-origin CDX proxy (functions/api/cdx.js, a Pages Function).
   // archive.org sends no CORS headers, so a live search from the
