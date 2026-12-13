@@ -137,11 +137,20 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
   const deadline = start + budget;
   const remaining = () => Math.max(1, deadline - Date.now());
   let count = 0, failedPatterns = 0, answered = false;
-  const samples = [], sampleSources = [];
+  const samples = [], sampleSources = [], seen = new Set();
+  // Dedup like single search (console.js addRow): the same capture
+  // under twitter.com and x.com, or in two sources, is one capture.
+  // Without this, parallel patterns double-count.
   const add = (rows, source) => {
-    count += rows.length;
-    for (const r of rows) if (samples.length < SAMPLES_PER_NETWORK) {
-      samples.push(r); sampleSources.push(source);
+    for (const r of rows) {
+      const alias = (typeof window !== "undefined") && window.WS_URL_ALIAS;
+      const k = alias ? alias.dedupKey(r[1], r[2]) : r[1] + "|" + r[2];
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (count < limit) count += 1;
+      if (samples.length < SAMPLES_PER_NETWORK) {
+        samples.push(r); sampleSources.push(source);
+      }
     }
   };
   // Fallback sources covering this network, specialist first:
@@ -164,43 +173,77 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
   const primaryDeadline = fallbacks.length
     ? start + Math.round(budget * BROAD_PRIMARY_SHARE) : deadline;
   const primaryRemaining = () => Math.max(1, primaryDeadline - Date.now());
-  for (const pat of NETWORKS[net].patterns) {
-    // Stop primary patterns at the reserve boundary only when a
-    // fallback is waiting for its share; with no fallback, later
-    // patterns still get their (near-zero) chance as before.
-    if (fallbacks.length && Date.now() >= primaryDeadline) break;
-    let rows;
-    try { rows = await fetchPatternTimed(pat, id, limit, from, to, signal, primaryRemaining()); answered = true; }
-    catch (e) { if (e && e.name === "AbortError") throw e; failedPatterns += 1; continue; }
-    add(rows, "wayback");
-    if (count >= limit) break;
+  // Parity with single search (2026-12-12, broad X @jack 0 vs
+  // single X 9): single runs EVERY pattern with its own 120s
+  // bound plus a retry, then merges every source. Broad used to
+  // run patterns sequentially inside one shared primary slice —
+  // twitter.com/{id}/status/* alone ate the slice on a slow
+  // index, so x.com/{id}/status/* was never queried at all.
+  // Patterns now run in parallel inside the slice: same patterns,
+  // same limit/from/to, each gets the full slice.
+  let primaryAnswered = false;
+  const primaryResults = await Promise.all(NETWORKS[net].patterns.map(async (pat) => {
+    try {
+      const rows = await fetchPatternTimed(pat, id, limit, from, to, signal, primaryRemaining());
+      return { rows };
+    } catch (e) { return { error: e }; }
+  }));
+  for (const r of primaryResults) {
+    if (r.error) {
+      if (r.error.name === "AbortError") throw r.error;
+      failedPatterns += 1;
+    } else { answered = true; primaryAnswered = true; add(r.rows, "wayback"); }
   }
-  // Coverage fallback (2026-12-12): all-network search used to query
-  // only the primary index, unlike single-network search — so big
-  // prefixes (X/IG/FB) that timed out there showed "(failed)" even
-  // when other free parts of the index could answer. When the
-  // primary check found nothing, ask the other sources that cover
-  // this network (broad crawl: all 14; full-text/social: X etc.).
-  // A source answering empty also clears "failed": the network was
-  // checked, it simply has no captures in range.
-  if (count === 0 && Date.now() < deadline) {
-    for (const [mod, fn, source, pats] of fallbacks) {
-      for (const pat of pats) {
-        if (Date.now() >= deadline) break;
-        try {
-          const rows = await mod[fn]({ pattern: pat, handle: id, limit, from, to }, signal, remaining());
-          answered = true; add(rows, source);
-        } catch (e) {
-          if (e && e.name === "AbortError") throw e;
-          failedPatterns += 1;
-        }
-        if (count >= limit) break;
-      }
-      if (count > 0) break;
+  // Coverage fallback + specialist merge: single search merges
+  // the specialist sources (social/full-text) even when the
+  // primary found rows, so broad does too while under the limit
+  // — otherwise a network the primary lists thinly (or not at
+  // all, X) shows fewer captures broad than single. The broad
+  // crawl stays zero-only: it is the slowest source and largely
+  // duplicates the primary. Sources run in parallel inside the
+  // reserved share (sequentially, the first specialist ate it
+  // and the rest never answered). A source answering empty also
+  // clears "failed" when every fallback answered: the network
+  // was checked, it simply has no captures in range.
+  let fallbackAttempted = false, fallbacksAnswered = 0, fallbacksTried = 0;
+  const runFallbacks = async (list) => {
+    const jobs = [];
+    for (const [mod, fn, source, pats] of list) {
+      fallbacksTried += 1;
+      jobs.push((async () => {
+        let ok = false;
+        await Promise.all(pats.map(async (pat) => {
+          if (Date.now() >= deadline) { failedPatterns += 1; return; }
+          try {
+            const rows = await mod[fn]({ pattern: pat, handle: id, limit, from, to }, signal, remaining());
+            ok = true; answered = true; add(rows, source);
+          } catch (e) {
+            if (e && e.name === "AbortError") throw e;
+            failedPatterns += 1;
+          }
+        }));
+        if (ok) fallbacksAnswered += 1;
+      })());
+    }
+    await Promise.all(jobs);
+  };
+  if (count < limit && Date.now() < deadline) {
+    const specialists = fallbacks.filter((f) => f[2] !== "commoncrawl");
+    if (specialists.length) { fallbackAttempted = true; await runFallbacks(specialists); }
+    if (count === 0 && Date.now() < deadline) {
+      const crawl = fallbacks.filter((f) => f[2] === "commoncrawl");
+      if (crawl.length) { fallbackAttempted = true; await runFallbacks(crawl); }
     }
   }
+  // 0 is only honest when established: if the primary never
+  // answered and some fallback source also didn't, "0 captures"
+  // would be a guess — report didn't-answer instead. (Broad X
+  // showed 0 while single found 9 exactly this way.)
+  const incomplete = fallbackAttempted && fallbacksAnswered < fallbacksTried;
   return { net, count, samples, sampleSources,
-    failed: count === 0 && !answered && failedPatterns > 0, failedPatterns };
+    failed: count === 0 && failedPatterns > 0 &&
+      (!answered || (incomplete && !primaryAnswered)),
+    failedPatterns };
 }
 // All 14 networks are CHECKED for every tier (John 2026-12-11);
 // find_networks now caps how many networks' RESULTS are shown:
@@ -216,6 +259,10 @@ async function searchBroad(id, limit, from, to){
   const caps = currentCaps();
   const nets = Object.keys(NETWORKS);
   const perNet = [];
+  if (typeof window !== "undefined" && window.WS_RESULTS_TABS &&
+      window.WS_RESULTS_TABS.clearResults) {
+    window.WS_RESULTS_TABS.clearResults();
+  }
   const br = $("broad-results");
   if (br) br.innerHTML = "";
   $("results").hidden = true; $("actions").hidden = true;
