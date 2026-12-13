@@ -626,6 +626,19 @@ function hasForeignProduct(object) {
     tag.trim().toLowerCase() !== "archivecheck");
 }
 
+// Optional staging gate: a product label alone is not evidence of Checkout ownership.
+function sandboxCheckoutOwnership(event, env) {
+  if (event.livemode !== false || event.type !== "checkout.session.completed" ||
+      env.STRIPE_SANDBOX_CHECKOUT_ISOLATION !== "on") return "not_required";
+  const ids = String(env.STRIPE_SANDBOX_PAYMENT_LINK_IDS || "").split(",").map(id => id.trim());
+  const allowed = new Set(ids);
+  if (allowed.size !== ids.length || ids.some(id => !/^plink_[A-Za-z0-9]+$/.test(id))) {
+    return "not_configured";
+  }
+  // Stripe reports an ID, not a checkout URL. Dynamically created sessions need their own ledger proof.
+  return allowed.has(event.data?.object?.payment_link) ? "owned" : "unproven";
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   if (request.method !== "POST") return json({ error: "POST only" }, 405);
@@ -651,6 +664,9 @@ export async function onRequest(context) {
     return json({ error: "invalid signature for Stripe event mode" }, 400);
   }
   if (hasForeignProduct(event.data?.object)) return json({ ok: true, ignored: "different_product" });
+  const ownership = sandboxCheckoutOwnership(event, env);
+  if (ownership === "not_configured") return json({ error: "Sandbox Checkout ownership not configured" }, 503);
+  if (ownership === "unproven") return json({ ok: true, ignored: "unproven_checkout" });
   if (!env.DB) return json({ error: "D1 binding DB not configured" }, 500);
   try {
     const result = await handleStripeEvent(event, env, env.DB);

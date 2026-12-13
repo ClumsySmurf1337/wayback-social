@@ -69,3 +69,43 @@ test("valid DeletedProof and legacy untagged events still reach the existing rec
     assert.equal((await result.json()).duplicate, true);
   }
 });
+
+const sandboxGate = {
+  STRIPE_SANDBOX_CHECKOUT_ISOLATION: "on",
+  STRIPE_SANDBOX_PAYMENT_LINK_IDS: "plink_fixtureStarter, plink_fixturePro",
+};
+
+test("strict sandbox Checkout ignores unproven sessions before D1, even with a matching product label", async () => {
+  for (const object of [
+    {},
+    { payment_link: "plink_otherProduct", metadata: { tier: "starter" } },
+    { payment_link: "plink_otherProduct", metadata: { product: "archivecheck" } },
+    { payment_link: "plink_fixtureStarterExtra" },
+  ]) {
+    const result = await check(event("checkout.session.completed", object), previewSecret, sandboxGate);
+    assert.equal(result.status, 200);
+    assert.equal((await result.json()).ignored, "unproven_checkout");
+  }
+});
+
+test("strict sandbox Checkout accepts an exact known link and retains duplicate handling", async () => {
+  const DB = { prepare(sql) {
+    assert.match(sql, /SELECT event_id FROM webhook_events/);
+    return { bind: () => ({ first: async () => ({ event_id: "evt_fixture" }) }) };
+  } };
+  const fixture = event("checkout.session.completed", { payment_link: "plink_fixturePro" });
+  const result = await check(fixture, previewSecret, { ...sandboxGate, DB });
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).duplicate, true);
+});
+
+test("enabled sandbox isolation with incomplete configuration requests retry, and never changes live Checkout", async () => {
+  const fixture = event("checkout.session.completed", {});
+  for (const ids of ["", "plink_fixtureStarter, typo", "plink_fixtureStarter,plink_fixtureStarter"]) {
+    const preview = await check(fixture, previewSecret, { ...sandboxGate, STRIPE_SANDBOX_PAYMENT_LINK_IDS: ids });
+    assert.equal(preview.status, 503);
+  }
+  const DB = { prepare: () => ({ bind: () => ({ first: async () => ({event_id:"evt_fixture"}) }) }) };
+  const live = await check({ ...fixture, livemode: true }, liveSecret, { ...sandboxGate, DB });
+  assert.equal((await live.json()).duplicate, true);
+});
