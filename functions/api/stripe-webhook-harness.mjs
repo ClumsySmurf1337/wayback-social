@@ -354,7 +354,7 @@ export function sessionCompletedEvent(eventId, sessionId, overrides = {}) {
 }
 
 export async function postWebhook(env, event, headerOverride, method = "POST") {
-  const rawBody = JSON.stringify(event);
+  const rawBody = JSON.stringify({ livemode: true, ...event });
   const req = new Request("https://example.com/api/stripe-webhook", {
     method,
     headers: { "Stripe-Signature": headerOverride ?? signPayload(rawBody), "Content-Type": "application/json" },

@@ -80,7 +80,7 @@
 //      and never throws (errors are logged + 500 so Stripe retries).
 //
 // Env (Pages secrets / vars — never in the repo):
-//   STRIPE_WEBHOOK_SECRET, STRIPE_WEBHOOK_SECRET_SANDBOX (optional),
+//   STRIPE_WEBHOOK_SECRET for live; STRIPE_WEBHOOK_SECRET_SANDBOX for sandbox,
 //   STRIPE_SECRET_KEY (to fetch line items / the buyer email when
 //     the session payload lacks them; test key for sandbox proof,
 //     live key for production),
@@ -611,6 +611,21 @@ export async function handleStripeEvent(event, env, db) {
   return { status: 200, body: { ok: true, ignored: eventType, event_id: eventId } };
 }
 
+// A shared Stripe account can send one product's event to every endpoint.
+function hasForeignProduct(object) {
+  const tags = [
+    object?.metadata?.product,
+    object?.subscription_details?.metadata?.product,
+    object?.parent?.subscription_details?.metadata?.product,
+  ];
+  if (Array.isArray(object?.lines?.data)) {
+    for (const line of object.lines.data) tags.push(line?.metadata?.product);
+  }
+  // Untagged historical events keep their existing resolution path.
+  return tags.some(tag => typeof tag === "string" && tag.trim() !== "" &&
+    tag.trim().toLowerCase() !== "archivecheck");
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   if (request.method !== "POST") return json({ error: "POST only" }, 405);
@@ -620,18 +635,22 @@ export async function onRequest(context) {
   } catch {
     return json({ error: "could not read request body" }, 400);
   }
-  const secrets = [env.STRIPE_WEBHOOK_SECRET, env.STRIPE_WEBHOOK_SECRET_SANDBOX];
-  if (!secrets.some(Boolean)) {
-    return json({ error: "STRIPE_WEBHOOK_SECRET not configured — set the Pages secret (test endpoint secret for sandbox, live endpoint secret for production)" }, 503);
+  if (!env.STRIPE_WEBHOOK_SECRET && !env.STRIPE_WEBHOOK_SECRET_SANDBOX) {
+    return json({ error: "STRIPE_WEBHOOK_SECRET not configured — set the signing secret for this endpoint's mode" }, 503);
   }
-  const check = verifyStripeSignature(rawBody, request.headers.get("Stripe-Signature"), secrets);
-  if (!check.ok) return json({ error: `invalid signature: ${check.reason}` }, 400);
   let event;
   try {
     event = JSON.parse(rawBody);
   } catch {
     return json({ error: "invalid JSON" }, 400);
   }
+  // The claimed mode selects a key; it is trusted only after raw-body verification.
+  if (typeof event?.livemode !== "boolean") return json({ error: "missing Stripe event mode" }, 400);
+  const secret = event.livemode ? env.STRIPE_WEBHOOK_SECRET : env.STRIPE_WEBHOOK_SECRET_SANDBOX;
+  if (!secret || !verifyStripeSignature(rawBody, request.headers.get("Stripe-Signature"), [secret]).ok) {
+    return json({ error: "invalid signature for Stripe event mode" }, 400);
+  }
+  if (hasForeignProduct(event.data?.object)) return json({ ok: true, ignored: "different_product" });
   if (!env.DB) return json({ error: "D1 binding DB not configured" }, 500);
   try {
     const result = await handleStripeEvent(event, env, env.DB);
