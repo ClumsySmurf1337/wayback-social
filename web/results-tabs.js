@@ -58,7 +58,17 @@
       return !!item && String(item[k] || "") === String(a);
     });
   }
-  var api = { tabCounts: tabCounts, lockedCount: lockedCount, rowVisible: rowVisible,
+  // Arrow/Home/End navigation for a tablist (WAI-ARIA tabs pattern):
+  // returns the index to activate+focus, or -1 for other keys.
+  function nextTabIndex(key, index, count) {
+    if (!count) return -1;
+    if (key === "ArrowRight") return (index + 1) % count;
+    if (key === "ArrowLeft") return (index - 1 + count) % count;
+    if (key === "Home") return 0;
+    if (key === "End") return count - 1;
+    return -1;
+  }
+  var api = { tabCounts: tabCounts, nextTabIndex: nextTabIndex, lockedCount: lockedCount, rowVisible: rowVisible,
     facetCounts: facetCounts, facetMatch: facetMatch };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
@@ -74,15 +84,24 @@
     ["handle", "url", "keyword"].forEach(function (n) {
       var panel = $("tab-" + n), btn = $("stab-" + n);
       if (panel) panel.hidden = n !== name;
-      if (btn) btn.setAttribute("aria-selected", n === name ? "true" : "false");
+      if (btn) { btn.setAttribute("aria-selected", n === name ? "true" : "false");
+        btn.tabIndex = n === name ? 0 : -1; }
     });
     // A hidden field must not steer the search: clear the inputs
     // of the tabs not selected (console.js reads all three).
     if (name !== "url" && $("post-url")) $("post-url").value = "";
     if (name !== "keyword" && $("keyword")) $("keyword").value = "";
   }
-  document.querySelectorAll("[data-search-tab]").forEach(function (btn) {
+  var searchTabs = Array.prototype.slice.call(
+    document.querySelectorAll("[data-search-tab]"));
+  searchTabs.forEach(function (btn, i) {
     btn.addEventListener("click", function () { selectSearchTab(btn.dataset.searchTab); });
+    btn.addEventListener("keydown", function (e) {
+      var j = nextTabIndex(e.key, i, searchTabs.length);
+      if (j < 0) return;
+      e.preventDefault();
+      selectSearchTab(searchTabs[j].dataset.searchTab); searchTabs[j].focus();
+    });
   });
   // Dashboard re-run / presets may pre-fill post-url or keyword.
   if ($("post-url") && $("post-url").value) selectSearchTab("url");
@@ -199,6 +218,7 @@
     }
     document.querySelectorAll("#results-tabs button").forEach(function (b) {
       b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false");
+      b.tabIndex = b.dataset.tab === tab ? 0 : -1;
     });
     renderLocked(tab === "deleted" && t === "free" ? 1 : 0);
   }
@@ -223,11 +243,20 @@
     ];
     bar.hidden = false;
     bar.innerHTML = defs.map(function (d) {
-      return '<button type="button" role="tab" data-tab="' + d[0] +
+      return '<button type="button" role="tab" id="rtab-' + d[0] +
+        '" data-tab="' + d[0] + '" aria-controls="results broad-results"' +
+        ' tabindex="' + (d[0] === activeTab ? "0" : "-1") +
         '" aria-selected="' + (d[0] === activeTab) + '">' + d[1] + "</button>";
     }).join("") + '<span id="results-tab-note" class="muted" style="align-self:center"></span>';
-    bar.querySelectorAll("button").forEach(function (b) {
+    var resultTabs = Array.prototype.slice.call(bar.querySelectorAll("button"));
+    resultTabs.forEach(function (b, i) {
       b.addEventListener("click", function () { applyTab(b.dataset.tab); });
+      b.addEventListener("keydown", function (e) {
+        var j = nextTabIndex(e.key, i, resultTabs.length);
+        if (j < 0) return;
+        e.preventDefault();
+        applyTab(resultTabs[j].dataset.tab); resultTabs[j].focus();
+      });
     });
     renderFacets(list); // broad-only results have no facet rows
     applyTab(hasBroad && !list.length ? "network" : activeTab);

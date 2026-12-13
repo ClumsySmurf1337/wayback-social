@@ -4,7 +4,7 @@
  * swaps title / meta / wordmark / tagline / accent / preset on a fake DOM.
  */
 "use strict";
-const { resolveBrand, getBrand, applyBranding, BRANDS } = require("./branding.js");
+const { resolveBrand, getBrand, applyBranding, BRANDS, previewBrand, isStagingHost } = require("./branding.js");
 
 let failures = 0;
 function check(label, actual, expected) {
@@ -163,5 +163,17 @@ for (const [host, key] of [
   check("non-full " + host + " preset not clicked", doc.clickedPreset, null);
 }
 
+// Staging brand preview: ?brand= only on preview/localhost.
+check("preview pages.dev", resolveBrand("develop.deletedproof.pages.dev", "?brand=legal"), "legal");
+check("preview localhost", resolveBrand("localhost:8000", "?x=1&brand=osint"), "osint");
+check("preview ignored on prod", resolveBrand("deletedproof.northforgelabs.dev", "?brand=legal"), "apex");
+check("preview ignored on prod sub", resolveBrand("app.deletedproof.northforgelabs.dev", "?brand=legal"), "app");
+check("preview invalid ignored", previewBrand("develop.deletedproof.pages.dev", "?brand=nope"), null);
+check("staging host pages.dev", isStagingHost("develop.deletedproof.pages.dev"), true);
+check("staging host prod false", isStagingHost("deletedproof.northforgelabs.dev"), false);
+for (const [key, b] of Object.entries(BRANDS)) {
+  check("brand " + key + " favicon", b.favicon, "/favicon-" + key + ".svg");
+  check("brand " + key + " ogImage ends", b.ogImage.endsWith("/og-" + key + ".png"), true);
+}
 console.log(failures === 0 ? "\nAll branding checks passed." : "\n" + failures + " check(s) FAILED.");
 process.exit(failures === 0 ? 0 : 1);

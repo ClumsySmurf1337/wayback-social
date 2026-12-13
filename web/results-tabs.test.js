@@ -1,7 +1,7 @@
 /* Node test for web/results-tabs.js pure helpers.
  * Run: node web/results-tabs.test.js */
 "use strict";
-const { tabCounts, lockedCount, rowVisible, facetCounts, facetMatch } =
+const { tabCounts, lockedCount, rowVisible, facetCounts, facetMatch, nextTabIndex } =
   require("./results-tabs.js");
 let failures = 0, checks = 0;
 function check(label, actual, expected) {
@@ -51,5 +51,10 @@ check("facet missing value never matches", facetMatch(items[3],
   { network: null, status: null, year: "2024" }), false);
 check("facet empty active passes", facetMatch(items[3],
   { network: "", status: "", year: "" }), true);
+check("arrow right wraps", nextTabIndex("ArrowRight", 2, 3), 0);
+check("arrow left wraps", nextTabIndex("ArrowLeft", 0, 3), 2);
+check("home", nextTabIndex("Home", 2, 3), 0);
+check("end", nextTabIndex("End", 0, 3), 2);
+check("other key ignored", nextTabIndex("Enter", 0, 3), -1);
 console.log("\nresults-tabs: " + (checks - failures) + "/" + checks + " checks passed");
 process.exit(failures ? 1 : 0);

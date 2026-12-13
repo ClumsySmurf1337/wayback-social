@@ -253,6 +253,16 @@ function bindSearchControls(job, els) {
     const pct = Math.round((100 * p.done) / total);
     if (els.bar) els.bar.hidden = !(j.state === "running" || j.state === "paused" || j.state === "stopped");
     if (els.barFill) els.barFill.style.width = pct + "%";
+    // The track element (fill's parent) carries role=progressbar in
+    // the HTML; keep its value in step with the visual fill.
+    var track = els.barTrack ||
+      (els.barFill && els.barFill.parentElement) || null;
+    if (track && track.setAttribute) {
+      track.setAttribute("aria-valuemin", "0");
+      track.setAttribute("aria-valuemax", String(total));
+      track.setAttribute("aria-valuenow", String(p.done));
+      track.setAttribute("aria-valuetext", p.done + " of " + total + " checks done");
+    }
     if (els.barText) {
       const bits = [];
       if (p.current && j.state === "running") bits.push("Searching " + p.current + "…");

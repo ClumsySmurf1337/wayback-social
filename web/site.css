@@ -345,6 +345,35 @@ dialog::backdrop{background:rgba(10,14,24,.6)}
 .flatpickr-day.today{border-color:var(--brand)}
 .flatpickr-months .flatpickr-month,.flatpickr-weekdays,.flatpickr-weekday{color:var(--text);background:var(--card)}
 .flatpickr-current-month .numInputWrapper input{color:var(--text)}
+/* flatpickr follows brand tokens on light AND dark brands — the
+   vendor dark.css is no longer loaded (it forced dark chrome on the
+   light apex). Cover arrows, month select, disabled/outside days. */
+.flatpickr-calendar.arrowTop:before{border-bottom-color:var(--line-strong)}
+.flatpickr-calendar.arrowTop:after{border-bottom-color:var(--card)}
+.flatpickr-calendar.arrowBottom:before{border-top-color:var(--line-strong)}
+.flatpickr-calendar.arrowBottom:after{border-top-color:var(--card)}
+.flatpickr-months .flatpickr-prev-month,.flatpickr-months .flatpickr-next-month{color:var(--text);fill:var(--text)}
+.flatpickr-months .flatpickr-prev-month:hover svg,.flatpickr-months .flatpickr-next-month:hover svg{fill:var(--brand)}
+.flatpickr-current-month .flatpickr-monthDropdown-months{background:var(--card);color:var(--text)}
+.flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month{background:var(--card);color:var(--text)}
+.flatpickr-day.flatpickr-disabled,.flatpickr-day.flatpickr-disabled:hover,
+.flatpickr-day.prevMonthDay,.flatpickr-day.nextMonthDay{color:var(--muted);opacity:.55}
+.flatpickr-day.inRange,.flatpickr-day.prevMonthDay.inRange,.flatpickr-day.nextMonthDay.inRange{
+  background:var(--accent-soft);border-color:var(--accent-soft);box-shadow:none}
+.flatpickr-day.today:hover{background:var(--brand);color:var(--ink)}
+.numInputWrapper span{border-color:var(--line)}
+.numInputWrapper span:hover{background:var(--card2)}
+.numInputWrapper span.arrowUp:after{border-bottom-color:var(--text)}
+.numInputWrapper span.arrowDown:after{border-top-color:var(--text)}
+/* Staging-only brand preview selector (branding.js injects it on
+   Pages preview / localhost, never production). */
+.brand-preview{position:fixed;right:12px;bottom:12px;z-index:70;display:flex;
+  gap:8px;align-items:center;background:var(--card);color:var(--text);
+  border:1px solid var(--line-strong);border-radius:10px;padding:8px 10px;
+  box-shadow:var(--shadow);font-size:.85rem}
+.brand-preview select{width:auto;padding:6px 8px}
+/* Research tablist selected state (was aria-pressed styling). */
+[data-osint-tab][aria-selected="true"]{background:var(--brand);color:var(--ink);border-color:transparent}
 
 /* Skip link: hidden until keyboard focus */
 .skip-link{position:absolute;left:-9999px;top:0;background:var(--brand);color:var(--ink);padding:10px 16px;z-index:60;border-radius:0 0 10px 0;font-weight:600}

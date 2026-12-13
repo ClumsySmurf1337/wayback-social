@@ -72,12 +72,14 @@
     "accent": "#454cd0",
     "canonical": "https://deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — ArchiveCheck",
+    "favicon": "/favicon-apex.svg",
     "footer": "ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "What did they post — and what did they delete?",
     "jsonLdName": "ArchiveCheck",
     "key": "apex",
     "metaDescription": "Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.",
     "name": "ArchiveCheck",
+    "ogImage": "https://deletedproof.northforgelabs.dev/og-apex.png",
     "preset": null,
     "seoTitle": "ArchiveCheck — Find deleted posts & check any profile in the archive",
     "tagline": "Check the archive before you trust the profile.",
@@ -95,12 +97,14 @@
     "accent": "#53dacb",
     "canonical": "https://app.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — DeletedProof",
+    "favicon": "/favicon-app.svg",
     "footer": "DeletedProof by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "The full console — broad search, batch, deleted-only diff and evidence packs.",
     "jsonLdName": "DeletedProof by ArchiveCheck",
     "key": "app",
     "metaDescription": "The ArchiveCheck console: broad search across 14 networks, batch searches, deleted-only diff and evidence-pack export.",
     "name": "DeletedProof",
+    "ogImage": "https://app.deletedproof.northforgelabs.dev/og-app.png",
     "preset": null,
     "seoTitle": "DeletedProof — ArchiveCheck console: deleted posts, batch, evidence",
     "tagline": "Every capture. Every deletion. One console. Proof a post existed, dated and sourced.",
@@ -118,12 +122,14 @@
     "accent": "#e3b66c",
     "canonical": "https://legal.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — PastProof",
+    "favicon": "/favicon-legal.svg",
     "footer": "PastProof by ArchiveCheck · Triage, not court-ready. Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "For lawyers and paralegals — evidence packs, citation format, replay links. Triage, not court-ready.",
     "jsonLdName": "PastProof by ArchiveCheck",
     "key": "legal",
     "metaDescription": "PastProof by ArchiveCheck: archived posts, dated and sourced, for legal triage. Evidence packs with SHA-256 manifests. Triage, not court-ready.",
     "name": "PastProof",
+    "ogImage": "https://legal.deletedproof.northforgelabs.dev/og-legal.png",
     "preset": "legal",
     "seoTitle": "PastProof — Archived social media evidence for lawyers & paralegals",
     "tagline": "Proof from the past — archived posts, dated and sourced, ready to cite.",
@@ -141,12 +147,14 @@
     "accent": "#d1adff",
     "canonical": "https://osint.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — PostTrace",
+    "favicon": "/favicon-osint.svg",
     "footer": "PostTrace by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "For researchers and journalists — batch, date ranges, deleted-only diff, evidence packs.",
     "jsonLdName": "PostTrace by ArchiveCheck",
     "key": "osint",
     "metaDescription": "PostTrace by ArchiveCheck: trace a handle's posts across 14 networks. Batch, deleted-only diff, replay text and citable evidence packs for researchers.",
     "name": "PostTrace",
+    "ogImage": "https://osint.deletedproof.northforgelabs.dev/og-osint.png",
     "preset": "journalist",
     "seoTitle": "PostTrace — OSINT archive search for journalists & researchers",
     "tagline": "Trace their posts across 14 networks — what they said, when, and what vanished.",
@@ -164,12 +172,14 @@
     "accent": "#91c5ff",
     "canonical": "https://verify.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — HandleHistory",
+    "favicon": "/favicon-verify.svg",
     "footer": "HandleHistory by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "Check their past before you meet them — old posts, old bios, old handles.",
     "jsonLdName": "HandleHistory by ArchiveCheck",
     "key": "verify",
     "metaDescription": "Before you meet them, check what they posted before. HandleHistory searches the archive for a dating profile's posts and handles — and what was deleted.",
     "name": "HandleHistory",
+    "ogImage": "https://verify.deletedproof.northforgelabs.dev/og-verify.png",
     "preset": "catfish",
     "seoTitle": "HandleHistory — Is this a catfish? Check a dating profile's past posts",
     "tagline": "Is your match who they say they are? Read their handle's history before you meet.",
@@ -197,7 +207,22 @@
    * Anything unknown (or bare) falls back to the umbrella (apex).
    * "www." is stripped; ports are stripped; case is ignored.
    */
-  function resolveBrand(hostname) {
+  function isStagingHost(hostname) {
+    var host = String(hostname || "").toLowerCase().replace(/:\d+$/, "");
+    return !host || host === "localhost" || host === "127.0.0.1" ||
+      /\.pages\.dev$/.test(host);
+  }
+  /* Staging-only brand preview: ?brand=app|verify|osint|legal|apex
+   * on Pages preview / localhost. Ignored on production hosts so a
+   * shared link can never rebrand a live subdomain. */
+  function previewBrand(hostname, search) {
+    if (!isStagingHost(hostname)) return null;
+    var m = String(search || "").match(/[?&]brand=([a-z]+)(?:&|$)/);
+    return m && BRANDS[m[1]] ? m[1] : null;
+  }
+  function resolveBrand(hostname, search) {
+    var preview = previewBrand(hostname, search);
+    if (preview) return preview;
     var host = String(hostname || "").toLowerCase().replace(/:\d+$/, "");
     if (host === "www.") host = "";
     if (host.indexOf("www.") === 0) host = host.slice(4);
@@ -217,8 +242,8 @@
     return "apex";
   }
 
-  function getBrand(hostname) {
-    return BRANDS[resolveBrand(hostname)] || BRANDS.apex;
+  function getBrand(hostname, search) {
+    return BRANDS[resolveBrand(hostname, search)] || BRANDS.apex;
   }
 
   /* Swap the page to a brand. `doc` defaults to the global document;
@@ -241,10 +266,11 @@
    * and the nav wordmark (.nav-wordmark), so the nav and theme
    * follow the subdomain everywhere.
    */
-  function applyBranding(doc, hostname) {
+  function applyBranding(doc, hostname, search) {
     doc = doc || (typeof document !== "undefined" ? document : null);
     if (!doc) return null;
-    var brand = getBrand(hostname || (doc.location && doc.location.hostname) || "");
+    var brand = getBrand(hostname || (doc.location && doc.location.hostname) || "",
+      search !== undefined ? search : (doc.location && doc.location.search) || "");
     var root = doc.documentElement;
     var body = doc.body;
     // Full page-brand rewriting (title, wordmark, tagline, meta,
@@ -262,6 +288,15 @@
       var el = doc.querySelector && doc.querySelector(selector);
       if (el && el.setAttribute) el.setAttribute(attr, value);
     }
+    // Per-brand icon / social image / browser chrome colour on
+    // every page (middleware does the same server-side).
+    setMeta('link[rel="icon"][type="image/svg+xml"]', "href", brand.favicon);
+    setMeta('meta[property="og:image"]', "content", brand.ogImage);
+    setMeta('meta[name="twitter:image"]', "content", brand.ogImage);
+    setMeta('meta[property="og:image:alt"]', "content",
+      brand.name + " — " + brand.tagline);
+    if (brand.theme && brand.theme.bg)
+      setMeta('meta[name="theme-color"]', "content", brand.theme.bg);
     if (fullPage) {
       setMeta('meta[name="description"]', "content", brand.metaDescription);
       setMeta('meta[property="og:title"]', "content", brand.seoTitle);
@@ -331,6 +366,37 @@
     return brand;
   }
 
+  /* Staging brand-preview selector (Pages preview / localhost
+   * only): a small labelled select that reloads with ?brand=<key>,
+   * so every variant can be QA'd from one preview deploy. Never
+   * injected on production hosts. */
+  function mountBrandPreview(doc, hostname, search) {
+    if (!doc || !doc.body || !doc.createElement) return null;
+    if (!isStagingHost(hostname)) return null;
+    if (doc.getElementById && doc.getElementById("brand-preview")) return null;
+    var wrap = doc.createElement("div");
+    wrap.id = "brand-preview"; wrap.className = "brand-preview";
+    var label = doc.createElement("label");
+    label.htmlFor = "brand-preview-select";
+    label.textContent = "Brand preview (staging)";
+    var select = doc.createElement("select");
+    select.id = "brand-preview-select";
+    Object.keys(BRANDS).forEach(function (key) {
+      var opt = doc.createElement("option");
+      opt.value = key; opt.textContent = BRANDS[key].name;
+      select.appendChild(opt);
+    });
+    select.value = resolveBrand(hostname, search);
+    select.addEventListener("change", function () {
+      var url = new URL(doc.location.href);
+      url.searchParams.set("brand", select.value);
+      doc.location.href = url.toString();
+    });
+    wrap.appendChild(label); wrap.appendChild(select);
+    doc.body.appendChild(wrap);
+    return wrap;
+  }
+
   var api = {
     UMBRELLA: UMBRELLA,
     BRANDS: BRANDS,
@@ -338,12 +404,18 @@
     resolveBrand: resolveBrand,
     getBrand: getBrand,
     applyBranding: applyBranding,
+    isStagingHost: isStagingHost,
+    previewBrand: previewBrand,
+    mountBrandPreview: mountBrandPreview,
   };
 
   // Browser: expose globally and auto-apply on load.
   if (typeof window !== "undefined") {
     window.ArchiveBranding = api;
-    var boot = function () { applyBranding(document, window.location.hostname); };
+    var boot = function () {
+      applyBranding(document, window.location.hostname, window.location.search);
+      mountBrandPreview(document, window.location.hostname, window.location.search);
+    };
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", boot);
     } else {

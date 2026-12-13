@@ -208,7 +208,7 @@ async function searchBroad(id, limit, from, to){
             `<td>${r[4] || ""} · ${r[3] || ""}</td></tr>`;
         }).join("");
         return `<h3>${NETWORKS[p.net].name} — ${p.count} capture${p.count === 1 ? "" : "s"}${p.count > SAMPLES_PER_NETWORK ? ` (showing ${p.samples.length})` : ""}</h3>` +
-          `<div style="overflow-x:auto"><table><thead><tr><th>Archived</th><th>Post</th><th>Archived snapshot</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+          `<div style="overflow-x:auto"><table><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Archived snapshot</th><th scope="col">Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
       }).join("") ||
       (locked.length
         ? `<p class="muted">🔒 ${lockedCount} captures found on ${locked.length} more networks — upgrade to see them (Starter shows 7 networks, Pro all 14).</p>`
