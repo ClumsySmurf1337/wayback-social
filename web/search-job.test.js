@@ -6,7 +6,7 @@
  * and inRange() respects the From/To date window.
  */
 "use strict";
-const { SearchJob, inRange } = require("./search-job.js");
+const { SearchJob, inRange, bindSearchControls } = require("./search-job.js");
 
 let failures = 0;
 let checks = 0;
@@ -201,6 +201,18 @@ async function main() {
     const r13=await job13.start();
     check("double failure recorded once", !r13[0].ok && tries2===2 && job13.state==="failed", true);
   }
+  {
+    // bindSearchControls keeps role=progressbar value in step.
+    const attrs = {};
+    const track = { setAttribute: (k, v) => { attrs[k] = v; } };
+    const fill = { style: {}, parentElement: track };
+    const job = new SearchJob([step("a", 1, 1), step("b", 1, 2)]);
+    bindSearchControls(job, { bar: {}, barFill: fill, barText: {} });
+    await job.start();
+    check("progressbar max", attrs["aria-valuemax"], "2");
+    check("progressbar now", attrs["aria-valuenow"], "2");
+    check("progressbar text", attrs["aria-valuetext"], "2 of 2 checks done");
+  }
   console.log(failures === 0
     ? `\nAll search-job checks passed (${checks} checks).`
     : `\n${failures} FAILURES out of ${checks} checks.`);
@@ -208,3 +220,9 @@ async function main() {
 }
 
 main().catch((e) => { console.error("FAIL  harness threw:", e); process.exit(1); });
+// concurrency: 6x50ms at concurrency 3 finishes well under sequential 300ms
+(async()=>{ const {SearchJob}=require('./search-job.js'); const t=Date.now();
+ const j=new SearchJob(Array.from({length:6},(_,i)=>({label:'s'+i,run:async()=>{await new Promise(r=>setTimeout(r,50));return i;}})),{concurrency:3,retry:false});
+ await j.start(); const ms=Date.now()-t;
+ console.log((ms<220&&j.done===6?'PASS':'FAIL')+' concurrency parallel '+ms+'ms');
+ if(ms>=220||j.done!==6) process.exitCode=1; })();

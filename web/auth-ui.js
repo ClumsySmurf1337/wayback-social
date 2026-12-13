@@ -173,7 +173,7 @@
   function brandInfo() {
     try {
       var B = window.ArchiveBranding;
-      if (B && B.getBrand) return B.getBrand(window.location.hostname) || {};
+      if (B && B.getBrand) return B.getBrand(window.location.hostname, window.location.search) || {};
     } catch (e) {}
     return {};
   }

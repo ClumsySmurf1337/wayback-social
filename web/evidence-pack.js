@@ -93,7 +93,7 @@ function reportHtml(records, meta, fileHashes) {
     "It does <em>not</em> prove who wrote it, why it was deleted, or intent. Live verdicts (live / deleted / unknown) " +
     "are best-effort: \"unknown\" means login-walled or errored, never \"deleted\". " +
     "Post text is not fetched in the browser — recovered text is included where the archive captured it.</p>" +
-    "<table><thead><tr><th>Post</th><th>Archived snapshot</th><th>Archived at</th><th>Live</th></tr></thead>" +
+    "<table><thead><tr><th scope='col'>Post</th><th scope='col'>Archived snapshot</th><th scope='col'>Archived at</th><th scope='col'>Live</th></tr></thead>" +
     "<tbody>" + rows + "</tbody></table>" +
     "<h2>File hashes (SHA-256)</h2><ul>" + hashes + "</ul>" +
     "<p>Verify with <code>sha256sum -c manifest.sha256</code> (manifest.json holds the same hashes plus pack metadata).</p>" +

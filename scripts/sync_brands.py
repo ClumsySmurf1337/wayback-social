@@ -46,7 +46,7 @@ BRAND_KEYS = ("apex", "app", "verify", "osint", "legal")
 REQUIRED_FIELDS = (
     "key", "name", "wordmarkHtml", "tagline", "hero", "accent", "theme",
     "preset", "seoTitle", "metaDescription", "jsonLdName", "canonical",
-    "footer", "dashboardTitle",
+    "footer", "dashboardTitle", "favicon", "ogImage",
 )
 THEME_FIELDS = ("bg", "surface", "accent", "ink", "text", "muted")
 HEX_RE = re.compile(r"#[0-9A-Fa-f]{6}")
@@ -54,6 +54,7 @@ PRESETS = {
     "catfish", "relationship", "brand", "hiring", "legal", "journalist",
     "researcher",
 }
+BRAND_KEY_SET = frozenset(BRAND_KEYS)
 BEGIN_MARKER = "  // BEGIN GENERATED BRANDS"
 END_MARKER = "  // END GENERATED BRANDS"
 
@@ -71,7 +72,18 @@ export const SUBDOMAINS = ["app", "verify", "osint", "legal"];
  * Anything unknown (or bare) falls back to the umbrella (apex).
  * "www." is stripped; ports are stripped; case is ignored.
  */
-export function resolveBrand(hostname) {
+export function isStagingHost(hostname) {
+  var host = String(hostname || "").toLowerCase().replace(/:\\d+$/, "");
+  return !host || host === "localhost" || host === "127.0.0.1" || /\\.pages\\.dev$/.test(host);
+}
+export function previewBrand(hostname, search) {
+  if (!isStagingHost(hostname)) return null;
+  var m = String(search || "").match(/[?&]brand=([a-z]+)(?:&|$)/);
+  return m && ["apex","app","verify","osint","legal"].indexOf(m[1]) !== -1 ? m[1] : null;
+}
+export function resolveBrand(hostname, search) {
+  var preview = previewBrand(hostname, search);
+  if (preview) return preview;
   var host = String(hostname || "").toLowerCase().replace(/:\\d+$/, "");
   if (host === "www.") host = "";
   if (host.indexOf("www.") === 0) host = host.slice(4);
@@ -91,8 +103,8 @@ export function resolveBrand(hostname) {
   return "apex";
 }
 
-export function getBrand(hostname) {
-  return BRANDS[resolveBrand(hostname)] || BRANDS.apex;
+export function getBrand(hostname, search) {
+  return BRANDS[resolveBrand(hostname, search)] || BRANDS.apex;
 }
 '''
 
@@ -129,6 +141,10 @@ def load_brands(path: Path = BRANDS_JSON) -> dict:
             raise ValueError(
                 f"brand {key} theme.accent {theme['accent']!r} != "
                 f"accent {b['accent']!r}")
+        if b["favicon"] != f"/favicon-{key}.svg":
+            raise ValueError(f"brand {key} favicon must be /favicon-{key}.svg")
+        if b["ogImage"] != b["canonical"].rstrip("/") + f"/og-{key}.png":
+            raise ValueError(f"brand {key} ogImage must be canonical origin + /og-{key}.png")
         if b["preset"] is not None and b["preset"] not in PRESETS:
             raise ValueError(f"brand {key} preset unknown: {b['preset']!r}")
         if not (30 <= len(b["seoTitle"]) <= 70):

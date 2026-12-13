@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#454cd0">
 <link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/favicon-apex.svg">
 <!-- Static copy uses the umbrella brand ArchiveCheck (docs/naming-v2.md).
   branding.js swaps title / meta / wordmark per subdomain at runtime,
   and the Pages Function HTMLRewriter middleware injects the
@@ -20,22 +21,21 @@
 <meta property="og:title" content="ArchiveCheck — Find deleted posts & check any profile in the archive">
 <meta property="og:description" content="Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; subscriptions and packs from $9.">
 <meta property="og:url" content="https://deletedproof.northforgelabs.dev/">
-<meta property="og:image" content="https://deletedproof.northforgelabs.dev/og.png">
+<meta property="og:image" content="https://deletedproof.northforgelabs.dev/og-apex.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:alt" content="ArchiveCheck — find deleted posts and check any profile in the archive">
-<meta name="twitter:image" content="https://deletedproof.northforgelabs.dev/og.png">
+<meta name="twitter:image" content="https://deletedproof.northforgelabs.dev/og-apex.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ArchiveCheck — Find deleted posts & check any profile in the archive">
 <meta name="twitter:description" content="Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; subscriptions and packs from $9.">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ArchiveCheck","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Windows, macOS, Linux","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"9","priceCurrency":"USD","name":"Starter"},{"@type":"Offer","price":"19","priceCurrency":"USD","name":"Pro Pack"},{"@type":"Offer","price":"49","priceCurrency":"USD","name":"Studio"},{"@type":"Offer","price":"59","priceCurrency":"USD","name":"All-in Bundle"},{"@type":"Offer","price":"15","priceCurrency":"USD","name":"Text-fetch top-up (500 credits)"}],"description":"Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+."}
 </script>
-<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261212b">
-<link rel="stylesheet" href="vendor/flatpickr/dark.css?v=20261212b">
-<link rel="stylesheet" href="site.css?v=20261212b">
-<script src="branding.js?v=20261212b"></script>
+<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261212c">
+<link rel="stylesheet" href="site.css?v=20261212c">
+<script src="branding.js?v=20261212c"></script>
 </head>
 <body data-brand-page="full">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -64,22 +64,22 @@
   <section class="card" id="search">
     <h2 style="margin-top:0" id="search-hero">Search the archive</h2>
     <div class="search-tabs" role="tablist" aria-label="Search type">
-      <button type="button" role="tab" id="stab-handle" aria-selected="true" data-search-tab="handle">Handle</button>
-      <button type="button" role="tab" id="stab-url" aria-selected="false" data-search-tab="url">Post URL</button>
-      <button type="button" role="tab" id="stab-keyword" aria-selected="false" data-search-tab="keyword">Keyword<span class="pro-badge">Pro</span></button>
+      <button type="button" role="tab" id="stab-handle" aria-selected="true" data-search-tab="handle" aria-controls="tab-handle" tabindex="0">Handle</button>
+      <button type="button" role="tab" id="stab-url" aria-selected="false" data-search-tab="url" aria-controls="tab-url" tabindex="-1">Post URL</button>
+      <button type="button" role="tab" id="stab-keyword" aria-selected="false" data-search-tab="keyword" aria-controls="tab-keyword" tabindex="-1">Keyword<span class="pro-badge">Pro</span></button>
     </div>
-    <div id="tab-handle" role="tabpanel">
+    <div id="tab-handle" role="tabpanel" aria-labelledby="stab-handle" tabindex="0">
       <div class="row">
         <div><label for="network">Network</label><select id="network"></select></div>
         <div><label for="handle">Handle / username (no @)</label><input id="handle" placeholder="e.g. jack"></div>
       </div>
       <p><label class="check-row"><input type="checkbox" id="broad"><span> All networks — checks all 14 networks (Free shows results from 2 · Starter: 7 · Pro / Studio: all)</span></label></p>
     </div>
-    <div id="tab-url" role="tabpanel" hidden>
+    <div id="tab-url" role="tabpanel" aria-labelledby="stab-url" tabindex="0" hidden>
       <div><label for="post-url">Single post URL — check one post, any network</label><input id="post-url" placeholder="https://x.com/jack/status/20" autocomplete="off"></div>
       <p class="muted">The network is detected from the link. Works on every plan; only the captures-per-search cap applies (Free: 10).</p>
     </div>
-    <div id="tab-keyword" role="tabpanel" hidden>
+    <div id="tab-keyword" role="tabpanel" aria-labelledby="stab-keyword" tabindex="0" hidden>
       <div><label for="keyword">Keyword — full-text search (Pro)</label><input id="keyword" placeholder="e.g. twttr"></div>
       <p class="muted">Search post text across the ArchiveCheck index. Keyword full-text search needs Pro; pick a network and handle on the Handle tab too.</p>
     </div>
@@ -99,7 +99,7 @@
     <p class="muted">Free, no account · single network usually 20–120s · all networks usually under a minute, slow ones capped · nothing uploaded · the person searched is never notified</p>
     <div id="turnstile-widget"></div>
     <div id="job-progress" hidden>
-      <div id="job-bar"><div id="job-fill"></div></div>
+      <div id="job-bar" role="progressbar" aria-label="Search progress" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="job-fill"></div></div>
       <p id="job-text"></p>
       <button type="button" class="btn2" id="job-pause">Pause</button>
       <button type="button" class="btn2" id="job-stop">Stop</button>
@@ -114,7 +114,7 @@
     <div class="facet-chips" id="facet-chips" aria-label="Filter shown captures" hidden></div>
     <div id="locked-stack" hidden></div>
     <div id="broad-results"></div>
-    <div style="overflow-x:auto"><table id="results" hidden><thead><tr><th>Archived</th><th>Post</th><th>Archived snapshot</th><th>Status</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+    <div style="overflow-x:auto"><table id="results" hidden><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Archived snapshot</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead><tbody></tbody></table></div>
     <p id="actions" hidden><button class="btn2" id="csv">Download CSV</button> <button class="btn2" id="json">Download JSON</button> <button class="btn2 evidence-pack-btn">Evidence pack (Studio)</button></p>
   </section>
 
@@ -144,34 +144,34 @@
 <dialog id="dlg"><h3 id="dlgTitle" style="margin-top:0"></h3><p id="dlgBody" class="muted"></p><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></dialog>
 <dialog id="auth-modal"><div id="auth-mount"></div><p><button class="btn2" onclick="document.getElementById('auth-modal').close()">Close</button></p></dialog>
 
-<script src="config.js?v=20261212b"></script>
-<script src="runtime-config.js?v=20261212b"></script>
-<script src="analytics.js?v=20261212b"></script>
-<script src="licence.js?v=20261212b"></script>
-<script src="state.js?v=20261212b"></script>
-<script src="vendor/flatpickr/flatpickr.min.js?v=20261212b"></script>
-<script src="search-job.js?v=20261212b"></script>
-<script src="turnstile.js?v=20261212b"></script>
-<script src="auth.js?v=20261212b"></script>
-<script src="auth-ui.js?v=20261212b"></script>
-<script src="api-auth.js?v=20261212b"></script>
-<script src="url-alias.js?v=20261212b"></script>
-<script src="url-mode.js?v=20261212b"></script>
-<script src="console-fetch.js?v=20261212b"></script>
-<script src="console.js?v=20261212b"></script>
-<script src="render-rows.js?v=20261212b"></script>
-<script src="results-tabs.js?v=20261212b"></script>
-<script src="datepickers.js?v=20261212b"></script>
-<script src="presets-ui.js?v=20261212b"></script>
-<script src="modes.js?v=20261212b"></script>
-<script src="arquivo-parse.js?v=20261212b"></script>
-<script src="arquivo.js?v=20261212b"></script>
-<script src="ghostarchive.js?v=20261212b"></script>
-<script src="commoncrawl.js?v=20261212b"></script>
-<script src="live-check.js?v=20261212b"></script>
-<script src="evidence-usage.js?v=20261212b"></script>
-<script src="citations.js?v=20261212b"></script>
-<script src="zip-store.js?v=20261212b"></script>
-<script src="evidence-pack.js?v=20261212b"></script>
+<script src="config.js?v=20261212c"></script>
+<script src="runtime-config.js?v=20261212c"></script>
+<script src="analytics.js?v=20261212c"></script>
+<script src="licence.js?v=20261212c"></script>
+<script src="state.js?v=20261212c"></script>
+<script src="vendor/flatpickr/flatpickr.min.js?v=20261212c"></script>
+<script src="search-job.js?v=20261212c"></script>
+<script src="turnstile.js?v=20261212c"></script>
+<script src="auth.js?v=20261212c"></script>
+<script src="auth-ui.js?v=20261212c"></script>
+<script src="api-auth.js?v=20261212c"></script>
+<script src="url-alias.js?v=20261212c"></script>
+<script src="url-mode.js?v=20261212c"></script>
+<script src="console-fetch.js?v=20261212c"></script>
+<script src="console.js?v=20261212c"></script>
+<script src="render-rows.js?v=20261212c"></script>
+<script src="results-tabs.js?v=20261212c"></script>
+<script src="datepickers.js?v=20261212c"></script>
+<script src="presets-ui.js?v=20261212c"></script>
+<script src="modes.js?v=20261212c"></script>
+<script src="arquivo-parse.js?v=20261212c"></script>
+<script src="arquivo.js?v=20261212c"></script>
+<script src="ghostarchive.js?v=20261212c"></script>
+<script src="commoncrawl.js?v=20261212c"></script>
+<script src="live-check.js?v=20261212c"></script>
+<script src="evidence-usage.js?v=20261212c"></script>
+<script src="citations.js?v=20261212c"></script>
+<script src="zip-store.js?v=20261212c"></script>
+<script src="evidence-pack.js?v=20261212c"></script>
 </body>
 </html>

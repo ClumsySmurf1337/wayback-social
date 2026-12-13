@@ -214,7 +214,7 @@ export async function onRequest(context) {
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("text/html")) return response;
 
-  const brand = getBrand(url.hostname);
+  const brand = getBrand(url.hostname, url.search);
   const isIndex = url.pathname === "/" || url.pathname === "/index.html";
   const isDashboard = url.pathname === "/dashboard.html" || url.pathname === "/dashboard";
   const pageTitle = PAGE_TITLES[url.pathname];
@@ -235,7 +235,13 @@ export async function onRequest(context) {
 
   const rewriter = new HTMLRewriter()
     .on("title", title ? new SetText(title) : new BrandTitleText(brand))
-    .on('meta[property="og:site_name"]', new SetAttr("content", brand.name));
+    .on('meta[property="og:site_name"]', new SetAttr("content", brand.name))
+    .on('link[rel="icon"][type="image/svg+xml"]', new SetAttr("href", brand.favicon))
+    .on('meta[property="og:image"]', new SetAttr("content", brand.ogImage))
+    .on('meta[name="twitter:image"]', new SetAttr("content", brand.ogImage))
+    .on('meta[property="og:image:alt"]',
+      new SetAttr("content", `${brand.name} — ${brand.tagline}`))
+    .on('meta[name="theme-color"]', new SetAttr("content", brand.theme.bg));
   if (isIndex || isDashboard) {
     rewriter
       .on('meta[name="description"]', new SetAttr("content", brand.metaDescription))

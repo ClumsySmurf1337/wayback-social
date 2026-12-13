@@ -129,7 +129,7 @@ function renderBatch(perTarget, totalTargets, stopped, skippedNote) {
       return "<tr><td>" + fmtTs(r[1]) + "</td><td><a href=\"" + esc(r[2]) + "\" target=\"_blank\" rel=\"noopener\">" + esc(r[2]) + "</a></td>" +
         "<td><a href=\"https://web.archive.org/web/" + r[1] + "/" + esc(r[2]) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td></tr>";
     }).join("");
-    return head + '<div style="overflow-x:auto"><table><thead><tr><th>Archived</th><th>Post</th><th>Snapshot</th></tr></thead><tbody>' + rowsHtml + "</tbody></table></div>" +
+    return head + '<div style="overflow-x:auto"><table><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Snapshot</th></tr></thead><tbody>' + rowsHtml + "</tbody></table></div>" +
       (p.rows.length > 5 ? '<p class="muted">Showing 5 of ' + p.rows.length + ' — download the CSV/JSON for all of them.</p>' : "");
   }).join("");
   $("batch-actions").hidden = !flat.length;
@@ -237,7 +237,8 @@ function showTab(tab) {
     const panel = $("osint-panel-" + t);
     if (panel) panel.hidden = t !== tab;
     const btn = document.querySelector('[data-osint-tab="' + t + '"]');
-    if (btn) btn.setAttribute("aria-pressed", t === tab ? "true" : "false");
+    if (btn) { btn.setAttribute("aria-selected", t === tab ? "true" : "false");
+      btn.tabIndex = t === tab ? 0 : -1; }
   });
 }
 function initOsintTools() {
@@ -247,7 +248,7 @@ function initOsintTools() {
   // listener ordering.
   var brand = document.body.getAttribute("data-brand");
   if (!brand && typeof window !== "undefined" && window.ArchiveBranding && window.ArchiveBranding.resolveBrand) {
-    try { brand = window.ArchiveBranding.resolveBrand(window.location.hostname); } catch (e) { brand = null; }
+    try { brand = window.ArchiveBranding.resolveBrand(window.location.hostname, window.location.search); } catch (e) { brand = null; }
   }
   brand = brand || "apex";
   const panels = $("osint-panels");
@@ -265,8 +266,19 @@ function initOsintTools() {
     });
   }
   showTab(brand === "legal" ? "citations" : "batch");
-  document.querySelectorAll("[data-osint-tab]").forEach(function (b) {
+  var osintTabs = Array.prototype.slice.call(
+    document.querySelectorAll("[data-osint-tab]"));
+  osintTabs.forEach(function (b, i) {
     b.addEventListener("click", function () { showTab(b.dataset.osintTab); });
+    b.addEventListener("keydown", function (e) {
+      var j = e.key === "ArrowRight" ? (i + 1) % osintTabs.length
+        : e.key === "ArrowLeft" ? (i - 1 + osintTabs.length) % osintTabs.length
+        : e.key === "Home" ? 0
+        : e.key === "End" ? osintTabs.length - 1 : -1;
+      if (j < 0) return;
+      e.preventDefault();
+      showTab(osintTabs[j].dataset.osintTab); osintTabs[j].focus();
+    });
   });
   const bg = $("batch-go"); if (bg) bg.addEventListener("click", runBatch);
   const bc = $("batch-csv"); if (bc) bc.addEventListener("click", function () { downloadBatch("csv"); });

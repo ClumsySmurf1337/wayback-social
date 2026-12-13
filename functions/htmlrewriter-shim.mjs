@@ -32,15 +32,13 @@ function escAttr(v) {
 function parseSelector(selector) {
   selector = selector.trim();
   if (selector.startsWith(".")) {
-    return { tag: null, cls: selector.slice(1), attr: null };
+    return { tag: null, cls: selector.slice(1), attrs: [] };
   }
-  const m = selector.match(/^([a-zA-Z][\w-]*)(?:\[([\w:-]+)="([^"]*)"\])?$/);
+  const m = selector.match(/^([a-zA-Z][\w-]*)((?:\[[\w:-]+="[^"]*"\])*)$/);
   if (!m) throw new Error("unsupported selector in test shim: " + selector);
-  return {
-    tag: m[1].toLowerCase(),
-    cls: null,
-    attr: m[2] ? { name: m[2], value: m[3] } : null,
-  };
+  const attrs = [...m[2].matchAll(/\[([\w:-]+)="([^"]*)"\]/g)]
+    .map((a) => ({ name: a[1], value: a[2] }));
+  return { tag: m[1].toLowerCase(), cls: null, attrs };
 }
 
 function matches(attrs, tag, sel) {
@@ -49,7 +47,7 @@ function matches(attrs, tag, sel) {
     const cls = (attrs.get("class") || "").split(/\s+/);
     if (!cls.includes(sel.cls)) return false;
   }
-  if (sel.attr && attrs.get(sel.attr.name) !== sel.attr.value) return false;
+  for (const a of sel.attrs || []) if (attrs.get(a.name) !== a.value) return false;
   return true;
 }
 

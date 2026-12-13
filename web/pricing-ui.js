@@ -205,7 +205,7 @@
     const rows = cfg.FEATURE_CHART || [];
     const cols = ["free", "starter", "pro", "studio", "bundle"];
     const tb = document.querySelector("#chart tbody");
-    if (tb) tb.innerHTML = rows.map(r => `<tr><th>${r.label}</th>${
+    if (tb) tb.innerHTML = rows.map(r => `<tr><th scope="row">${r.label}</th>${
       cols.map(t => `<td>${(r.values && r.values[t]) || "—"}</td>`).join("")}</tr>`).join("");
     const ln = $("launch-note");
     if (ln && cfg.LAUNCH_NOTE) {

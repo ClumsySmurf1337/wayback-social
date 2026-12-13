@@ -421,6 +421,18 @@ check("static guides <title> is the apex brand", titleOf(GUIDES_HTML), "ArchiveC
 check("static 404 <title> has no wayback-social", titleOf(NOT_FOUND_HTML).includes("wayback-social"), false);
 check("static 404 <title> is the apex brand", titleOf(NOT_FOUND_HTML), "Page not found — ArchiveCheck");
 
+{
+  const app = await served("app.deletedproof.northforgelabs.dev", "/", INDEX_HTML);
+  check("app og:image per-brand", metaContent(app.text, "og:image"), serverBrands.BRANDS.app.ogImage);
+  check("app twitter:image per-brand", metaContent(app.text, "twitter:image"), serverBrands.BRANDS.app.ogImage);
+  check("app favicon per-brand", app.text.includes('href="/favicon-app.svg"'), true);
+  check("app theme-color per-brand", metaContent(app.text, "theme-color"), serverBrands.BRANDS.app.theme.bg);
+  const prev = await served("develop.deletedproof.pages.dev", "/?brand=legal", INDEX_HTML);
+  check("staging preview title", titleOf(prev.text), serverBrands.BRANDS.legal.seoTitle);
+  check("staging preview og:image", metaContent(prev.text, "og:image"), serverBrands.BRANDS.legal.ogImage);
+  const prodPrev = await served("deletedproof.northforgelabs.dev", "/?brand=legal", INDEX_HTML);
+  check("prod ignores preview", titleOf(prodPrev.text), serverBrands.BRANDS.apex.seoTitle);
+}
 console.log(`\n${passed}/${passed + failed} checks passed.`);
 if (failed) {
   console.log("FAILURES:");
