@@ -158,11 +158,16 @@ async function main() {
     });
     const { api } = makeCtx((pat, id, limit, from, to, signal) => {
       if (pat.startsWith("hang://")) return hang(pat, id, limit, from, to, signal);
-      return Promise.resolve([ROW, ROW]);
+      // Include both a duplicate capture and a distinct capture from the later pattern.
+      const laterCapture = [...ROW];
+      laterCapture[1] = "20230102120000";
+      return Promise.resolve([ROW, ROW, laterCapture]);
     }, nets);
     const r = await api.checkNetwork("t", "jack", 20, "", "", undefined, 50);
     check("timed-out pattern counted", r.failedPatterns, 1);
-    check("later pattern still ran (count)", r.count, 2);
+    check("later pattern still ran (distinct capture count)", r.count, 2);
+    check("later pattern skips identical captures", r.samples.map(row => row[1]).join(","),
+      "20230101120000,20230102120000");
     check("network with rows is not failed", r.failed, false);
   }
 
