@@ -103,19 +103,38 @@ async function fetchPatternTimed(pat, id, limit, from, to, signal, timeoutMs) {
 // A timed-out pattern is a failed pattern (TimeoutError, not
 // AbortError), so the check continues with the next pattern instead
 // of stopping the whole job.
-const BROAD_NETWORK_TIMEOUT_MS = 45_000;
+// Tuned 2026-12-12 after prod evidence: sequential found 10/14
+// (~30s/network); 5-way parallel with a 45s deadline finished in
+// 105s but 12/14 didn't answer. Five simultaneous CDX prefix scans
+// through one proxy contend server-side — each scan's latency
+// multiplies instead of dividing, so most blew the 45s cap, and
+// the primary check ate the whole deadline leaving the coverage
+// fallback ~0ms. So: fewer in flight (3), a deadline above the
+// healthy sequential latency (90s), a reserved fallback share of
+// that deadline (below), and a staggered first wave so the three
+// workers don't burst the index in the same instant.
+const BROAD_NETWORK_TIMEOUT_MS = 90_000;
 // Networks checked in parallel. MUST be passed to SearchJob — its
 // default concurrency is 1 (sequential), which is exactly the bug
 // that kept prod all-network search at ~30s/network despite the
 // parallel SearchJob landing (2026-12-12).
-const BROAD_CONCURRENCY = 5;
+const BROAD_CONCURRENCY = 3;
+// First-wave start stagger (worker i waits i * this). Later waves
+// desync naturally as networks finish at different times.
+const BROAD_STAGGER_MS = 500;
+// Share of the per-network deadline the primary index may use when
+// a fallback source covers the network; the rest is reserved so
+// the fallback actually gets time to answer.
+const BROAD_PRIMARY_SHARE = 0.6;
 function broadJobOpts(onProgress, onState) {
   // retry:false — coverage fallback sources already cover a failed
   // primary check; a job-level retry would double the deadline.
   return { concurrency: BROAD_CONCURRENCY, retry: false, onProgress, onState };
 }
 async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
-  const deadline = Date.now() + (typeof timeoutMs === "number" ? timeoutMs : FETCH_TIMEOUT_MS);
+  const budget = typeof timeoutMs === "number" ? timeoutMs : FETCH_TIMEOUT_MS;
+  const start = Date.now();
+  const deadline = start + budget;
   const remaining = () => Math.max(1, deadline - Date.now());
   let count = 0, failedPatterns = 0, answered = false;
   const samples = [], sampleSources = [];
@@ -125,9 +144,33 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
       samples.push(r); sampleSources.push(source);
     }
   };
+  // Fallback sources covering this network, specialist first:
+  // narrow per-network indexes on other hosts (not subject to the
+  // primary index's contention) before the broad crawl, whose
+  // index is the slowest/degraded one. Resolved up front so the
+  // primary budget can reserve them their share of the deadline.
+  const fallbacks = [];
+  if (typeof window !== "undefined") {
+    for (const [mod, fn, source] of [
+      [window.WS_GHOSTARCHIVE, "fetchGhostarchiveTimed", "ghostarchive"],
+      [window.WS_ARQUIVO, "fetchArquivoTimed", "arquivo"],
+      [window.WS_COMMONCRAWL, "fetchCommoncrawlTimed", "commoncrawl"],
+    ]) {
+      if (!mod || !mod.patternsFor || !mod[fn]) continue;
+      const pats = mod.patternsFor(net) || [];
+      if (pats.length) fallbacks.push([mod, fn, source, pats]);
+    }
+  }
+  const primaryDeadline = fallbacks.length
+    ? start + Math.round(budget * BROAD_PRIMARY_SHARE) : deadline;
+  const primaryRemaining = () => Math.max(1, primaryDeadline - Date.now());
   for (const pat of NETWORKS[net].patterns) {
+    // Stop primary patterns at the reserve boundary only when a
+    // fallback is waiting for its share; with no fallback, later
+    // patterns still get their (near-zero) chance as before.
+    if (fallbacks.length && Date.now() >= primaryDeadline) break;
     let rows;
-    try { rows = await fetchPatternTimed(pat, id, limit, from, to, signal, remaining()); answered = true; }
+    try { rows = await fetchPatternTimed(pat, id, limit, from, to, signal, primaryRemaining()); answered = true; }
     catch (e) { if (e && e.name === "AbortError") throw e; failedPatterns += 1; continue; }
     add(rows, "wayback");
     if (count >= limit) break;
@@ -140,16 +183,10 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
   // this network (broad crawl: all 14; full-text/social: X etc.).
   // A source answering empty also clears "failed": the network was
   // checked, it simply has no captures in range.
-  if (count === 0 && Date.now() < deadline && typeof window !== "undefined") {
-    const fallbacks = [
-      [window.WS_COMMONCRAWL, "fetchCommoncrawlTimed", "commoncrawl"],
-      [window.WS_ARQUIVO, "fetchArquivoTimed", "arquivo"],
-      [window.WS_GHOSTARCHIVE, "fetchGhostarchiveTimed", "ghostarchive"],
-    ];
-    for (const [mod, fn, source] of fallbacks) {
-      if (!mod || !mod.patternsFor || !mod[fn]) continue;
-      const pats = mod.patternsFor(net) || [];
+  if (count === 0 && Date.now() < deadline) {
+    for (const [mod, fn, source, pats] of fallbacks) {
       for (const pat of pats) {
+        if (Date.now() >= deadline) break;
         try {
           const rows = await mod[fn]({ pattern: pat, handle: id, limit, from, to }, signal, remaining());
           answered = true; add(rows, source);
@@ -254,9 +291,22 @@ async function searchBroad(id, limit, from, to){
       // One SearchJob step per network: progress names the network,
       // Pause / Stop / Resume work, and a failed network is a
       // recorded result — not a thrown error that kills the rest.
-      job = new SJ.SearchJob(nets.map((net) => ({
+      job = new SJ.SearchJob(nets.map((net, i) => ({
         label: net,
-        run: async (signal) => checkNetwork(net, id, limit, from, to, signal, BROAD_NETWORK_TIMEOUT_MS),
+        run: async (signal) => {
+          // Stagger only the first wave (see BROAD_STAGGER_MS);
+          // the delay sits outside checkNetwork's deadline.
+          if (i > 0 && i < BROAD_CONCURRENCY) {
+            await new Promise((resolve, reject) => {
+              const t = setTimeout(resolve, i * BROAD_STAGGER_MS);
+              if (signal) signal.addEventListener("abort", () => {
+                clearTimeout(t);
+                const e = new Error("aborted"); e.name = "AbortError"; reject(e);
+              }, { once: true });
+            });
+          }
+          return checkNetwork(net, id, limit, from, to, signal, BROAD_NETWORK_TIMEOUT_MS);
+        },
       })), broadJobOpts(
         (p) => {
           const name = (p.current && NETWORKS[p.current]) ? NETWORKS[p.current].name : "…";
@@ -322,5 +372,5 @@ async function searchBroad(id, limit, from, to){
 window.WS_MODES = { searchBroad, showFailure, loadSample, activatePreset, PRESETS, LIMITS_LINE, fetchPatternTimed };
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { fetchPatternTimed, checkNetwork, FETCH_TIMEOUT_MS, BROAD_NETWORK_TIMEOUT_MS, BROAD_CONCURRENCY, broadJobOpts, searchBroad, SAMPLES_PER_NETWORK, splitBroad };
+  module.exports = { fetchPatternTimed, checkNetwork, FETCH_TIMEOUT_MS, BROAD_NETWORK_TIMEOUT_MS, BROAD_CONCURRENCY, BROAD_STAGGER_MS, BROAD_PRIMARY_SHARE, broadJobOpts, searchBroad, SAMPLES_PER_NETWORK, splitBroad };
 }
