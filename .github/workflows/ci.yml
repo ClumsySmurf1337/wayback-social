@@ -48,6 +48,7 @@ jobs:
       - run: node functions/api/stripe-webhook.test.mjs
       - run: node functions/api/stripe-webhook-refunds.test.mjs
       - run: node functions/api/stripe-webhook-subscriptions.test.mjs
+      - run: node --test functions/api/stripe-webhook-isolation.test.mjs
       - run: node functions/api/credits-balance.test.mjs
       - run: node functions/api/credits-spend.test.mjs
       - run: node functions/api/suspension.test.mjs
