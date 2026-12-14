@@ -345,7 +345,7 @@ export function sessionCompletedEvent(eventId, sessionId, overrides = {}) {
     data: {
       object: {
         id: sessionId, customer: "cus_test123", payment_intent: "pi_test123",
-        customer_details: { email: "buyer@example.com" },
+        customer_details: { email: "buyer@example.com" }, payment_status: "paid",
         metadata: { tier: "pro", pricing: "launch", product: "archivecheck" },
         ...overrides,
       },

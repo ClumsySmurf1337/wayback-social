@@ -280,7 +280,7 @@ async function handleSubscriptionCheckout(db, env, session, resolved) {
   }
   const clerkUserId = clerkUserIdFromSession(session);
   const existing = await findSubscription(db, stripeSubscriptionId);
-  const paid = session?.payment_status === "paid";
+  const paid = ["paid", "no_payment_required"].includes(session?.payment_status);
   let row;
   try {
     row = await upsertSubscription(db, {
@@ -406,6 +406,11 @@ export async function handleStripeEvent(event, env, db) {
   if (eventType === "checkout.session.completed") {
     const sessionId = object?.id;
     if (!sessionId) return { status: 400, body: { error: "missing checkout session id" } };
+    // Delayed-payment methods complete unpaid first; $0 coupon
+    // orders complete as no_payment_required. Grant only those.
+    if (!["paid", "no_payment_required"].includes(object?.payment_status)) {
+      return { status: 200, body: { ok: true, ignored: "unpaid_checkout", payment_status: object?.payment_status || null } };
+    }
     // Paid passes (#34) branch on metadata.kind before tier
     // resolution: the kind defines the entitlement, and a pass
     // must never fall through to licence minting.

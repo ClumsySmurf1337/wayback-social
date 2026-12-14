@@ -46,12 +46,13 @@ import {
   listBrands, updateBrand, resetBrand,
 } from "../_lib/brand-registry.js";
 import { resendCheck } from "../_lib/resend-check.js";
+import { createProofSession } from "../_lib/stripe-proof.js";
 
 const ACTIONS = [
   "suspend_user", "unsuspend_user",
   "suspend_licence", "unsuspend_licence", "status",
   "brand_list", "brand_update", "brand_reset",
-  "resend_check",
+  "resend_check", "stripe_proof_session",
 ];
 
 function json(body, status = 200) {
@@ -227,6 +228,15 @@ export async function onRequest(context) {
         testEmail: body.test_email === true,
       });
       return json({ action, ...result }, result.ok ? 200 : 503);
+    }
+    if (action === "stripe_proof_session") {
+      if (!email) return json({ ok: false, error: "stripe_proof_session needs an email" }, 400);
+      const result = await createProofSession(env, {
+        email, clerkUserId,
+        priceId: typeof body.price_id === "string" ? body.price_id : null,
+        productId: typeof body.product_id === "string" ? body.product_id : null,
+      });
+      return json({ action, ...result });
     }
     if (action === "status") {
       if (!email) return json({ ok: false, error: "status needs an email" }, 400);
