@@ -33,23 +33,28 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"How to find deleted Instagram posts","description":"Deleted Instagram posts are hard to list per user — post URLs don't contain the handle. Here's what the archive holds, and the check that works.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/find-deleted-instagram-posts/"}
 </script>
-<link rel="stylesheet" href="../../site.css?v=20261214n">
-<script src="../../branding.js?v=20261214n"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261214o">
+<link rel="stylesheet" href="../../site.css?v=20261214o">
+<script src="../../branding.js?v=20261214o"></script>
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/">Search</a>
-      <a href="/pricing.html">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/" aria-current="page">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/pricing.html">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link active" href="/guides/" aria-current="page">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>
 <header>
@@ -58,12 +63,12 @@
   <p><a href="../../index.html">← Back to search</a> · <a href="../../dashboard.html">My dashboard</a> · <a href="index.html">All guides</a></p>
 </header>
 <main id="main">
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>The short version</h2>
     <p>Instagram post URLs look like <code>instagram.com/p/ABC123/</code> — the code, not the handle. Because the handle isn't in the URL, the archive can't list "all posts by @nasa" the way it can for X. A per-user Instagram search returns mostly <b>profile-page captures</b> (the profile as it looked on a date), not a list of individual posts. That is a property of Instagram's URLs, not a bug in the search — and any tool that promises a full per-user Instagram post list from the archive is overselling.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>What to do instead</h2>
     <ol>
       <li><b>Search the handle anyway.</b> On the <a href="../../index.html">search console</a>, pick Instagram, type the handle, set a date range. You will get profile captures with dates — useful for "what did this profile look like, and when did it change", and for old bios.</li>
@@ -73,7 +78,7 @@
     </ol>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>What CDX can and can't do for Instagram</h2>
     <ul>
       <li><b>Can:</b> profile-page captures with dates; single-post captures when you know the exact <code>/p/&lt;code&gt;/</code> URL; old bios and profile changes over time.</li>
@@ -81,20 +86,20 @@
       <li><b>Patchy:</b> many Instagram captures replay as blank shells — the post text may still be in the page source. Private accounts are never captured.</li>
       <li><b>Live checks:</b> none free. Instagram, Facebook, Threads and LinkedIn are all login-walled for live reads. The tool labels Instagram live checks as archive-only rather than pretending.</li>
     </ul>
-    <div class="warnbox">
+    <div class="warnbox alert alert-warning">
       <p><b>Coverage label: moderate.</b> The console labels every network honestly — X, Reddit, Bluesky and Mastodon are good; Instagram, Facebook, TikTok, YouTube, Threads, Tumblr and Twitch are moderate; LinkedIn, Pinterest and Medium are poor. A thin result for Instagram is the archive telling the truth, not the search failing.</p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Honest limits</h2>
-    <div class="limits">
+    <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>A missing Instagram post was most likely never captured — not necessarily never posted, and not proof of anything about the person. Do not use results to harass, stalk, or confront anyone, and never look up anyone under 18. <a href="../../trust.html">Trust &amp; safety</a></p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Related guides</h2>
     <ul>
       <li><a href="../find-deleted-tweets/index.html">How to find deleted tweets</a> — the network where per-user search works best.</li>
@@ -104,7 +109,8 @@
   </section>
 </main>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Last updated 27 November 2026.<br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
-<script src="../../config.js?v=20261214n"></script>
-<script src="../../analytics.js?v=20261214n"></script>
+<script src="../../config.js?v=20261214o"></script>
+<script src="../../analytics.js?v=20261214o"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
 </body>
 </html>

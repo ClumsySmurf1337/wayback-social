@@ -33,36 +33,40 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebPage","name":"Sample report — ArchiveCheck","description":"See exactly what an ArchiveCheck report looks like: one verified sample capture, fully unlocked and clearly labelled — not a live search result.","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/sample"}
 </script>
-<link rel="stylesheet" href="site.css?v=20261214n">
-<script src="branding.js?v=20261214n"></script>
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261214o">
+<link rel="stylesheet" href="site.css?v=20261214o">
+<script src="branding.js?v=20261214o"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/">Search</a>
-      <a href="/sample.html" aria-current="page">Sample report</a>
-      <a href="/pricing.html">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/pricing.html">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link" href="/guides/">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>
 <header>
   <h1>Sample <span>report</span></h1>
   <p class="sub">Exactly what a report looks like — fully unlocked, nothing blurred, nothing held back.</p>
-  <p><span class="pill">Sample — NOT a live result</span> <span class="pill">Prepared 14 December 2026</span></p>
-  <div class="limits">
+  <p><span class="badge rounded-pill pill">Sample — NOT a live result</span> <span class="badge rounded-pill pill">Prepared 14 December 2026</span></p>
+  <div class="limits alert alert-info">
     <p><b>Read this first:</b> this page is an illustrative sample of the report format, dated <time datetime="2026-12-14">14 December 2026</time>. No search was run to build it, and it is not a live result for anyone. It contains <b>one verified capture</b> — the same labelled sample the search page offers — and no other rows, because inventing captures or counts to fill the page would be exactly the kind of thing this tool exists to prevent. A real report has the same sections, filled with the captures your own search actually returns.</p>
   </div>
 </header>
 <main id="main">
-  <section class="card" aria-label="Report summary">
+  <section class="card shadow-sm" aria-label="Report summary">
     <h2>Summary</h2>
     <p class="muted">Subject of this sample: the public handle <b>@jack</b> on X / Twitter. The one verified capture below is of that handle's first post, archived on 2006-03-21. These numbers describe <b>this sample only</b> — they are not totals for the handle, and a real search could return more captures, fewer, or none.</p>
     <div class="stats">
@@ -74,11 +78,11 @@
     <p class="muted">Live status was <b>not checked</b> for this sample, so the row is labelled that way below. A report never guesses a verdict it did not check.</p>
   </section>
 
-  <section class="card" aria-label="Capture timeline">
+  <section class="card shadow-sm" aria-label="Capture timeline">
     <h2>Timeline</h2>
     <p class="muted">Captures in date order. Each row shows when the post was archived, the original post, a link to the archived snapshot, and its status. In this sample the snapshot is described rather than linked, so the page stays a format demo; a real report links every snapshot so you can open and verify it yourself.</p>
-    <div class="table-wrap">
-      <table>
+    <div class="table-wrap table-responsive">
+      <table class="table table-hover align-middle">
         <thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Archived snapshot</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead>
         <tbody>
           <tr>
@@ -96,29 +100,29 @@
     </div>
   </section>
 
-  <section class="card" aria-label="Networks checked">
+  <section class="card shadow-sm" aria-label="Networks checked">
     <h2>Networks a full report checks</h2>
     <p class="muted">An all-networks report checks all 14 networks below and merges everything into one dated list; your plan decides how many networks' results are shown (Free: 2, Starter: 7, Pro / Studio: all 14). This sample page did <b>not</b> run that check — only the X / Twitter row above is verified and shown, and no result, empty or otherwise, is claimed for the other 13.</p>
     <p>
-      <span class="pill">X / Twitter</span>
-      <span class="pill">Instagram</span>
-      <span class="pill">Facebook</span>
-      <span class="pill">TikTok</span>
-      <span class="pill">YouTube</span>
-      <span class="pill">Reddit</span>
-      <span class="pill">LinkedIn</span>
-      <span class="pill">Threads</span>
-      <span class="pill">Bluesky</span>
-      <span class="pill">Mastodon</span>
-      <span class="pill">Pinterest</span>
-      <span class="pill">Tumblr</span>
-      <span class="pill">Twitch</span>
-      <span class="pill">Medium</span>
+      <span class="badge rounded-pill pill">X / Twitter</span>
+      <span class="badge rounded-pill pill">Instagram</span>
+      <span class="badge rounded-pill pill">Facebook</span>
+      <span class="badge rounded-pill pill">TikTok</span>
+      <span class="badge rounded-pill pill">YouTube</span>
+      <span class="badge rounded-pill pill">Reddit</span>
+      <span class="badge rounded-pill pill">LinkedIn</span>
+      <span class="badge rounded-pill pill">Threads</span>
+      <span class="badge rounded-pill pill">Bluesky</span>
+      <span class="badge rounded-pill pill">Mastodon</span>
+      <span class="badge rounded-pill pill">Pinterest</span>
+      <span class="badge rounded-pill pill">Tumblr</span>
+      <span class="badge rounded-pill pill">Twitch</span>
+      <span class="badge rounded-pill pill">Medium</span>
     </p>
     <p class="muted">Coverage is uneven by network — some are barely archived anywhere — so an empty network in a real report means "nothing was found in the index", never "this person never posted there".</p>
   </section>
 
-  <section class="card" aria-label="Deleted, live and unknown">
+  <section class="card shadow-sm" aria-label="Deleted, live and unknown">
     <h2>Deleted, live, or unknown — what the labels mean</h2>
     <div class="steps">
       <div class="step"><b><span>●</span> Live</b><p>The original post was checked and still answers. The archived capture proves it existed on the archived date; the live check proves it is still up at check time.</p></div>
@@ -128,7 +132,7 @@
     <p class="muted">A capture proves a public post existed on the date it was archived. It does not prove who wrote it, why it was deleted, or what happened off the public record.</p>
   </section>
 
-  <section class="card" aria-label="Evidence pack contents">
+  <section class="card shadow-sm" aria-label="Evidence pack contents">
     <h2>What an evidence pack contains</h2>
     <p class="muted">On Studio, a report can be exported as a dated evidence pack — one ZIP you can keep, cite, and verify. Every pack contains the same seven files:</p>
     <ul>
@@ -142,15 +146,15 @@
     <p class="muted">Evidence packs are triage, not court-ready evidence: verify every snapshot yourself before relying on it, and have counsel confirm what your jurisdiction requires. This sample page is not an evidence pack and carries no hashes — it shows the format only.</p>
   </section>
 
-  <section class="card" aria-label="Run your own search">
+  <section class="card shadow-sm" aria-label="Run your own search">
     <h2>Run your own — free first</h2>
     <p class="muted">Real results are free: 10 captures per search, all 14 networks checked with results shown from 2, CSV export, no account needed. Subscriptions run Starter $9/mo, Pro $19/mo, Studio $49/mo (annual $90/$190/$490), or buy a one-time pack from $9 — the same limits either way, and every plan states its limits. Nothing on this sample page was locked, and your free search is not a teaser either: what it finds is what you see.</p>
-    <p><a class="btn" href="index.html#search">Search the archive — free</a> <a href="pricing.html">See all pricing</a></p>
+    <p><a class="btn btn-primary" href="index.html#search">Search the archive — free</a> <a href="pricing.html">See all pricing</a></p>
   </section>
 
-  <section class="card" aria-label="Ethics and honest limits">
+  <section class="card shadow-sm" aria-label="Ethics and honest limits">
     <h2>Ethics and honest limits</h2>
-    <div class="limits">
+    <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>No private messages, no account access, no location tracking, no real-time monitoring, no face recognition, no verdicts or scores, no minors. Do not use a report to harass, stalk, or confront anyone, and never for employment, tenant, credit, or insurance decisions — this is not a consumer report. The full line is on the <a href="trust.html">Trust &amp; safety</a> page.</p>
     </div>
@@ -158,7 +162,8 @@
 </main>
 <nav class="footernav"><a href="index.html">Search</a> · <a href="pricing.html">Pricing</a> · <a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a></nav>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Sample report, prepared 14 December 2026 — not a live result.<br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
-<script src="config.js?v=20261214n"></script>
-<script src="analytics.js?v=20261214n"></script>
+<script src="config.js?v=20261214o"></script>
+<script src="analytics.js?v=20261214o"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
 </body>
 </html>

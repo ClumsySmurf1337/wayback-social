@@ -80,16 +80,16 @@
     var user = A._state().user;
     if (user) {
       area.innerHTML =
-        '<span class="pill good">Signed in as ' + esc(A.userLabel()) + '</span> ' +
+        '<span class="badge rounded-pill pill good">Signed in as ' + esc(A.userLabel()) + '</span> ' +
         '<a href="dashboard.html">My account</a> ' +
-        '<button class="btn2" id="auth-signout" type="button">Sign out</button>';
+        '<button class="btn btn-outline-secondary btn2" id="auth-signout" type="button">Sign out</button>';
       var so = document.getElementById("auth-signout");
       if (so) so.addEventListener("click", function () { signOut(); });
       return;
     }
     area.innerHTML =
-      '<button class="btn2" id="auth-signin" type="button">Sign in</button> ' +
-      '<button class="btn2" id="auth-signup" type="button">Sign up</button>';
+      '<button class="btn btn-outline-secondary btn2" id="auth-signin" type="button">Sign in</button> ' +
+      '<button class="btn btn-outline-secondary btn2" id="auth-signup" type="button">Sign up</button>';
     var si = document.getElementById("auth-signin");
     if (si) si.addEventListener("click", function () { openSignIn(); });
     var su = document.getElementById("auth-signup");

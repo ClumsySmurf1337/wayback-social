@@ -33,23 +33,28 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"CollectionPage","name":"ArchiveCheck guides","description":"Guides to finding deleted posts in the public archive: deleted tweets and Instagram posts, catfish checks, evidence packs, comparisons, and the honest limits.","author":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/"}
 </script>
-<link rel="stylesheet" href="../site.css?v=20261214n">
-<script src="../branding.js?v=20261214n"></script>
+<link rel="stylesheet" href="../vendor/bootstrap/bootstrap.min.css?v=20261214o">
+<link rel="stylesheet" href="../site.css?v=20261214o">
+<script src="../branding.js?v=20261214o"></script>
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/">Search</a>
-      <a href="/pricing.html">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/" aria-current="page">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/pricing.html">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link active" href="/guides/" aria-current="page">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>
 <header>
@@ -58,50 +63,51 @@
   <p><a href="../index.html">← Back to search</a> · <a href="../dashboard.html">My dashboard</a> · <a href="../trust.html">Trust &amp; safety</a></p>
 </header>
 <main id="main">
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Finding deleted posts</h2>
-    <ul>
-      <li><a href="find-deleted-tweets/index.html">How to find deleted tweets</a> — X, step by step: search, dates, demo, deleted diff.</li>
-      <li><a href="find-deleted-instagram-posts/index.html">How to find deleted Instagram posts</a> — where per-user search breaks down, and the single-post check that works.</li>
-      <li><a href="catfish-check-5-minutes/index.html">Catfish check in 5 minutes</a> — broad search, deleted diff, reverse-image checks, before you meet or send money.</li>
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item"><a href="find-deleted-tweets/index.html">How to find deleted tweets</a> — X, step by step: search, dates, demo, deleted diff.</li>
+      <li class="list-group-item"><a href="find-deleted-instagram-posts/index.html">How to find deleted Instagram posts</a> — where per-user search breaks down, and the single-post check that works.</li>
+      <li class="list-group-item"><a href="catfish-check-5-minutes/index.html">Catfish check in 5 minutes</a> — broad search, deleted diff, reverse-image checks, before you meet or send money.</li>
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Professional use</h2>
-    <ul>
-      <li><a href="evidence-pack-for-lawyers/index.html">Evidence pack for lawyers</a> — deleted diff, citations, SHA-256 manifest. Triage, not court-ready.</li>
-      <li><a href="journalist-deleted-claim/index.html">Journalist: tracking a deleted claim</a> — broad search to published story, with an illustrative example.</li>
-      <li><a href="brand-monitoring-deleted-posts/index.html">Brand monitoring: deleted posts</a> — the quarterly check, and why this is not a listening tool.</li>
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item"><a href="evidence-pack-for-lawyers/index.html">Evidence pack for lawyers</a> — deleted diff, citations, SHA-256 manifest. Triage, not court-ready.</li>
+      <li class="list-group-item"><a href="journalist-deleted-claim/index.html">Journalist: tracking a deleted claim</a> — broad search to published story, with an illustrative example.</li>
+      <li class="list-group-item"><a href="brand-monitoring-deleted-posts/index.html">Brand monitoring: deleted posts</a> — the quarterly check, and why this is not a listening tool.</li>
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Comparisons</h2>
-    <ul>
-      <li><a href="archivecheck-vs-waybacktweets/index.html">ArchiveCheck vs waybacktweets vs Deleted Tweet Finder</a> — three ways to find a deleted tweet.</li>
-      <li><a href="archivecheck-vs-social-catfish/index.html">ArchiveCheck vs Social Catfish</a> — $19/mo-or-once vs $27.48 a month, and which question each answers.</li>
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item"><a href="archivecheck-vs-waybacktweets/index.html">ArchiveCheck vs waybacktweets vs Deleted Tweet Finder</a> — three ways to find a deleted tweet.</li>
+      <li class="list-group-item"><a href="archivecheck-vs-social-catfish/index.html">ArchiveCheck vs Social Catfish</a> — $19/mo-or-once vs $27.48 a month, and which question each answers.</li>
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Honest limits &amp; changelog</h2>
-    <ul>
-      <li><a href="what-the-archive-cant-tell-you/index.html">What the archive can't tell you</a> — uneven coverage, no full-text search, blank replays, placeholder IDs.</li>
-      <li><a href="changelog-v1-2-to-v1-5/index.html">Changelog v1.2–v1.5</a> — what shipped from 26 November 2026 onward.</li>
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item"><a href="what-the-archive-cant-tell-you/index.html">What the archive can't tell you</a> — uneven coverage, no full-text search, blank replays, placeholder IDs.</li>
+      <li class="list-group-item"><a href="changelog-v1-2-to-v1-5/index.html">Changelog v1.2–v1.5</a> — what shipped from 26 November 2026 onward.</li>
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Honest limits</h2>
-    <div class="limits">
+    <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>A found post does not prove who wrote it, why it was deleted, or what anyone intended. A post that isn't found may never have been archived. Never use results to harass, stalk, or confront anyone — and never look up anyone under 18. <a href="../trust.html">Trust &amp; safety</a></p>
     </div>
   </section>
 </main>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Last updated 27 November 2026.<br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
-<script src="../config.js?v=20261214n"></script>
-<script src="../analytics.js?v=20261214n"></script>
+<script src="../config.js?v=20261214o"></script>
+<script src="../analytics.js?v=20261214o"></script>
+<script src="../vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
 </body>
 </html>

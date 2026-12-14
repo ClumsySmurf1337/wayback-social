@@ -33,23 +33,28 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"What the archive can't tell you","description":"The honest limits of archive search: uneven coverage, no full-text search, blank replays, placeholder IDs, and why not found never means not real.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/what-the-archive-cant-tell-you/"}
 </script>
-<link rel="stylesheet" href="../../site.css?v=20261214n">
-<script src="../../branding.js?v=20261214n"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261214o">
+<link rel="stylesheet" href="../../site.css?v=20261214o">
+<script src="../../branding.js?v=20261214o"></script>
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/">Search</a>
-      <a href="/pricing.html">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/" aria-current="page">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/pricing.html">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link active" href="/guides/" aria-current="page">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>
 <header>
@@ -58,9 +63,9 @@
   <p><a href="../../index.html">← Back to search</a> · <a href="../../dashboard.html">My dashboard</a> · <a href="index.html">All guides</a></p>
 </header>
 <main id="main">
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Coverage is uneven — by network and by archive</h2>
-    <div class="table-wrap"><table>
+    <div class="table-wrap table-responsive"><table class="table table-hover align-middle">
       <thead><tr><th scope="col">Coverage</th><th scope="col">Networks</th><th scope="col">What that means</th></tr></thead>
       <tbody>
         <tr><td><b>Good</b></td><td>X, Reddit, Bluesky, Mastodon</td><td>Post URLs carry the handle, captures are plentiful, live checks work.</td></tr>
@@ -71,17 +76,17 @@
     <p>Coverage is also uneven <b>by capture type</b>: full-text results carry a ≥1-year embargo; some social captures come from small volunteer collections with no SLA; the broad crawl is monthly and URL-indexed, not a keyword search; some captures only exist because a human chose to save them. We label coverage per network rather than pretending it is uniform.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Not found ≠ not real</h2>
     <p>A post that isn't found may never have been archived, may have been posted under a different handle, may live under a URL that doesn't contain the username (YouTube watch URLs, Instagram <code>/p/</code> codes, Pinterest pins), or may simply not be saved anywhere yet. Absence from the archive means "not captured" — not "never posted" and not "innocent". The reverse is just as important: <b>found ≠ guilty</b>. A found post does not prove who wrote it, why it was deleted, or what anyone intended.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Full-text search has limits</h2>
     <p>CDX — the index this tool queries — returns URLs and dates, not words. It can filter on the URL, not on the text inside a post. Keyword search here works by fetching the archived replays and searching your own downloaded copy, capped by tier (Pro: 1,000 text fetches per search) — and it is slow, rate-limited, and often returns blank JavaScript shells for Instagram, TikTok and X. Our full-text index is the Pro-tier fallback, labelled "≥1 year old". Anyone selling "search all of X for a word" from a URL index alone is selling something that does not exist.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Blank shells, placeholder IDs, and a flaky archive</h2>
     <ul>
       <li><b>Blank shells:</b> many captures replay as an empty page — the post text may still be in the page source, or recoverable through oEmbed. A blank replay proves the URL was captured on that date; it does not prove the content.</li>
@@ -91,7 +96,7 @@
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Identity, intent, and the things no archive holds</h2>
     <ul>
       <li><b>Same handle ≠ same person.</b> CDX lists captures, not authorship. False positives are routine — a handle can be reused, renamed, or impersonated.</li>
@@ -99,20 +104,20 @@
       <li><b>No images, faces, or locations.</b> CDX digests are hashes of whole captures, not perceptual hashes — there is no image index and no face index. The tool links out to Google Lens / TinEye for same-image checks and refuses face search outright.</li>
       <li><b>No verdicts.</b> There is no trust score, no "catfish probability", no guilty/not-guilty label. You see dated captures and decide for yourself.</li>
     </ul>
-    <div class="warnbox">
+    <div class="warnbox alert alert-warning">
       <p><b>Why this page exists.</b> Competitors over-promise; labelling builds the trust a $19/mo-or-once tool needs. If a result looks too clean or too damning, re-read this page before you act on it — and verify every snapshot yourself.</p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Honest limits</h2>
-    <div class="limits">
+    <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>Never use results to harass, stalk, or confront anyone; never look up anyone under 18; never use archive results for employment, tenant, credit, or insurance decisions — this is not a consumer report. <a href="../../trust.html">Trust &amp; safety</a></p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Related guides</h2>
     <ul>
       <li><a href="../find-deleted-tweets/index.html">How to find deleted tweets</a> — the search itself, step by step.</li>
@@ -122,7 +127,8 @@
   </section>
 </main>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Last updated 27 November 2026.<br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
-<script src="../../config.js?v=20261214n"></script>
-<script src="../../analytics.js?v=20261214n"></script>
+<script src="../../config.js?v=20261214o"></script>
+<script src="../../analytics.js?v=20261214o"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
 </body>
 </html>

@@ -42,7 +42,7 @@
       row.textContent = packLine(p) + " ";
       if (!p.expired) {
         var btn = document.createElement("button");
-        btn.className = "btn2"; btn.textContent = "Download";
+        btn.className = "btn btn-outline-secondary btn2"; btn.textContent = "Download";
         btn.onclick = function () { download(p.sha256, btn); };
         row.appendChild(btn);
       }

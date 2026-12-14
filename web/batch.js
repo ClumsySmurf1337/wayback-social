@@ -129,7 +129,7 @@ function renderBatch(perTarget, totalTargets, stopped, skippedNote) {
       return "<tr><td>" + fmtTs(r[1]) + "</td><td><a href=\"" + esc(r[2]) + "\" target=\"_blank\" rel=\"noopener\">" + esc(r[2]) + "</a></td>" +
         "<td><a href=\"https://web.archive.org/web/" + r[1] + "/" + esc(r[2]) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td></tr>";
     }).join("");
-    return head + '<div style="overflow-x:auto"><table><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Snapshot</th></tr></thead><tbody>' + rowsHtml + "</tbody></table></div>" +
+    return head + '<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Snapshot</th></tr></thead><tbody>' + rowsHtml + "</tbody></table></div>" +
       (p.rows.length > 5 ? '<p class="muted">Showing 5 of ' + p.rows.length + ' — download the CSV/JSON for all of them.</p>' : "");
   }).join("");
   $("batch-actions").hidden = !flat.length;

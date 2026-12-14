@@ -143,7 +143,7 @@
       '<div class="locked-stack"><div class="locked-rows" aria-hidden="true">' +
       "<div></div><div></div><div></div></div>" +
       '<div class="locked-card"><p>+' + n + " more captures · Deleted-post check · All 14 networks</p>" +
-      '<a class="btn" href="pricing.html" style="text-decoration:none">Starter $9 once / 7-day free trial</a></div></div>';
+      '<a class="btn btn-primary" href="pricing.html" style="text-decoration:none">Starter $9 once / 7-day free trial</a></div></div>';
   }
 
   // --- results tabs ---

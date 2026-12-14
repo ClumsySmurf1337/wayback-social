@@ -33,23 +33,28 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"How to find deleted tweets","description":"Find a deleted tweet in the public archive: search any X handle by date range, read the capture list, and check each post live with the deleted-only diff.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/find-deleted-tweets/"}
 </script>
-<link rel="stylesheet" href="../../site.css?v=20261214n">
-<script src="../../branding.js?v=20261214n"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261214o">
+<link rel="stylesheet" href="../../site.css?v=20261214o">
+<script src="../../branding.js?v=20261214o"></script>
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/">Search</a>
-      <a href="/pricing.html">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/" aria-current="page">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/pricing.html">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link active" href="/guides/" aria-current="page">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>
 <header>
@@ -58,13 +63,13 @@
   <p><a href="../../index.html">← Back to search</a> · <a href="../../dashboard.html">My dashboard</a> · <a href="index.html">All guides</a></p>
 </header>
 <main id="main">
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>What you get</h2>
     <p>A deleted tweet is gone from X, but the ArchiveCheck index may have captured it first. A search returns a dated list of captures: the capture timestamp, the original post URL, and a link to the archived snapshot you can open and read. A match proves the post existed on that date. It does not prove who wrote it or why it was deleted.</p>
     <p>X has the best archive coverage of any network in this tool — the index holds X captures going back to 2006. That is why the guide starts here.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>The search, step by step</h2>
     <ol>
       <li><b>Open the <a href="../../index.html">search console</a></b> and pick network <b>X / Twitter</b>.</li>
@@ -76,12 +81,12 @@
     <p class="muted">Free tier: 10 captures per search, all 14 networks checked with results shown from 2, CSV export. Starter ($9/mo or $9 once at launch) raises that to 250 captures, results from 7 networks, and JSON export; Pro ($19/mo or $19 once at launch) to 2,500 captures, all 14 networks shown, and keyword search over fetched text.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Try it first: the jack demo</h2>
     <p>Not sure what a result looks like? The console has a <b>demo search (jack, X)</b> button. It returns X's first post — "just setting up my twttr" — captured 21 March 2006. That is the oldest post in the archive for that handle, and the demo row is always labelled as a demo, never presented as a live result.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Which ones are actually deleted? Use the deleted diff</h2>
     <p>A capture list alone does not tell you a post is gone — it only tells you it existed. <b>Deleted diff</b> (in Research tools on the console, Starter and up) checks each archived post against the live site and marks it <b>live</b>, <b>deleted</b>, or <b>unknown</b>:</p>
     <ul>
@@ -92,7 +97,7 @@
     <p>For X, the live check uses oEmbed — the only sanctioned no-login check X still allows. A single post loads logged-out; timelines and most profiles are login-walled, so the diff checks post URLs one by one.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>What the archive can and can't do for X</h2>
     <ul>
       <li><b>Good:</b> post URLs, dates, and replay text for most public posts. Deleted posts keep their snapshot link.</li>
@@ -100,20 +105,20 @@
       <li><b>Not real posts:</b> sequential placeholder IDs (1, 10, 1000) answer 404 but were never posts. A 404 means "not live now", not proof a post ever existed — the diff skips listing rows with no post ID for exactly this reason.</li>
       <li><b>Slow and flaky:</b> the archive goes down for ~20 minutes at a time and answers 503. A failed search is a failed search, not an empty result — retry it.</li>
     </ul>
-    <div class="warnbox">
+    <div class="warnbox alert alert-warning">
       <p><b>Why archives are what's left.</b> The old free X scrapers are dead — snscrape's Twitter module broke in June 2023, Twint was archived in March 2023 — and the official X API is now pay-per-use ($0.005 per post read since February 2026, no free tier). Reading 10,000 posts costs $50, and deleted posts are gone from it entirely. The public archive is the only no-login record of what was posted and deleted.</p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Honest limits</h2>
-    <div class="limits">
+    <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>A found post does not prove who wrote it, why it was deleted, or what anyone intended. A post that isn't found may never have been archived, may have been posted under a different handle, or may simply not be saved anywhere yet. Never use results to harass, stalk, or confront anyone — and never look up anyone under 18. <a href="../../trust.html">Trust &amp; safety</a></p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Related guides</h2>
     <ul>
       <li><a href="../find-deleted-instagram-posts/index.html">How to find deleted Instagram posts</a> — where per-user search breaks down, and the single-post workaround.</li>
@@ -124,7 +129,8 @@
   </section>
 </main>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Last updated 27 November 2026.<br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
-<script src="../../config.js?v=20261214n"></script>
-<script src="../../analytics.js?v=20261214n"></script>
+<script src="../../config.js?v=20261214o"></script>
+<script src="../../analytics.js?v=20261214o"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
 </body>
 </html>

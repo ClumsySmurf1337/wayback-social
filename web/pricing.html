@@ -27,23 +27,28 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebPage","name":"Pricing — ArchiveCheck","description":"Starter $9/mo, Pro $19/mo, Studio $49/mo — or $90/$190/$490 a year. One-time packs from $9. Free search forever, no account needed.","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/pricing"}
 </script>
-<link rel="stylesheet" href="site.css?v=20261214n">
-<script src="branding.js?v=20261214n"></script>
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261214o">
+<link rel="stylesheet" href="site.css?v=20261214o">
+<script src="branding.js?v=20261214o"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/">Search</a>
-      <a href="/pricing.html" aria-current="page">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link active" href="/pricing.html" aria-current="page">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link" href="/guides/">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>
 <header>
@@ -51,7 +56,7 @@
   <p class="sub">Free search forever. Subscribe or pay once — same limits either way. Cancel anytime; one-time packs never expire.</p>
 </header>
 <main id="main">
-  <div class="period-toggle" role="group" aria-label="Billing period">
+  <div class="period-toggle btn-group" role="group" aria-label="Billing period">
     <button type="button" data-period="monthly" aria-pressed="true">Monthly</button>
     <button type="button" data-period="annual" aria-pressed="false">Annual — 2 months free</button>
     <button type="button" data-period="onetime" aria-pressed="false">One-time</button>
@@ -59,25 +64,25 @@
   <p class="muted" id="launch-note"></p>
   <div class="pricing" id="plans"></div>
 
-  <section class="trial-strip" aria-label="Try before you buy">
+  <section class="trial-strip card shadow-sm" aria-label="Try before you buy">
     <h3>Try before you buy</h3>
     <p class="muted" class="flush">A 7-day free trial (Starter limits, no evidence reports, one per account, no card — when it ends your account drops back to Free; nothing renews and nothing is charged), a $0.50 Sample pass (24 hours of Starter + 1 evidence report, once per account), a $1 Taster (Starter for 7 days + 1 report, once per account), and a $5 Week Pro (Pro for 7 days + 1 report, repeatable). Passes lapse to Free (or to any pack or subscription you own) — no auto-renew, no auto-charge. Sign in first so the pass lands on your account.</p>
     <div class="trial-btns">
-      <button type="button" class="btn2" data-pass="trial">Start 7-day free trial</button>
-      <button type="button" class="btn2" data-pass="sample">Sample pass — $0.50</button>
-      <button type="button" class="btn2" data-pass="taster">Taster — $1</button>
-      <button type="button" class="btn2" data-pass="week_pro">Week Pro — $5</button>
+      <button type="button" class="btn btn-outline-secondary btn2" data-pass="trial">Start 7-day free trial</button>
+      <button type="button" class="btn btn-outline-secondary btn2" data-pass="sample">Sample pass — $0.50</button>
+      <button type="button" class="btn btn-outline-secondary btn2" data-pass="taster">Taster — $1</button>
+      <button type="button" class="btn btn-outline-secondary btn2" data-pass="week_pro">Week Pro — $5</button>
     </div>
     <p class="muted" id="pass-note" role="status"></p>
   </section>
 
-  <section class="card" id="compare">
+  <section class="card shadow-sm" id="compare">
     <h2>Compare packs — every feature, side by side</h2>
     <p class="muted">Studio is a finite pack: 10 evidence-pack reports, batch searches of 200 handles, 25,000 captures per search, 5 seats. Every plan has stated limits — no surprise cut-offs. Subscriptions add cloud-saved packs and monthly text-fetch credits on top of the same limits; a Studio subscription includes 10 evidence reports a month while subscribed, instead of 10 total. If you stop paying, your plan is kept to the end of the paid period (7-day grace on a failed payment), then drops to Free — or to any one-time pack you own, whichever is higher.</p>
-    <div class="table-wrap"><table id="chart"><thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Starter</th><th scope="col">Pro</th><th scope="col">Studio</th><th scope="col">Bundle</th></tr></thead><tbody></tbody></table></div>
+    <div class="table-wrap table-responsive"><table class="table table-hover align-middle" id="chart"><thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Starter</th><th scope="col">Pro</th><th scope="col">Studio</th><th scope="col">Bundle</th></tr></thead><tbody></tbody></table></div>
   </section>
 
-  <section class="card" id="topup">
+  <section class="card shadow-sm" id="topup">
     <h2>Text-fetch top-up — $15 once</h2>
     <p class="muted">Add 500 replay-text fetches to any paid pack. Credits never expire.</p>
     <ul class="muted">
@@ -85,18 +90,18 @@
       <li>Works with Starter, Pro and Studio</li>
       <li>Never expires</li>
     </ul>
-    <p><button class="btn" id="topup-buy">Buy 500 credits — $15</button></p>
+    <p><button class="btn btn-primary" id="topup-buy">Buy 500 credits — $15</button></p>
     <p class="muted">Checkout opens in a new tab via Stripe. Sign in first — credits land on your account automatically; your balance shows on the dashboard.</p>
   </section>
 </main>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
 
-<dialog id="dlg"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></dialog>
+<dialog id="dlg" class="modal-dialog modal-content shadow"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn btn-primary" onclick="document.getElementById('dlg').close()">Close</button></dialog>
 
-<script src="config.js?v=20261214n"></script>
-<script src="runtime-config.js?v=20261214n"></script>
-<script src="auth.js?v=20261214n"></script>
-<script src="auth-ui.js?v=20261214n"></script>
+<script src="config.js?v=20261214o"></script>
+<script src="runtime-config.js?v=20261214o"></script>
+<script src="auth.js?v=20261214o"></script>
+<script src="auth-ui.js?v=20261214o"></script>
 <script>
 // pricing-ui.js expects the console's $ and showDlg globals, and the
 // console's cfg global (console.js defines it; this page has no
@@ -106,7 +111,7 @@ var cfg = window.WAYBACK_SOCIAL_CONFIG;
 function $(id) { return document.getElementById(id); }
 function showDlg(t, b) { $("dlgTitle").textContent = t; $("dlgBody").textContent = b; $("dlg").showModal(); }
 </script>
-<script src="pricing-ui.js?v=20261214n"></script>
+<script src="pricing-ui.js?v=20261214o"></script>
 <script>
 // Billing-period toggle: Monthly is the default (subscriptions are
 // the main model); One-time shows the packs that work today.
@@ -127,5 +132,6 @@ document.getElementById("topup-buy").addEventListener("click", function () {
   window.open(link, "_blank");
 });
 </script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
 </body>
 </html>
