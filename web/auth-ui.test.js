@@ -321,7 +321,35 @@ async function testProdGuard() {
   Ui._setClerk(null);
 })();
 
-testUiBundleLoads().then(testProdGuard).then(function () {
+/* --- Prod Pages alias: no banner, sign-in redirects canonical --- */
+(function () {
+  const dom = makeDom(["auth-area"]);
+  const loc = { hostname: "deletedproof.pages.dev", pathname: "/dashboard.html",
+    search: "", href: "" };
+  const Ui = loadUi(dom, { location: loc });
+  check("alias detected", Ui._isProdAlias() === true);
+  check("alias canonical url", Ui._canonicalUrl() ===
+    "https://deletedproof.northforgelabs.dev/dashboard.html", Ui._canonicalUrl());
+  Ui.openSignIn();
+  check("alias sign-in redirects canonical", loc.href ===
+    "https://deletedproof.northforgelabs.dev/dashboard.html", loc.href);
+  check("alias no error banner",
+    dom.els["auth-area"].textContent.indexOf("couldn't") === -1,
+    dom.els["auth-area"].textContent);
+})();
+
+/* --- Sign out must call core once (recursion bug 2026-12-14) --- */
+(function () {
+  const dom = makeDom(["auth-area"]);
+  let calls = 0;
+  const orig = A.signOut;
+  A.signOut = function () { calls++; return Promise.resolve(); };
+  const Ui = loadUi(dom);
+  return Ui.signOut().then(function () {
+    check("signOut calls core exactly once", calls === 1, String(calls));
+    A.signOut = orig;
+  });
+})().then(function () { return testUiBundleLoads(); }).then(testProdGuard).then(function () {
   if (failed > 0) { console.log("\n" + failed + " auth-ui check(s) failed."); process.exit(1); }
   console.log("\nAll auth-ui checks passed.");
 }).catch(function (e) {

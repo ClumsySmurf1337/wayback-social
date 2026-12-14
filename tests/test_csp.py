@@ -80,6 +80,9 @@ def test_csp_covers_every_loader_host_in_js():
     for rel, directive in loaders.items():
         src = (ROOT / rel).read_text()
         hosts = {f"https://{h}" for h in re.findall(r"https://([a-z0-9.*-]+)", src)}
+        # Canonical redirect target (navigation, not a script load):
+        # pages.dev alias sign-in buttons link to the real domain.
+        hosts.discard("https://deletedproof.northforgelabs.dev")
         # Only the loader's own script host matters here (api hosts are
         # covered by the connect-src tests above).
         script_hosts = {h for h in hosts if h in csp["script-src"]}
@@ -115,7 +118,7 @@ def test_js_css_never_stale():
 # prod browser profiles kept serving stale JS/CSS despite max-age=0
 # headers (2026-12-12: pre-UI branding.js, then pre-parallel
 # modes.js/search-job.js), so ALL JS/CSS refs carry a version query.
-ASSET_VERSION = "20261214y"
+ASSET_VERSION = "20261214z"
 
 
 def test_core_asset_refs_are_versioned():
