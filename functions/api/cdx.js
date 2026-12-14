@@ -77,7 +77,8 @@ export function sliceCdxRows(data, limit) {
   if (!Array.isArray(data) || !data.length) return data;
   const out = [data[0]];
   let kept = 0;
-  for (const r of data.slice(1)) {
+  const sorted = data.slice(1).slice().sort((a,b)=>String((b&&b[1])||"").localeCompare(String((a&&a[1])||"")));
+  for (const r of sorted) {
     if (Array.isArray(r) && r.length >= 7) {
       if (kept >= limit) continue;
       kept += 1;
@@ -128,7 +129,7 @@ export async function onRequest(context) {
   for (const [k, v] of reqUrl.searchParams) {
     if (ALLOWED.has(k)) target.searchParams.set(k, v);
   }
-  target.searchParams.set("limit", String(limit));
+  target.searchParams.set("limit", String(-limit)); // negative = most recent N, not oldest
   target.searchParams.set("from",
     clampFromDate(tierInfo.tier, target.searchParams.get("from") || ""));
   target.searchParams.set("output", "json"); // only JSON is proxied
@@ -183,7 +184,7 @@ export async function onRequest(context) {
       attemptTarget.searchParams.set("_retry", String(attempts));
       if (empties > 0) {
         attemptTarget.searchParams.set("limit",
-          String(Math.min(limit * 5, 250)));
+          String(-Math.min(limit * 5, 250)));
       }
     }
     let res;

@@ -38,9 +38,9 @@ async function call(url, env, headers) {
 test("anonymous limit clamps to 10, absent limit defaults to cap", async () => {
   const calls = stubFetch();
   await call("https://example.com/api/cdx?url=x&limit=100000");
-  assert.match(calls[0], /[?&]limit=10(&|$)/, calls[0]);
+  assert.match(calls[0], /[?&]limit=-10(&|$)/, calls[0]);
   await call("https://example.com/api/cdx?url=x");
-  assert.match(calls[1], /[?&]limit=10(&|$)/, calls[1]);
+  assert.match(calls[1], /[?&]limit=-10(&|$)/, calls[1]);
 });
 
 test("pro key raises the clamp; licence_key never forwarded", async () => {
@@ -49,7 +49,7 @@ test("pro key raises the clamp; licence_key never forwarded", async () => {
     "https://example.com/api/cdx?url=x&limit=100000&licence_key=" + dp1("pro"),
     { LICENCE_SECRET: SECRET });
   assert.equal(status, 200);
-  assert.ok(calls[0].includes("limit=2500"), calls[0]);
+  assert.ok(calls[0].includes("limit=-2500"), calls[0]);
   assert.ok(!calls[0].includes("licence_key"), calls[0]);
   assert.ok(!calls[0].includes("DP1-"), calls[0]);
 });
@@ -92,7 +92,7 @@ test("empty JSON retried once with wider limit, rows win, sliced to limit", asyn
   const { status, res, text } = await call(J, FAST);
   assert.equal(status, 200);
   assert.equal(calls.length, 2);
-  assert.match(calls[1], /limit=50/);
+  assert.match(calls[1], /limit=-50/);
   assert.match(calls[1], /_retry=2/);
   assert.equal(JSON.parse(text).length, 4); // header + 3 (under limit 10)
   assert.equal(res.headers.get("x-cdx-rows"), "3");

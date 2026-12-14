@@ -35,7 +35,7 @@
 (function () {
   "use strict";
 
-  var FETCH_TIMEOUT_MS = 45_000;
+  var FETCH_TIMEOUT_MS = 15_000; // optional source: never hold search hostage
 
   function commoncrawlBase(cfg) {
     // Proxy-only: the index is a JSON API the client could in

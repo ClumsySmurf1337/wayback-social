@@ -260,7 +260,7 @@ async function main() {
     check("both status hides source names", /Common Crawl|Wayback/.test(ctxB.status()), false);
     check("both renders 3 rows", ctxB.renderedRows(), 3);
     check("both row sources are wayback then commoncrawl",
-      ctxB.getRows().sources, ["wayback", "commoncrawl", "commoncrawl"]);
+      ctxB.getRows().sources, ["commoncrawl", "commoncrawl", "wayback"]);
     checkHas("both snapshot links still point at the CC index",
       ctxB.renderedHtml(), "/api/snapshot?s=4");
   }

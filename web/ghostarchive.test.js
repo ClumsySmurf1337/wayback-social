@@ -124,7 +124,7 @@ async function main() {
     check("patternsFor(bluesky) has the post prefix",
       GH.patternsFor("bluesky"), ["bsky.app/profile/{id}/post/"]);
     check("patternsFor(instagram) has a listing",
-      GH.patternsFor("instagram"), ["instagram.com/{id}/"]);
+      GH.patternsFor("instagram"), ["https://www.instagram.com/{id}/"]);
     check("patternsFor(mastodon) has a listing",
       GH.patternsFor("mastodon"), ["mastodon.social/@{id}/"]);
     check("ghostarchivePattern(x, jack)",
@@ -265,7 +265,7 @@ async function main() {
     check("both status hides source names", /Ghostarchive|Wayback/.test(ctxB.status()), false);
     check("both renders 3 rows", ctxB.renderedRows(), 3);
     check("both row sources are wayback then ghostarchive",
-      ctxB.getRows().sources, ["wayback", "ghostarchive", "ghostarchive"]);
+      ctxB.getRows().sources, ["ghostarchive", "ghostarchive", "wayback"]);
     checkHas("both snapshot links still point at ghostarchive.org",
       ctxB.renderedHtml(), "/api/snapshot?s=3");
   }

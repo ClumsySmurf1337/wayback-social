@@ -79,7 +79,7 @@ async function main() {
     check("both status hides source names", /Wayback|Arquivo/.test(ctx.status()), false);
     check("both renders 3 rows", ctx.renderedRows(), 3);
     check("both row sources: Wayback wins the shared capture",
-      ctx.getRows().sources, ["wayback", "wayback", "arquivo"]);
+      ctx.getRows().sources, ["arquivo", "wayback", "wayback"]);
     check("both fetched both proxies",
       ctx.fetchCalls.filter((u) => u.includes("/api/arquivo")).length >= 1 &&
       ctx.fetchCalls.filter((u) => u.includes("/api/cdx")).length >= 1, true);
@@ -104,7 +104,7 @@ async function main() {
     check("both + x.com alias: Wayback wins the shared capture",
       ctx.getRows().sources, ["wayback", "wayback"]);
     check("both + x.com alias keeps only the twitter.com URL",
-      ctx.getRows().rows.map((r) => r[2]), ["https://twitter.com/jack/status/1", "https://twitter.com/jack/status/2"]);
+      ctx.getRows().rows.map((r) => r[2]), ["https://twitter.com/jack/status/2", "https://twitter.com/jack/status/1"]);
   }
 
   // --- Both + www alias + later x.com capture ------------------------
@@ -123,9 +123,9 @@ async function main() {
     check("both + www alias finds 3 captures (www merged, later stays)", ctx.status().includes("Found 3 capture(s)"), true);
     check("both + www alias renders 3 rows", ctx.renderedRows(), 3);
     check("both + www alias row sources",
-      ctx.getRows().sources, ["wayback", "wayback", "arquivo"]);
+      ctx.getRows().sources, ["arquivo", "wayback", "wayback"]);
     check("both + www alias keeps the later x.com capture",
-      ctx.getRows().rows[2][2], "https://x.com/jack/status/1");
+      ctx.getRows().rows[0][2], "https://x.com/jack/status/1");
   }
   // --- one source failing leaves the other standing ------------------
   {

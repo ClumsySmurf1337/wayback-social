@@ -37,7 +37,9 @@ export function bskyRows(feed, handle) {
   const rows = [];
   for (const item of (feed && feed.feed) || []) {
     const p = item && item.post;
-    const m = p && /app\.bsky\.feed\.post\/([a-z0-9]+)$/.exec(p.uri || "");
+    // Reposts are other people's posts — never attribute to handle.
+    if (!p || !p.author || String(p.author.handle||"").toLowerCase() !== String(handle).toLowerCase()) continue;
+    const m = /app\.bsky\.feed\.post\/([a-z0-9]+)$/.exec(p.uri || "");
     if (!m) continue;
     rows.push(["", ts14(p.record && p.record.createdAt || p.indexedAt),
       `https://bsky.app/profile/${handle}/post/${m[1]}`,
@@ -160,7 +162,7 @@ export async function onRequest(context) {
       rows = parseRssRows(await getText(rssUrl(network, handle)), limit);
     }
   } catch (e) {
-    if (e && e.status === 404) rows = []; // no such account: honest empty
+    if (e && (e.status === 404 || (network === "bluesky" && e.status === 400))) rows = []; // no such account: honest empty (Bluesky answers 400)
     else return jsonError(request,
       "The ArchiveCheck index didn't answer — try again",
       e && e.name === "AbortError" ? 504 : 502);

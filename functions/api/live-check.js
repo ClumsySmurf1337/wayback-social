@@ -103,11 +103,22 @@ async function checkOne(url) {
     // Timeout / DNS / connection — unknown, not deleted.
     return { ...base, live_error: String(e && e.message || e).slice(0, 120) };
   }
+  // False-deleted guard: login-walled networks 404 logged-out
+  // checks for live posts too — only networks whose public 404
+  // is trustworthy may verdict deleted from status alone.
+  const host = parsed.hostname.toLowerCase();
+  const wall = /(instagram|facebook|tiktok|linkedin|threads|pinterest)\.com$/.test(host) || host.endsWith("threads.net");
+  // Redirect away from the post path (home/profile/login) is not live.
+  let redirectedAway = false;
+  try { const f = new URL(finalUrl);
+    redirectedAway = f.pathname.replace(/\/$/,"") !== parsed.pathname.replace(/\/$/,"") &&
+      !parsed.pathname.startsWith(f.pathname.replace(/\/$/,"") + "/");
+  } catch(e) {}
   let verdict;
-  if (status === 404 || status === 410) verdict = "deleted";
-  else if (status === 200 && !isLoginUrl(finalUrl)) verdict = "live";
+  if ((status === 404 || status === 410) && !wall) verdict = "deleted";
+  else if (status === 200 && !isLoginUrl(finalUrl) && !redirectedAway) verdict = "live";
   else verdict = "unknown";
-  if (verdict === "unknown" && isX(url) &&
+  if (verdict === "unknown" && isX(url) && /\/status\/\d+/.test(parsed.pathname) &&
       (status === 401 || status === 403 || status === 429 ||
        isLoginUrl(finalUrl))) {
     const deleted = await oembedDeleted(url);

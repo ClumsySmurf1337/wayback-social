@@ -104,7 +104,7 @@ function renderRows(rows, sources){
 // for All-archives searches on unsupported networks.
 function finishSearch(rows, rowSources, limit, meta){
   lastId = meta.keyword || meta.id;
-  const order = rows.map((r, i) => i).sort((a, b) => rows[a][1].localeCompare(rows[b][1]));
+  const order = rows.map((r, i) => i).sort((a, b) => String(rows[b][1]||"").localeCompare(String(rows[a][1]||""))); // newest first: truncation must never hide newest
   rows = order.map(i => rows[i]);
   rowSources = order.map(i => rowSources[i]);
   if (!rows.length) {
@@ -120,7 +120,7 @@ function finishSearch(rows, rowSources, limit, meta){
       + (meta.ghostarchiveNote ? " " + meta.ghostarchiveNote : "")
       + (meta.commoncrawlNote ? " " + meta.commoncrawlNote : "");
   } else {
-    const shownNote = rows.length > limit ? ` Showing the first ${limit}.` : "";
+    const uniq = new Set(rows.map(r=>String(r[2]||"").toLowerCase())).size; const shownNote = ` (${uniq} unique post${uniq===1?"":"s"})` + (rows.length > limit ? ` Showing the newest ${limit} captures.` : "");
     // Keyword search has no network (and the handle is only an
     // optional URL filter): never claim the selected network.
     const bits = [meta.keyword
