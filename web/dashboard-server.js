@@ -173,6 +173,14 @@
   // numbers when they differ, so a pack logged on another device
   // is visible instead of silently overwriting this device's.
   function applyServerUsage() {
+    var pass0 = livePass();
+    if (pass0 && pass0.kind === "admin_grant") {
+      var host = $("evidence-target");
+      if (host) host.innerHTML = "<p class=\"muted\">Admin access — evidence reports not capped.</p>";
+      var note0 = $("usage-server-note");
+      if (note0) note0.textContent = "";
+      return;
+    }
     var local = localUsed();
     var plan = planIncluded();
     var pass = state.serverPass || livePass();

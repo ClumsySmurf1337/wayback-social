@@ -164,6 +164,8 @@ function applyTier(){
   if (lim) lim.max = caps.archive_limit;
   const jb = $("json");
   if (jb) jb.disabled = !caps.exports.includes("json");
+  const up = $("upgrade-cta"); if (up) up.hidden = tier !== "free";
+  const dn = $("date-note"); if (dn) dn.hidden = tier !== "free";
   const ls = $("licence-status");
   if (ls && tier !== "free") ls.textContent = demo
     ? `${LIC.tierLabel(tier)} plan preview active on this device.`
@@ -243,8 +245,15 @@ async function search(){
     $("status").textContent = "Enter a keyword to search post text (Pro), or switch to the Handle tab.";
     try { $("keyword").focus(); } catch(e) {} return;
   }
-  if (!id && !($("post-url") && $("post-url").value.trim())) {
-    $("status").textContent = kwPanel && kwPanel ? "Keyword search also needs a handle — add one on the Handle tab, then search." : "Enter a handle to search (or paste a post URL).";
+  if (kwPanel) id = (($("keyword-handle") && $("keyword-handle").value.trim().replace(/^@/, "")) || "");
+  const urlTabEarly = $("stab-url") && $("stab-url").getAttribute &&
+    $("stab-url").getAttribute("aria-selected") === "true";
+  if (urlTabEarly && !($("post-url") && $("post-url").value.trim())) {
+    $("status").textContent = "Paste a post URL to check that one post.";
+    try { $("post-url").focus(); } catch(e) {} return;
+  }
+  if (!kwPanel && !urlTabEarly && !id) {
+    $("status").textContent = "Enter a handle to search (or paste a post URL).";
     $("handle").focus();
     return;
   }
@@ -270,10 +279,12 @@ async function search(){
   if (AQ) AQ.syncSourceUI(); // presets toggle broad programmatically — re-sync the note
   const source = (AQ && $("source")) ? ($("source").value || "both") : "both";
   const keywordEl = $("keyword");
-  const keyword = (AQ && keywordEl && !keywordEl.disabled) ? keywordEl.value.trim() : "";
+  // Tab-scoped: a stale keyword on another tab never hijacks a
+  // handle/URL search, and keyword needs no network/handle.
+  const keyword = (kwPanel && AQ && keywordEl && !keywordEl.disabled) ? keywordEl.value.trim() : "";
   if (keyword && !caps.keyword_search) {
     showDlg("Keyword search needs Pro",
-      "Keyword full-text search — searching inside archived post text for this handle — is a Pro feature. Searching without a keyword works on every plan. See the Pricing page for Pro.");
+      "Keyword full-text search — searching inside archived post text, no network or handle needed — is a Pro feature. Handle search works on every plan. See the Pricing page for Pro.");
     return;
   }
   // Single-post-URL mode (Track K item 2, web/url-mode.js): a pasted
@@ -285,8 +296,10 @@ async function search(){
   // together (one is an exact-post search, the other is full-text);
   // broad search doesn't combine with a URL either (it is a handle
   // search) — the URL wins and broad is ignored.
+  const urlPanel = $("stab-url") && $("stab-url").getAttribute &&
+    $("stab-url").getAttribute("aria-selected") === "true";
   const urlEl = $("post-url");
-  const postUrlRaw = (urlEl) ? urlEl.value.trim() : "";
+  const postUrlRaw = (urlPanel && urlEl) ? urlEl.value.trim() : "";
   let postUrl = "", urlNet = null;
   if (postUrlRaw) {
     const UM = (typeof window !== "undefined") ? window.WS_URL_MODE : null;
@@ -303,7 +316,7 @@ async function search(){
   if (window.WS_RESULTS_TABS && window.WS_RESULTS_TABS.clearResults) {
     window.WS_RESULTS_TABS.clearResults();
   }
-  if ((($("broad") && $("broad").checked) || net === "__all") && !postUrl) { await searchBroad(id, limit, from, to); return; }
+  if (!kwPanel && ((($("broad") && $("broad").checked) || net === "__all")) && !postUrl) { await searchBroad(id, limit, from, to); return; }
   if (net === "__all") net = "x";
   // Which sources run. Arquivo.pt CDX mode only lists X, Bluesky and
   // Mastodon per handle; other networks need a keyword (Pro) or fall
@@ -312,10 +325,10 @@ async function search(){
   // Common Crawl (web/commoncrawl.js) lists every supported network.
   const GH = (typeof window !== "undefined") ? window.WS_GHOSTARCHIVE : null;
   const CC = (typeof window !== "undefined") ? window.WS_COMMONCRAWL : null;
-  let runWayback = source === "wayback" || source === "both";
+  let runWayback = !kwPanel && (source === "wayback" || source === "both");
   let runArquivo = source === "arquivo" || source === "both";
-  let runGhostarchive = source === "ghostarchive" || source === "both";
-  let runCommoncrawl = source === "commoncrawl" || source === "both";
+  let runGhostarchive = !kwPanel && (source === "ghostarchive" || source === "both");
+  let runCommoncrawl = !kwPanel && (source === "commoncrawl" || source === "both");
   const arquivoPatterns = AQ ? AQ.patternsFor(net) : null;
   let arquivoNote = "";
   // URL mode skips the per-handle-listing gate: Arquivo.pt CDX
