@@ -16,6 +16,7 @@
  * logs / UPDATE licences).
  */
 import test from "node:test";
+import { makeClerkToken, isJwksUrl, jwksResponse } from "./clerk-jwt-harness.mjs";
 import assert from "node:assert/strict";
 import { createHash, createHmac, generateKeyPairSync } from "node:crypto";
 import { mintKey } from "../_lib/dp2.js";
@@ -388,13 +389,10 @@ test("POST unconfigured secrets: 503 (DP2 without pubkey, DP1 without secret)", 
 
 // --- account (Clerk Bearer) path: pass + Studio subscription --------------
 const NOW = Math.floor(Date.now() / 1000);
-function clerkToken(userId = "user_1") {
-  const payload = Buffer.from(JSON.stringify({ sid: "sess_1", sub: userId }))
-    .toString("base64url");
-  return "h." + payload + ".s";
-}
+const clerkToken = (userId = "user_1") => makeClerkToken({ sub: userId });
 function stubClerk({ userId = "user_1", email = "a@example.com" } = {}) {
   globalThis.fetch = async (url) => {
+    if (isJwksUrl(url)) return jwksResponse();
     if (String(url).includes("/sessions/")) {
       return { ok: true, json: async () => ({ status: "active", user_id: userId }) };
     }

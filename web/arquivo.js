@@ -126,7 +126,7 @@
     // server-side now; its 403 surfaces as an upgrade prompt.
     var fetchOpts = signal ? { signal: signal } : {};
     if (usingProxy && window.WS_API_AUTH) {
-      fetchOpts.headers = await window.WS_API_AUTH.credentialHeaders();
+      fetchOpts.headers = await window.WS_API_AUTH.credentialHeaders(window.WS_API_AUTH.broadHeaders(opts.broad));
     }
     var res = await fetch(url.toString(), fetchOpts);
     if (!res.ok) {
@@ -143,9 +143,11 @@
     } else {
       rows = parseArquivoJsonl(await res.text());
     }
-    return rows.filter(function (r) {
+    var out = rows.filter(function (r) {
       return inArquivoRange(r[1], opts.from, opts.to);
     });
+    if (usingProxy && window.WS_API_AUTH) window.WS_API_AUTH.noteLocked(res, out);
+    return out;
   }
 
   // fetchArquivo with the same 120s stall bound as the Wayback

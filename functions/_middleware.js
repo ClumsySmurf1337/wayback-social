@@ -60,9 +60,7 @@
 // is left untouched — e.g. "ArchiveCheck vs Social Catfish", where
 // ArchiveCheck is the product being compared, not a brand suffix,
 // so swapping in the subdomain brand would misstate the page.
-// Note the status guard above: /404[.html] is branded only when
-// served with 200. A real not-found response (404 status, at the
-// unknown URL) still passes through with the apex title, as before.
+// Real 404 responses are branded as well (title swap only).
 //
 // The static files carry the apex brand as their fallback, so the page
 // is correctly branded even where this middleware does not run
@@ -214,8 +212,11 @@ export async function onRequest(context) {
   const response = await context.next();
   const url = new URL(context.request.url);
   if (context.request.method !== "GET") return response;
-  if (response.status !== 200) return response;
-  if (!isHtmlPath(url.pathname)) return response;
+  // Real 404s (unknown URL) get branded too — apex title on a
+  // subdomain 404 was the stale-copy bug. Other statuses pass.
+  const is404 = response.status === 404;
+  if (response.status !== 200 && !is404) return response;
+  if (!is404 && !isHtmlPath(url.pathname)) return response;
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("text/html")) return response;
 

@@ -20,16 +20,15 @@
 // installed global fetch (if any) or a 404.
 import { onRequest as balance } from "./credits/balance.js";
 import { onRequest as spend } from "./credits/spend.js";
+import { makeClerkToken, isJwksUrl, jwksResponse } from "./clerk-jwt-harness.mjs";
 
 function b64url(obj) {
   return Buffer.from(JSON.stringify(obj)).toString("base64url");
 }
 
-/** Fake Clerk session JWT — the endpoints only decode the
- * payload ({sid, sub}); the signature is never checked locally
- * (the session is verified against the Clerk API instead). */
+/** Real RS256 Clerk-shaped JWT (clerk-jwt-harness). */
 export function makeSessionToken({ sid = "sess_test", sub = "user_test123" } = {}) {
-  return `${b64url({ alg: "none", typ: "JWT" })}.${b64url({ sid, sub })}.fakesig`;
+  return makeClerkToken({ sid, sub });
 }
 
 export function installClerkFetchStub(fetchCalls, opts = {}) {
@@ -43,6 +42,7 @@ export function installClerkFetchStub(fetchCalls, opts = {}) {
     // Clerk URLs are recorded here; anything else is delegated to
     // the previously installed stub, which records it itself —
     // recording here too would double-count every call.
+    if (isJwksUrl(u)) return jwksResponse();
     if (!u.includes("api.clerk.com")) {
       if (typeof prevFetch === "function") return prevFetch(u, fetchOpts);
       return { ok: false, status: 404, json: async () => ({}), text: async () => "not found" };

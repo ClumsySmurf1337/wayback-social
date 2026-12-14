@@ -48,6 +48,7 @@
 import { verifyTurnstile } from "../_lib/turnstile.js";
 import { resolveTier, clampLimit, clampFromDate, tierGate, corsHeaders } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
+import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 
 const ARQUIVO_CDX = "https://arquivo.pt/wayback/cdx";
 const ARQUIVO_TEXTSEARCH = "https://arquivo.pt/textsearch";
@@ -246,12 +247,16 @@ export async function onRequest(context) {
   }
   rows.sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
   rows = rows.slice(0, limit);
+  const gate = await broadGate(context.env, request, rows.length);
+  const lockedCount = gate.lockedCount; rows = rows.slice(0, gate.allowRows);
   const headers = new Headers();
   for (const [k, v] of Object.entries(corsHeaders(request))) {
     headers.set(k, v);
   }
   headers.set("content-type", "application/json");
-  headers.set("cache-control", rows.length && mode === "cdx" ? "public, max-age=300" : "no-store");
+  headers.set("x-archivecheck-tier", tierInfo.tier);
+  for (const [k,v] of Object.entries(broadHeaders(gate))) headers.set(k,v);
+  headers.set("cache-control", rows.length && !lockedCount && mode === "cdx" ? "public, max-age=300" : "no-store");
   return new Response(JSON.stringify([CDX_HEADER, ...rows]), {
     status: 200,
     headers,

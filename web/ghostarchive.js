@@ -150,7 +150,7 @@
     // tier from them for caps/rate limits.
     var fetchOpts = signal ? { signal: signal } : {};
     if (typeof window !== "undefined" && window.WS_API_AUTH) {
-      fetchOpts.headers = await window.WS_API_AUTH.credentialHeaders();
+      fetchOpts.headers = await window.WS_API_AUTH.credentialHeaders(window.WS_API_AUTH.broadHeaders(opts.broad));
     }
     var res = await fetch(url.toString(), fetchOpts);
     if (!res.ok) {
@@ -165,9 +165,11 @@
       throw new Error(ghostarchiveErrorText(res.status, (body && body.error) || ""));
     }
     var rows = parseGhostarchiveCdxArray(await res.json(), "ghostarchive");
-    return rows.filter(function (r) {
+    var out = rows.filter(function (r) {
       return inGhostarchiveRange(r[1], opts.from, opts.to);
     });
+    if (window.WS_API_AUTH) window.WS_API_AUTH.noteLocked(res, out);
+    return out;
   }
 
   // fetchGhostarchive with the same 120s stall bound as the other

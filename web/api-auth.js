@@ -68,8 +68,9 @@
    * Clerk Bearer token when signed in. Both may ride together —
    * the server takes the higher tier. Never throws: a token
    * failure just means the licence key (or anonymous) applies. */
-  async function credentialHeaders() {
+  async function credentialHeaders(extra) {
     var headers = {};
+    if (extra) for (var k in extra) headers[k] = extra[k];
     var key = storedLicenceKey();
     if (key) headers["x-licence-key"] = key;
     var auth = getAuth();
@@ -144,12 +145,43 @@
   function clearGate() { gate = null; }
   function gateMessage() { return gate ? gate.message : ""; }
 
+  var serverTier = null;
+  function broadHeaders(broad) {
+    return broad && broad.session
+      ? { "x-broad-session": broad.session, "x-broad-network": broad.network } : null;
+  }
+  function noteLocked(res, rows) {
+    try {
+      var n = res && res.headers && res.headers.get("x-locked-count");
+      if (n) rows.lockedCount = Number(n) || 0;
+      var t = res && res.headers && res.headers.get("x-archivecheck-tier");
+      if (t) serverTier = t;
+    } catch (e) {}
+    return rows;
+  }
+  /* Server-authoritative tier/session. POST creates broad session;
+   * GET is tier-only. Returns parsed body or null (localhost dev). */
+  async function fetchServerTier(createSession) {
+    try {
+      var res = await fetch("/api/search-session", {
+        method: createSession ? "POST" : "GET",
+        headers: await credentialHeaders(),
+      });
+      if (!res.ok) return null;
+      var body = await res.json();
+      if (body && body.tier) serverTier = body.tier;
+      return body;
+    } catch (e) { return null; }
+  }
   function _setAuth(a) { authImpl = a; }
   function _setStore(s) { storeImpl = s; }
 
   return {
     storedLicenceKey: storedLicenceKey,
     credentialHeaders: credentialHeaders,
+    broadHeaders: broadHeaders, noteLocked: noteLocked,
+    fetchServerTier: fetchServerTier,
+    serverTier: function () { return serverTier; },
     proxyError: proxyError,
     throwIfProxyError: throwIfProxyError,
     lastGate: lastGate, clearGate: clearGate, gateMessage: gateMessage,

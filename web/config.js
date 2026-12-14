@@ -26,7 +26,7 @@
  */
 window.WAYBACK_SOCIAL_CONFIG = {
   CHECKOUT: {
-    provider: "stripe", // default — LIVE checkout since 2026-11-27 (launch prices, no tax set); Paddle stays as the ?checkout=paddle alternative
+    provider: "stripe", // default — LIVE checkout since 2026-11-27 (launch prices, no tax set); Paddle placeholders remain, not sold
     links: {
       paddle:  { starter: "https://checkout.paddle.com/REPLACE_PADDLE_STARTER",
                  pro: "https://checkout.paddle.com/REPLACE_PADDLE_PRO",
@@ -178,7 +178,7 @@ window.WAYBACK_SOCIAL_CONFIG = {
   // LICENCE — demo verification only (see web/licence.js). The demo
   // secret is public by design: keys minted with it unlock the tier
   // UI locally so it can be tried end to end, but they are NOT
-  // purchases. Production keys are minted server-side (Paddle webhook
+  // purchases. Production keys are minted server-side (Stripe webhook
   // -> Ed25519-signed key -> D1 -> Resend) and verified against the
   // baked-in public key — docs/storage-auth-plan.md. The key lives
   // in localStorage on the device; when searching it is sent as an
@@ -194,11 +194,11 @@ window.WAYBACK_SOCIAL_CONFIG = {
   // AUTH — Clerk (Phase 2, issue #6; see docs/clerk-auth.md and
   // docs/clerk-env-swap.md §10). Publishable key only: it is safe
   // to ship in this file (Clerk's own docs put it in frontend
-  // code). The value here is the DEV / LOCAL FALLBACK (the Socialz
-  // dev app, pk_test_…). On a deployed host the page first asks
+  // code). The value here is the DEV / LOCAL FALLBACK (the ArchiveCheck
+  // dev instance, pk_test_…). On a deployed host the page first asks
   // /api/config, which returns the key from that environment's
   // Pages env var CLERK_PUBLISHABLE_KEY (pk_test_… on Preview,
-  // pk_live_… on Production once the prod instance exists) — the
+  // pk_live_… on Production) — the
   // endpoint wins when it has a real key, this value is the
   // fallback. Until a real key is configured anywhere, auth.js
   // shows "Sign-in coming soon" and the free search + licence keys

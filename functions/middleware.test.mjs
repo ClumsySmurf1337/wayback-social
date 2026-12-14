@@ -363,7 +363,7 @@ check("passthrough non-HTML unchanged", api.text, '{"ok":true}');
 const post = await served("verify.deletedproof.northforgelabs.dev", "/", INDEX_HTML, { method: "POST" });
 check("passthrough POST unchanged", post.text, INDEX_HTML);
 const missing = await served("verify.deletedproof.northforgelabs.dev", "/", INDEX_HTML, { status: 404 });
-check("passthrough 404 unchanged", missing.text, INDEX_HTML);
+check("404 branded (not apex passthrough)", missing.text.includes("HandleHistory"), true);
 const robots = await served("verify.deletedproof.northforgelabs.dev", "/robots.txt", "User-agent: *", {
   contentType: "text/plain",
 });
@@ -374,13 +374,11 @@ for (const path of ["/nav.html", "/trust-foo", "/guidesx", "/guides-foo/", "/404
   const page = await served("verify.deletedproof.northforgelabs.dev", path, TRUST_HTML);
   check(`passthrough ${path} unchanged`, page.text, TRUST_HTML);
 }
-// The status guard still wins on the new paths: a real not-found
-// response (404 status, served at /404 or at the unknown URL)
-// passes through with the apex title, exactly as before.
+// Real 404s are branded: title swaps apex brand for subdomain brand.
 const notFound = await served("verify.deletedproof.northforgelabs.dev", "/404", NOT_FOUND_HTML, { status: 404 });
-check("passthrough 404-status /404 unchanged", notFound.text, NOT_FOUND_HTML);
+check("404-status /404 title branded", notFound.text.includes("<title>Page not found — HandleHistory</title>"), true);
 const unknown = await served("verify.deletedproof.northforgelabs.dev", "/no-such-page", NOT_FOUND_HTML, { status: 404 });
-check("passthrough 404-status unknown path unchanged", unknown.text, NOT_FOUND_HTML);
+check("404-status unknown path title branded", unknown.text.includes("<title>Page not found — HandleHistory</title>"), true);
 
 // --- regression (issue #9): a literal tag name inside <style> or an
 // HTML comment is raw text, not an element. Before the shim protected
@@ -432,6 +430,8 @@ check("static 404 <title> is the apex brand", titleOf(NOT_FOUND_HTML), "Page not
   check("staging preview og:image", metaContent(prev.text, "og:image"), serverBrands.BRANDS.legal.ogImage);
   const prodPrev = await served("deletedproof.northforgelabs.dev", "/?brand=legal", INDEX_HTML);
   check("prod ignores preview", titleOf(prodPrev.text), serverBrands.BRANDS.apex.seoTitle);
+  const prodPagesPrev = await served("deletedproof.pages.dev", "/?brand=legal", INDEX_HTML);
+  check("prod pages.dev ignores preview", titleOf(prodPagesPrev.text), serverBrands.BRANDS.apex.seoTitle);
 }
 console.log(`\n${passed}/${passed + failed} checks passed.`);
 if (failed) {

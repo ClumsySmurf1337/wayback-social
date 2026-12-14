@@ -14,6 +14,7 @@ import { createHmac, createHash } from "node:crypto";
 import {
   CAPS, resolveTier, tierGate, clampLimit, clampFromDate, corsOrigin,
 } from "./tier.js";
+import { makeClerkToken, isJwksUrl, jwksResponse } from "../api/clerk-jwt-harness.mjs";
 
 const SECRET = "test-secret";
 function dp1(tier) {
@@ -123,10 +124,9 @@ test("missing D1 / failing D1 never throws", async () => {
 });
 
 test("Clerk session resolves users-table tier; suspended licence drops it", async () => {
-  const payload = Buffer.from(JSON.stringify({ sid: "sess_1", sub: "user_1" }))
-    .toString("base64url");
-  const token = "h." + payload + ".s";
+  const token = makeClerkToken({ sub: "user_1" });
   globalThis.fetch = async (url) => {
+    if (isJwksUrl(url)) return jwksResponse();
     if (String(url).includes("/sessions/")) {
       return { ok: true, json: async () => ({ status: "active", user_id: "user_1" }) };
     }

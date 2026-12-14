@@ -72,7 +72,7 @@ const FETCH_TIMEOUT_MS = 120_000;
 // rejects with TimeoutError — the caller must tell them apart, or a
 // slow archive would stop the whole job as if the user hit Stop.
 // timeoutMs is injectable for tests (production default 120s).
-async function fetchPatternTimed(pat, id, limit, from, to, signal, timeoutMs) {
+async function fetchPatternTimed(pat, id, limit, from, to, signal, timeoutMs, broad) {
   const ms = typeof timeoutMs === "number" ? timeoutMs : FETCH_TIMEOUT_MS;
   const ctrl = new AbortController();
   let timedOut = false;
@@ -83,7 +83,7 @@ async function fetchPatternTimed(pat, id, limit, from, to, signal, timeoutMs) {
     else signal.addEventListener("abort", onAbort, { once: true });
   }
   try {
-    return await fetchPattern(pat, id, limit, from, to, ctrl.signal);
+    return await fetchPattern(pat, id, limit, from, to, ctrl.signal, broad);
   } catch (e) {
     if (timedOut && e && e.name === "AbortError") {
       const err = new Error("archive fetch timed out after " + Math.round(ms / 1000) + "s");
@@ -131,7 +131,7 @@ function broadJobOpts(onProgress, onState) {
   // primary check; a job-level retry would double the deadline.
   return { concurrency: BROAD_CONCURRENCY, retry: false, onProgress, onState };
 }
-async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
+async function checkNetwork(net, id, limit, from, to, signal, timeoutMs, broadSession){
   const budget = typeof timeoutMs === "number" ? timeoutMs : FETCH_TIMEOUT_MS;
   const start = Date.now();
   const deadline = start + budget;
@@ -141,7 +141,9 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
   // Dedup like single search (console.js addRow): the same capture
   // under twitter.com and x.com, or in two sources, is one capture.
   // Without this, parallel patterns double-count.
+  const broad = broadSession ? { session: broadSession, network: net } : null;
   const add = (rows, source) => {
+    if (rows.lockedCount) count += rows.lockedCount; // server-locked: count only, no rows sent
     for (const r of rows) {
       const alias = (typeof window !== "undefined") && window.WS_URL_ALIAS;
       const k = alias ? alias.dedupKey(r[1], r[2]) : r[1] + "|" + r[2];
@@ -184,7 +186,7 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
   let primaryAnswered = false;
   const primaryResults = await Promise.all(NETWORKS[net].patterns.map(async (pat) => {
     try {
-      const rows = await fetchPatternTimed(pat, id, limit, from, to, signal, primaryRemaining());
+      const rows = await fetchPatternTimed(pat, id, limit, from, to, signal, primaryRemaining(), broad);
       return { rows };
     } catch (e) { return { error: e }; }
   }));
@@ -215,7 +217,7 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
         await Promise.all(pats.map(async (pat) => {
           if (Date.now() >= deadline) { failedPatterns += 1; return; }
           try {
-            const rows = await mod[fn]({ pattern: pat, handle: id, limit, from, to }, signal, remaining());
+            const rows = await mod[fn]({ pattern: pat, handle: id, limit, from, to, broad }, signal, remaining());
             ok = true; answered = true; add(rows, source);
           } catch (e) {
             if (e && e.name === "AbortError") throw e;
@@ -258,7 +260,22 @@ function splitBroad(perNet, showMax){
 }
 async function searchBroad(id, limit, from, to){
   if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
-  const caps = currentCaps();
+  // Server-authoritative tier + locked-row session (P1): localStorage
+  // tier is display only; caps/slots come from /api/search-session.
+  let broadSession = null, caps = currentCaps();
+  const onProxy = location.hostname && location.hostname !== "localhost" &&
+    location.hostname !== "127.0.0.1";
+  if (window.WS_API_AUTH && window.WS_API_AUTH.fetchServerTier) {
+    const sess = await window.WS_API_AUTH.fetchServerTier(true);
+    if (sess && sess.session_id) {
+      broadSession = sess.session_id;
+      if (sess.caps) caps = Object.assign({}, caps, sess.caps);
+      limit = Math.min(limit, caps.archive_limit);
+    } else if (onProxy) {
+      $("status").textContent = "Search session couldn't start — try again in a minute.";
+      return;
+    }
+  }
   const nets = Object.keys(NETWORKS);
   const perNet = [];
   if (typeof window !== "undefined" && window.WS_RESULTS_TABS &&
@@ -332,7 +349,7 @@ async function searchBroad(id, limit, from, to){
     if (!SJ) {
       // search-job.js missing: sequential loop, same failure rules.
       for (const net of nets) {
-        try { perNet.push(await checkNetwork(net, id, limit, from, to, undefined, BROAD_NETWORK_TIMEOUT_MS)); }
+        try { perNet.push(await checkNetwork(net, id, limit, from, to, undefined, BROAD_NETWORK_TIMEOUT_MS, broadSession)); }
         catch (e) { perNet.push({ net, count: 0, samples: [], failed: true, failedPatterns: 1 }); }
         $("status").textContent = `All-network search: checked ${perNet.length}/${nets.length} networks…`;
       }
@@ -354,7 +371,7 @@ async function searchBroad(id, limit, from, to){
               }, { once: true });
             });
           }
-          return checkNetwork(net, id, limit, from, to, signal, BROAD_NETWORK_TIMEOUT_MS);
+          return checkNetwork(net, id, limit, from, to, signal, BROAD_NETWORK_TIMEOUT_MS, broadSession);
         },
       })), broadJobOpts(
         (p) => {

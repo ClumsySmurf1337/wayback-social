@@ -23,7 +23,7 @@ function stubFetch(impl) {
   globalThis.fetch = async (url, opts) => {
     calls.push(String(url));
     if (impl) return impl(url, opts);
-    return { status: 200, body: "[]",
+    return { status: 200, body: "[]", json: async () => [["urlkey","timestamp","original","mimetype","statuscode","digest","length"],["x","20260101000000","https://x.com/a","text/html","200","D","1"]],
       headers: new Headers({ "content-type": "application/json" }) };
   };
   return calls;
@@ -77,4 +77,79 @@ test("upstream abort answers 504, fetch throw answers 502", async () => {
   assert.equal((await call("https://example.com/api/cdx?url=x")).status, 504);
   stubFetch(() => { throw new Error("connection reset"); });
   assert.equal((await call("https://example.com/api/cdx?url=x")).status, 502);
+});
+
+const HEADER = ["urlkey","timestamp","original","mimetype","statuscode","digest","length"];
+const ROW = ["com,twitter)/jack/status/20","20250101000000","https://twitter.com/jack/status/20","text/html","200","ABC","1"];
+const jsonRes = (data, status=200, headers={}) => new Response(JSON.stringify(data),
+  { status, headers: { "content-type": "application/json", ...headers } });
+const FAST = { CDX_RETRY_BASE_MS: "1" };
+const J = "https://example.com/api/cdx?url=twitter.com/jack/status/*&output=json&limit=10";
+
+test("empty JSON retried once with wider limit, rows win, sliced to limit", async () => {
+  const calls = stubFetch((url, opts) =>
+    calls.length < 2 ? jsonRes([HEADER]) : jsonRes([HEADER, ROW, ROW, ROW]));
+  const { status, res, text } = await call(J, FAST);
+  assert.equal(status, 200);
+  assert.equal(calls.length, 2);
+  assert.match(calls[1], /limit=50/);
+  assert.match(calls[1], /_retry=2/);
+  assert.equal(JSON.parse(text).length, 4); // header + 3 (under limit 10)
+  assert.equal(res.headers.get("x-cdx-rows"), "3");
+  assert.equal(res.headers.get("x-cdx-attempts"), "2");
+  assert.match(res.headers.get("cache-control"), /max-age=300/);
+});
+
+test("established empty is honest 200 and never cached", async () => {
+  const calls = stubFetch(() => jsonRes([HEADER]));
+  const { status, res } = await call(J, FAST);
+  assert.equal(status, 200);
+  assert.equal(calls.length, 2);
+  assert.equal(res.headers.get("x-cdx-rows"), "0");
+  assert.equal(res.headers.get("cache-control"), "no-store");
+});
+
+test("429 then rows: retried, not shown as empty", async () => {
+  const calls = stubFetch(() =>
+    calls.length < 2 ? jsonRes({ error: "slow down" }, 429, { "retry-after": "0" })
+                     : jsonRes([HEADER, ROW]));
+  const { status, res } = await call(J, FAST);
+  assert.equal(status, 200);
+  assert.equal(calls.length, 2);
+  assert.equal(res.headers.get("x-cdx-rows"), "1");
+});
+
+test("persistent 503 / malformed JSON: honest 502 no-store, never empty", async () => {
+  let calls = stubFetch(() => jsonRes({}, 503));
+  let r = await call(J, FAST);
+  assert.equal(r.status, 502);
+  assert.equal(calls.length, 3);
+  assert.equal(r.res.headers.get("cache-control"), "no-store");
+  calls = stubFetch(() => new Response("<html>blocked</html>", { status: 200 }));
+  r = await call(J, FAST);
+  assert.equal(r.status, 502);
+  assert.equal(calls.length, 3);
+});
+
+test("non-empty answer stored in edge cache; hit skips upstream", async () => {
+  const store = new Map();
+  globalThis.caches = { default: {
+    match: async (k) => store.get(k.url) || undefined,
+    put: async (k, v) => { store.set(k.url, v); },
+  }};
+  try {
+    const calls = stubFetch(() => jsonRes([HEADER, ROW]));
+    const first = await call(J, FAST);
+    assert.equal(first.res.headers.get("x-cdx-cache"), "miss");
+    assert.equal(store.size, 1);
+    const second = await call(J, FAST);
+    assert.equal(second.res.headers.get("x-cdx-cache"), "hit");
+    assert.equal(second.res.headers.get("x-cdx-rows"), "1");
+    assert.equal(calls.length, 1);
+    // Empty answers are not stored.
+    store.clear();
+    stubFetch(() => jsonRes([HEADER]));
+    await call(J, FAST);
+    assert.equal(store.size, 0);
+  } finally { delete globalThis.caches; }
 });

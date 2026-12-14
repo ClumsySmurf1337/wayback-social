@@ -14,6 +14,7 @@ import { mintKey, keyHash } from "../_lib/dp2.js";
 import { onRequest as linkLicence } from "./link-licence.js";
 import { PRIVATE_PEM, PUBLIC_SPKI_B64 } from "./stripe-webhook-harness.mjs";
 import { makeSessionToken } from "./credits-harness.mjs";
+import { isJwksUrl, jwksResponse } from "./clerk-jwt-harness.mjs";
 
 const LICENCE_SECRET = "test-licence-secret";
 
@@ -91,6 +92,7 @@ function makeFakeDB() {
 function installClerkStub() {
   globalThis.fetch = async (url) => {
     const u = String(url);
+    if (isJwksUrl(u)) return jwksResponse();
     const sess = u.match(/\/v1\/sessions\/sess_(.+)$/);
     if (sess) {
       return { ok: true, json: async () => ({ status: "active", user_id: sess[1] }) };
