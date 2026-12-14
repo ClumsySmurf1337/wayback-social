@@ -9,12 +9,10 @@
  * crypto.subtle is unavailable (non-secure context), the button
  * says so honestly instead of building an unverifiable pack.
  *
- * Gating reuses the local-first counting (web/evidence-usage.js,
- * issue #15): the log happens BEFORE the pack is built, so a blocked
- * 11th report never downloads. Free/Starter/Pro include 0 reports
- * (evidence packs are a Studio feature); Studio includes 10.
- * Server-side D1 counting replaces this when the Paddle go-live
- * lands — until then the page says the count is on this device.
+ * Gating: the log happens BEFORE the pack is built, so a blocked
+ * report never downloads. One-time Studio counts local-first
+ * (web/evidence-usage.js); pass holders and Studio subscribers
+ * consume the server account allowance (/api/evidence-usage).
  *
  * No build step. Browser + Node for the pure parts (CRC32, ZIP
  * structure, manifest shape) — module.exports guard at the bottom.
@@ -187,6 +185,29 @@ function currentRecords() {
 function licenceKey() {
   try { return localStorage.getItem("ws_licence") || ""; } catch (e) { return ""; }
 }
+// Account allowance consume (pass / Studio-sub month / linked
+// licence) via POST /api/evidence-usage. Returns {ok, error?}.
+async function consumeAccountReport() {
+  const A = window.WS_AUTH;
+  const token = A && A.getSessionToken ? await A.getSessionToken() : null;
+  if (!token) return { ok: false, error: "Sign in first — your evidence reports live on your account." };
+  const idem = (window.crypto && window.crypto.randomUUID)
+    ? window.crypto.randomUUID()
+    : ("pack-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+  try {
+    const res = await fetch("/api/evidence-usage", {
+      method: "POST",
+      headers: { "content-type": "application/json",
+        Authorization: "Bearer " + token },
+      body: JSON.stringify({ idempotency_key: idem }),
+    });
+    const data = await res.json().catch(function () { return {}; });
+    if (!res.ok) return { ok: false, error: data.error || "Evidence reports are not available on this account." };
+    return { ok: true, source: data.allowance_source || "account" };
+  } catch (e) {
+    return { ok: false, error: "Could not reach the server to count this report — the pack was not built." };
+  }
+}
 async function onEvidenceClick(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   const records = currentRecords();
@@ -197,7 +218,29 @@ async function onEvidenceClick(ev) {
   const LIC = window.WAYBACK_LICENCE;
   const caps = LIC.planCaps(currentTier());
   const EV = window.WS_EVIDENCE;
-  if (EV) {
+  // Pass holders (tier caps include 0, pass includes 1) and
+  // Studio subscribers (10/month server-side, no licence key)
+  // consume the account allowance; one-time Studio keeps the
+  // local-first count mirrored to the server from the dashboard.
+  let accountSource = null;
+  try {
+    const A = window.WS_AUTH;
+    const pass = A && A.pass && A.passTier && A.passTier() ? A.pass() : null;
+    const subTier = A && A.subscriptionTier ? A.subscriptionTier() : null;
+    const passOnly = !caps.evidence_reports && pass && pass.reports_included > 0;
+    const subOnly = caps.evidence_reports > 0 && subTier === "studio" && !licenceKey();
+    if (passOnly || subOnly) {
+      const res = await consumeAccountReport();
+      if (!res.ok) {
+        showDlg("Evidence pack unavailable", res.error + " See the Pricing page for Studio (10 reports) and pass options.");
+        return;
+      }
+      accountSource = res.source;
+    }
+  } catch (e) { /* fall through to local gating */ }
+  if (accountSource) {
+    // counted on the server above
+  } else if (EV) {
     const res = EV.logReport(localStorage, licenceKey(), caps.evidence_reports);
     if (!res.ok) {
       showDlg("Evidence pack unavailable", res.reason + " See the Pricing page for Studio (10 reports) and extra-report options.");
@@ -222,7 +265,12 @@ async function onEvidenceClick(ev) {
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
     showDlg("Evidence pack downloaded", pack.filename + " — " + pack.manifest.counts.records + " record(s)" +
       (pack.manifest.counts.deleted ? ", " + pack.manifest.counts.deleted + " deleted" : "") +
-      ". Verify it with sha256sum -c manifest.sha256 after unzipping. The report was logged against your Studio pack (counted on this device).");
+      ". Verify it with sha256sum -c manifest.sha256 after unzipping. " +
+      (accountSource === "pass"
+        ? "The report was counted against your pass on the server."
+        : accountSource
+          ? "The report was counted against your account allowance on the server."
+          : "The report was logged against your Studio pack (counted on this device)."));
   } catch (e) {
     showDlg("Evidence pack could not be built", e.message);
   }

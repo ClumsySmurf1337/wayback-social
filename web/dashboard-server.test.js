@@ -55,7 +55,7 @@ function makeEl() {
 // document/localStorage/fetch at call time (not load time), but
 // its state (serverUsed, lastLocal) lives in the module closure,
 // so the require cache is cleared between tests.
-function freshCtx({ fetchImpl, tier, key, localUsed } = {}) {
+function freshCtx({ fetchImpl, tier, key, localUsed, auth } = {}) {
   const store = makeStore();
   if (tier) store.setItem("ws_licence_tier", tier);
   if (key) store.setItem("ws_licence", key);
@@ -91,6 +91,7 @@ function freshCtx({ fetchImpl, tier, key, localUsed } = {}) {
   };
   global.window = {
     WS_EVIDENCE: EV,
+    WS_AUTH: auth || null,
     WAYBACK_LICENCE: LIC,
     crypto: { randomUUID: () => "idem-test-1" },
     open: (url, target) => { opened.push({ url, target }); },
@@ -249,6 +250,38 @@ async function main() {
     checkHas("portal 401: says sign in first",
       badKey.els["billing-portal-status"].textContent, "Sign in first");
     check("portal 401: nothing opened", badKey.opened.length, 0);
+  }
+
+  // --- sample pass tile: 0/1 pass quota, never 0/0 ----------------
+  {
+    const pass = { kind: "sample", tier: "starter", status: "active",
+      reports_included: 1, reports_used: 0, reports_remaining: 1 };
+    const auth = {
+      isSignedIn: () => true,
+      effectiveTier: () => "starter",
+      pass: () => pass, passTier: () => "starter",
+      subscriptionTier: () => null, linkedTier: () => null,
+      getSessionToken: async () => "tok",
+    };
+    const ctx = freshCtx({ tier: "starter", auth });
+    ctx.usageDivs[2].textContent = "0 / 0evidence-pack reports used";
+    ctx.setFetch(async (url, opts) => {
+      if (opts && opts.method === "POST") {
+        return { ok: true, status: 200, json: async () => ({
+          ok: true, used: 1, included: 1, remaining: 0, source: "server",
+          pass: { ...pass, reports_used: 1, reports_remaining: 0 } }) };
+      }
+      return { ok: true, status: 200, json: async () => ({
+        used: 0, included: 1, remaining: 1, source: "server", pass }) };
+    });
+    await ctx.mod.refreshServerUsage();
+    checkHas("sample pass: tile shows 0/1", ctx.evidenceDiv().innerHTML, "<b>0 / 1</b>");
+    checkHas("sample pass: tile label is plain pass label",
+      ctx.evidenceDiv().innerHTML, "evidence reports used (pass)");
+    const logged = await ctx.mod.logAccountReport();
+    check("sample pass: account log ok", logged.ok, true);
+    checkHas("sample pass: tile shows 1/1 after log",
+      ctx.evidenceDiv().innerHTML, "<b>1 / 1</b>");
   }
 
   console.log(`\n${checks - failures}/${checks} checks passed`);

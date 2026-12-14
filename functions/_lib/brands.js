@@ -10,7 +10,7 @@ export const BRANDS = {
     "canonical": "https://deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — ArchiveCheck",
     "favicon": "/favicon-apex.svg",
-    "footer": "ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
+    "footer": "ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "What did they post — and what did they delete?",
     "jsonLdName": "ArchiveCheck",
     "key": "apex",

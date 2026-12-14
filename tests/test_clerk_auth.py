@@ -183,8 +183,9 @@ const jwt = jwtHead + "." + jwtBody + "." +
 const jwks = {{keys: [{{...rsa.publicKey.export({{format:"jwk"}}), kid:"test-key-1", alg:"RS256", use:"sig"}}]}};
 const rows = new Map();
 const db = {{ prepare: (sql) => ({{ bind: (...a) => ({{
-  first: async () => rows.get(a[0]) || null,
-  run: async () => {{ rows.set(a[0], {{tier: a[3], email: a[1]}}); return {{success:true}}; }},
+  first: async () => sql.includes("FROM licences")
+    ? {{tier: "studio", status: "active"}} : (rows.get(a[0]) || null),
+  run: async () => {{ rows.set(a[0], {{tier: a[3], email: a[1], licence_key_hash: a[2]}}); return {{success:true}}; }},
 }})}})}};
 globalThis.fetch = async (url) => {{
   if (String(url).includes("/.well-known/jwks.json"))

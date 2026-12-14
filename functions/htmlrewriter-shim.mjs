@@ -34,6 +34,8 @@ function parseSelector(selector) {
   if (selector.startsWith(".")) {
     return { tag: null, cls: selector.slice(1), attrs: [] };
   }
+  const bare = selector.match(/^\[([\w:-]+)\]$/);
+  if (bare) return { tag: null, cls: null, attrs: [{ name: bare[1], value: null }] };
   const m = selector.match(/^([a-zA-Z][\w-]*)((?:\[[\w:-]+="[^"]*"\])*)$/);
   if (!m) throw new Error("unsupported selector in test shim: " + selector);
   const attrs = [...m[2].matchAll(/\[([\w:-]+)="([^"]*)"\]/g)]
@@ -47,7 +49,7 @@ function matches(attrs, tag, sel) {
     const cls = (attrs.get("class") || "").split(/\s+/);
     if (!cls.includes(sel.cls)) return false;
   }
-  for (const a of sel.attrs || []) if (attrs.get(a.name) !== a.value) return false;
+  for (const a of sel.attrs || []) { if (a.value === null ? !attrs.has(a.name) : attrs.get(a.name) !== a.value) return false; }
   return true;
 }
 
@@ -75,16 +77,22 @@ function applyHandler(html, selector, handler) {
       return `<${sel.tag}${serializeAttrs(attrs)}>`;
     });
   }
-  // Container elements. Class-only selectors in our use are <p class="sub">.
-  const tag = sel.tag || "p";
-  const re = new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)<\\/${tag}\\s*>`, "gi");
-  return html.replace(re, (whole, attrStr, inner) => {
+  // Container elements. Class-only selectors in our use are <p class="sub">;
+  // bare [attr] selectors match any tag (e.g. <span data-brand-footer>).
+  const tag = sel.tag || (sel.cls ? "p" : "span"); // bare [attr] use is <span data-brand-footer>
+  const re = tag
+    ? new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)<\\/${tag}\\s*>`, "gi")
+    : /<([a-zA-Z][\w-]*)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi;
+  return html.replace(re, (whole, a1, a2, a3) => {
+    const attrStr = tag ? a1 : a2;
+    const inner = tag ? a2 : a3;
+    const tagName = tag || a1.toLowerCase();
     const attrs = parseAttrs(attrStr);
-    if (!matches(attrs, tag, sel)) return whole;
+    if (!matches(attrs, tagName, sel)) return whole;
     let current = inner;
     const endTagCbs = [];
     const el = {
-      tagName: tag,
+      tagName,
       getAttribute: (n) => (attrs.has(n) ? attrs.get(n) : null),
       setAttribute: (n, v) => attrs.set(n, v),
       removeAttribute: (n) => attrs.delete(n),
@@ -118,7 +126,7 @@ function applyHandler(html, selector, handler) {
         },
       });
     }
-    return `<${tag}${serializeAttrs(attrs)}>${current}</${tag}>`;
+    return `<${tagName}${serializeAttrs(attrs)}>${current}</${tagName}>`;
   });
 }
 

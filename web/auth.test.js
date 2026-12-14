@@ -140,6 +140,17 @@ async function main() {
     current_period_end: Math.floor(Date.now() / 1000) + 3600 }));
   check("canceled + period running: sub tier kept", A.subscriptionTier() === "studio");
   check("effectiveTier max(linked, sub)", A.effectiveTier() === "studio");
+  store4.set("ws_subscription", JSON.stringify({ tier: "pro", status: "past_due",
+    current_period_end: Math.floor(Date.now() / 1000) - 86400,
+    grace_until: Math.floor(Date.now() / 1000) + 6 * 86400 }));
+  check("past_due inside grace: sub tier kept", A.subscriptionTier() === "pro");
+  store4.set("ws_subscription", JSON.stringify({ tier: "pro", status: "past_due",
+    current_period_end: Math.floor(Date.now() / 1000) - 8 * 86400,
+    grace_until: Math.floor(Date.now() / 1000) - 86400 }));
+  check("past_due grace over: no sub tier", A.subscriptionTier() === null);
+  store4.set("ws_subscription", JSON.stringify({ tier: "pro", status: "unpaid",
+    current_period_end: Math.floor(Date.now() / 1000) + 86400 }));
+  check("unpaid: no sub tier", A.subscriptionTier() === null);
 
   await A.signOut();
   check("sign out clears subscription", A.subscription() === null);

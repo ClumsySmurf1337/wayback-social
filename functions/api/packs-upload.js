@@ -24,6 +24,7 @@
 import { verifyKey, keyHash } from "../_lib/dp2.js";
 import { SUSPENDED_ERROR, suspensionForKey } from "../_lib/suspension.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
+import { resolvePackOwner } from "../_lib/pack-auth.js";
 
 export const MAX_PACK_BYTES = 10 * 1024 * 1024;
 export const PACK_QUOTA_MONTHLY = { free: 5, starter: 20, pro: 50, studio: 100 };
@@ -103,6 +104,27 @@ async function verifyLicence(env, key) {
   return { tier: check.tier, status, hash };
 }
 
+// Key auth (CLI / licence buyers) or signed-in account auth
+// (subscription/pass holders have no key — cloud packs are sold
+// with subscriptions). Account owner resolution + suspension /
+// revoked checks live in _lib/pack-auth.js, shared with
+// list/download so all three agree on the owner hash.
+async function verifyAuth(env, request, key) {
+  if (key) return verifyLicence(env, key);
+  if (!request.headers.get("Authorization")) {
+    return { response: json({ error: "missing key" }, 400) };
+  }
+  const owner = await resolvePackOwner(env, request, null);
+  if (owner.error) {
+    return { response: json({ ok: false, valid: false,
+      tier: owner.tier || null, error: owner.error,
+      reason: owner.error,
+      ...(owner.linked === false ? { linked: false } : {}) },
+      owner.status || 401) };
+  }
+  return { tier: owner.tier, status: "active", hash: owner.hash, via: owner.via };
+}
+
 function validateSizeSha(size, sha256) {
   if (!Number.isInteger(size) || size < 1 || size > MAX_PACK_BYTES) {
     return json({ error: `size must be 1..${MAX_PACK_BYTES} bytes`, max_bytes: MAX_PACK_BYTES }, 400);
@@ -138,7 +160,7 @@ async function handlePost(request, env) {
   const sha256 = asString(body?.sha256).trim().toLowerCase();
   const bad = validateSizeSha(size, sha256);
   if (bad) return bad;
-  const auth = await verifyLicence(env, asString(body?.key).trim());
+  const auth = await verifyAuth(env, request, asString(body?.key).trim());
   if (auth.response) return auth.response;
   if (!env.PACKS) return noStorage(auth);
   const objectKey = objectKeyFor(auth.tier, auth.hash, sha256);
@@ -152,8 +174,10 @@ async function handlePost(request, env) {
     retention_days: RETENTION_DAYS[auth.tier] ?? 365,
     method: "PUT", quota: quotaInfo,
     required_headers: { "Content-Type": "application/zip",
-      "x-licence-key": "<your DP2 key>", "x-pack-sha256": sha256,
-      "x-pack-size": String(size) },
+      ...(auth.via === "account"
+        ? { Authorization: "Bearer <your session token>" }
+        : { "x-licence-key": "<your DP2 key>" }),
+      "x-pack-sha256": sha256, "x-pack-size": String(size) },
     note: "PUT the ZIP bytes to upload_url with the required headers; "
       + "size and SHA-256 of the bytes must match this declaration.",
   });
@@ -164,7 +188,8 @@ async function handlePut(request, env) {
   const size = Number(request.headers.get("x-pack-size"));
   const bad = validateSizeSha(size, sha256);
   if (bad) return bad;
-  const auth = await verifyLicence(env, asString(request.headers.get("x-licence-key")).trim());
+  const auth = await verifyAuth(env, request,
+    asString(request.headers.get("x-licence-key")).trim());
   if (auth.response) return auth.response;
   if (!env.PACKS) return noStorage(auth);
   const buf = await request.arrayBuffer();

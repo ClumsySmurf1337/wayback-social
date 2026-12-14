@@ -110,18 +110,36 @@ async function subscriptionState(env, session, licenceTier) {
       clerkUserId: session.userId, email: session.email,
     });
     const effective = maxTier(eff ? eff.tier : licenceTier, pass ? pass.tier : "free");
-    if (!row) {
+    // No entitled subscription: still report the latest row so the
+    // dashboard can say "canceled / past_due / ended" instead of
+    // silently showing Free. auth.js subscriptionTier() applies
+    // the same entitlement windows client-side, so an ended row
+    // grants no caps.
+    let shown = row;
+    if (!shown) {
+      try {
+        shown = await env.DB.prepare(
+          `SELECT tier, status, billing_period, current_period_end,
+                  cancel_at_period_end, grace_until
+           FROM subscriptions
+           WHERE clerk_user_id = ? OR (clerk_user_id IS NULL AND lower(email) = lower(?))
+           ORDER BY updated_at DESC LIMIT 1`
+        ).bind(session.userId, session.email || "").first();
+      } catch (e) { shown = null; }
+    }
+    if (!shown) {
       return { effective_tier: effective, subscription: null, pass: passState(pass) };
     }
+    const row2 = shown;
     return {
       effective_tier: effective,
       subscription: {
-        tier: row.tier,
-        status: row.status,
-        billing_period: row.billing_period,
-        current_period_end: row.current_period_end,
-        cancel_at_period_end: !!row.cancel_at_period_end,
-        grace_until: row.grace_until || null,
+        tier: row2.tier,
+        status: row2.status,
+        billing_period: row2.billing_period,
+        current_period_end: row2.current_period_end,
+        cancel_at_period_end: !!row2.cancel_at_period_end,
+        grace_until: row2.grace_until || null,
       },
       pass: passState(pass),
     };
@@ -182,18 +200,40 @@ export async function onRequest(context) {
       const row = await env.DB.prepare(
         "SELECT tier, email, licence_key_hash FROM users WHERE clerk_user_id = ?"
       ).bind(session.userId).first();
-      const sub = await subscriptionState(env, session, row ? row.tier : "free");
+      // A refunded/revoked/suspended licence no longer entitles:
+      // users.tier is a cache the refund webhook does not clear,
+      // so the licences row decides (same rule as tier.js).
+      let licenceTier = row ? row.tier : "free";
+      let licenceStatus = null;
+      if (row && row.licence_key_hash) {
+        try {
+          const lic = await env.DB.prepare(
+            "SELECT tier, status FROM licences WHERE key_hash = ?"
+          ).bind(row.licence_key_hash).first();
+          if (lic) {
+            licenceStatus = lic.status;
+            licenceTier = lic.status === "active" ? lic.tier : "free";
+          }
+        } catch (e) { /* no licences table: cached tier stands */ }
+      } else if (row && !row.licence_key_hash) {
+        licenceTier = "free"; // users.tier without a key is not a licence
+      }
+      const sub = await subscriptionState(env, session, licenceTier);
       if (!row) {
         return json({
           linked: false, tier: null, email: session.email,
           effective_tier: sub.effective_tier, subscription: sub.subscription, pass: sub.pass,
         });
       }
-      const seats = row.licence_key_hash
-        ? await seatState(env, row.licence_key_hash, row.tier, null, session.userId)
+      const seats = row.licence_key_hash && licenceTier !== "free"
+        ? await seatState(env, row.licence_key_hash, licenceTier, null, session.userId)
         : null;
       return json({
-        linked: true, tier: row.tier, email: row.email,
+        linked: !!row.licence_key_hash,
+        tier: licenceTier === "free" ? null : licenceTier,
+        email: row.email,
+        ...(licenceStatus && licenceStatus !== "active"
+          ? { licence_status: licenceStatus } : {}),
         effective_tier: sub.effective_tier, subscription: sub.subscription, pass: sub.pass,
         ...(seats ? { seats: { used: seats.used, included: seats.included } } : {}),
       });
@@ -220,6 +260,18 @@ export async function onRequest(context) {
       if ((await suspensionForKey(env.DB, hash, session.email)).suspended) {
         return json({ ok: false, error: SUSPENDED_ERROR }, 403);
       }
+      // A refunded/revoked licence cannot be (re)linked to regain
+      // caps — signature alone is not entitlement once D1 knows
+      // the key. No row = minted before the sync; link stands.
+      try {
+        const lic = await env.DB.prepare(
+          "SELECT status FROM licences WHERE key_hash = ?"
+        ).bind(hash).first();
+        if (lic && lic.status !== "active") {
+          return json({ ok: false, licence_status: lic.status,
+            error: `this licence is ${lic.status} — it no longer unlocks a plan` }, 403);
+        }
+      } catch (e) { /* no licences table: signature stands */ }
       // Seats: a NEW account on this key needs a free seat;
       // re-linking an account already counted always works.
       const seats = await seatState(env, hash, check.tier, check.scheme, session.userId);

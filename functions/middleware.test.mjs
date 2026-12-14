@@ -229,7 +229,8 @@ for (const [host, key] of HOSTS) {
   }
   check(`${host} / h1 wordmark`, h1Of(index.text), brand.wordmarkHtml);
   check(`${host} / .sub tagline`, subOf(index.text), brand.tagline);
-  check(`${host} / footer`, footerOf(index.text), brand.footer);
+  check(`${host} / footer brand line`, footerOf(index.text).includes(brand.footer), true);
+  check(`${host} / footer operator+legal`, footerOf(index.text).includes("Operated by Northforge Labs LLC") && footerOf(index.text).includes("/terms.html") && footerOf(index.text).includes("/privacy.html"), true);
   if (production) {
     check(`${host} / canonical (production)`, canonicalOf(index.text), brand.canonical);
     check(`${host} / og:url (production)`, metaContent(index.text, "og:url"), brand.canonical);
@@ -395,8 +396,8 @@ check("404-status unknown path title branded", unknown.text.includes("<title>Pag
   // footerOf() matches the FIRST <footer in the text, which here is the
   // one inside the HTML comment — so assert on the real footer element
   // directly instead of through the helper.
-  check("real footer still rewritten",
-    out.text.includes("<footer>" + serverBrands.BRANDS.apex.footer + "</footer>"), true);
+  check("legacy footer without brand span untouched",
+    out.text.includes("<footer>old footer</footer>"), true);
   check("comment with fake <footer> survives",
     out.text.includes("comment with a <footer> in it"), true);
 }

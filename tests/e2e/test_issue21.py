@@ -39,7 +39,7 @@ def test_issue21_exact_case_juliawalterz(page, dev_server):
     goto_app(page)
     # Context: signed out, free tier, app. brand.
     assert page.evaluate("localStorage.getItem('ws_licence')") is None
-    assert "Free tier" in page.locator("#tier-badge").inner_text()
+    assert "Free plan" in page.locator("#tier-badge").inner_text()
     # Brand context: the page was served as app. (DeletedProof) — the
     # server-side injection is proven by the raw-HTML matrix
     # (docs/push-readiness.md §1). In the browser, branding.js

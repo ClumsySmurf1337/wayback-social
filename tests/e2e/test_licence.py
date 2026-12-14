@@ -54,7 +54,7 @@ def test_pro_licence_unlocks_pro_tier_on_index(page):
     key = mint("pro")
     goto(page)
     require_feature(page, "#tier-badge", "Licence UI (v1.5)")
-    assert "Free tier" in page.locator("#tier-badge").inner_text()
+    assert "Free plan" in page.locator("#tier-badge").inner_text()
     assert page.locator("#json").is_disabled(), "JSON export must be disabled on Free"
     status = verify_on_page(page, key)
     assert "Pro Pack" in status, status
@@ -73,7 +73,7 @@ def test_bad_licence_key_rejected(page):
     require_feature(page, "#tier-badge", "Licence UI (v1.5)")
     status = verify_on_page(page, "DP1-PRO-AAAAAAAAAAAAAAAA-00000000")
     assert "Invalid key" in status, status
-    assert "Free tier" in page.locator("#tier-badge").inner_text()
+    assert "Free plan" in page.locator("#tier-badge").inner_text()
 
 
 def test_licence_clear_returns_to_free(page):
@@ -84,7 +84,7 @@ def test_licence_clear_returns_to_free(page):
     assert "Starter" in page.locator("#tier-badge").inner_text()
     page.click("#licence-clear")
     assert "Licence removed" in page.locator("#licence-status").inner_text()
-    assert "Free tier" in page.locator("#tier-badge").inner_text()
+    assert "Free plan" in page.locator("#tier-badge").inner_text()
     assert "25" in page.locator("#limit-label").inner_text()
 
 

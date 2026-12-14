@@ -42,7 +42,7 @@ import { verifyLicenceKey } from "./verify-key.js";
 import { keyHash } from "./dp2.js";
 import { verifyClerkSession, bearerToken } from "./clerk-session.js";
 import { effectiveTier } from "./subscription.js";
-import { isUserSuspended } from "./suspension.js";
+import { isUserSuspended, suspensionForKey } from "./suspension.js";
 import { activePass } from "./passes.js";
 
 // find_networks = networks whose broad-search RESULTS are shown
@@ -87,7 +87,7 @@ async function licenceRow(env, hash) {
   if (!env || !env.DB || !hash) return null;
   try {
     return await env.DB.prepare(
-      "SELECT tier, status FROM licences WHERE key_hash = ?")
+      "SELECT tier, status, email FROM licences WHERE key_hash = ?")
       .bind(hash).first();
   } catch (e) {
     return null; // table missing / D1 hiccup — signature still counts
@@ -102,6 +102,13 @@ async function tierFromLicence(env, key) {
   const row = await licenceRow(env, hash);
   if (row && row.status !== "active") {
     return { flag: "licence_" + row.status, licenceKeyHash: hash };
+  }
+  // Account suspension behind an otherwise-active licence (linked
+  // user row / buyer email) also drops the key path to free —
+  // otherwise a suspended account keeps paid caps via its key.
+  if (row && env && env.DB
+      && (await suspensionForKey(env.DB, hash, row.email)).suspended) {
+    return { flag: "licence_suspended", licenceKeyHash: hash };
   }
   return result(row ? row.tier : check.tier, "licence",
     { licenceKeyHash: hash });

@@ -4,7 +4,7 @@
  * swaps title / meta / wordmark / tagline / accent / preset on a fake DOM.
  */
 "use strict";
-const { resolveBrand, getBrand, applyBranding, BRANDS, previewBrand, isStagingHost } = require("./branding.js");
+const { resolveBrand, getBrand, applyBranding, BRANDS, previewBrand, isStagingHost, mountBrandPreview, persistBrandPreview } = require("./branding.js");
 
 let failures = 0;
 function check(label, actual, expected) {
@@ -87,7 +87,7 @@ function fakeDoc(hostname, fullPage) {
     querySelector(sel) {
       if (sel === "h1") return els.h1;
       if (sel === ".sub") return els.sub;
-      if (sel === "footer") return els.footer;
+      if (sel === "footer" || sel === "[data-brand-footer]") return els.footer;
       if (sel === ".nav-wordmark") return els.nav;
       if (sel === 'script[type="application/ld+json"]') return els.ld;
       if (sel.startsWith('button[data-preset="')) {
@@ -148,7 +148,7 @@ for (const [host, key] of [
   check("non-full " + host + " title untouched", doc.title, "Pricing — ArchiveCheck");
   check("non-full " + host + " h1 untouched", doc._els.h1.innerHTML, "Pricing");
   check("non-full " + host + " tagline untouched", doc._els.sub.textContent, "");
-  check("non-full " + host + " footer untouched", doc._els.footer.textContent, "");
+  check("non-full " + host + " footer brand line", doc._els.footer.textContent, brand.footer);
   check("non-full " + host + " meta untouched", doc._metas['meta[name="description"]'], undefined);
   check("non-full " + host + " nav wordmark", doc._els.nav.innerHTML, brand.wordmarkHtml);
   check("non-full " + host + " accent var",
@@ -170,7 +170,31 @@ check("preview ignored on prod", resolveBrand("deletedproof.northforgelabs.dev",
 check("preview ignored on prod sub", resolveBrand("app.deletedproof.northforgelabs.dev", "?brand=legal"), "app");
 check("preview invalid ignored", previewBrand("develop.deletedproof.pages.dev", "?brand=nope"), null);
 check("staging host pages.dev", isStagingHost("develop.deletedproof.pages.dev"), true);
+check("staging host hash preview", isStagingHost("abc123.deletedproof.pages.dev"), true);
 check("staging host prod false", isStagingHost("deletedproof.northforgelabs.dev"), false);
+// deletedproof.pages.dev is the Pages production alias (main), not staging.
+check("prod pages.dev not staging", isStagingHost("deletedproof.pages.dev"), false);
+check("preview ignored on prod pages.dev", resolveBrand("deletedproof.pages.dev", "?brand=legal"), "apex");
+check("previewBrand null on prod pages.dev", previewBrand("deletedproof.pages.dev", "?brand=legal"), null);
+check("mount selector null on prod pages.dev",
+  mountBrandPreview({ body: {}, createElement: () => ({}) }, "deletedproof.pages.dev", ""), null);
+// ?brand= persists across internal nav links on staging only.
+{
+  const mk = (href) => ({ _href: href, getAttribute() { return this._href; },
+    setAttribute(k, v) { this._href = v; } });
+  const links = [mk("/pricing.html"), mk("guides/?x=1#top"), mk("#main"),
+    mk("mailto:sales@example.com"), mk("https://example.com/")];
+  const doc = { location: { href: "https://develop.deletedproof.pages.dev/?brand=legal" },
+    querySelectorAll: () => links };
+  check("persist changed count", persistBrandPreview(doc, "develop.deletedproof.pages.dev", "?brand=legal"), 2);
+  check("persist pricing", links[0]._href, "/pricing.html?brand=legal");
+  check("persist guides keeps params/hash", links[1]._href, "/guides/?x=1&brand=legal#top");
+  check("persist anchor untouched", links[2]._href, "#main");
+  check("persist mailto untouched", links[3]._href, "mailto:sales@example.com");
+  check("persist external untouched", links[4]._href, "https://example.com/");
+  check("persist no-op on prod pages.dev",
+    persistBrandPreview(doc, "deletedproof.pages.dev", "?brand=legal"), 0);
+}
 for (const [key, b] of Object.entries(BRANDS)) {
   check("brand " + key + " favicon", b.favicon, "/favicon-" + key + ".svg");
   check("brand " + key + " ogImage ends", b.ogImage.endsWith("/og-" + key + ".png"), true);
