@@ -143,7 +143,10 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs, broadSe
   // Without this, parallel patterns double-count.
   const broad = broadSession ? { session: broadSession, network: net } : null;
   const add = (rows, source) => {
-    if (rows.lockedCount) count += rows.lockedCount; // server-locked: count only, no rows sent
+    // Server-locked: count only, no rows sent. Cap at limit —
+    // per-pattern locked counts otherwise double-count past the
+    // cap (YouTube showed 20 at limit 10, 2026-12-14 benchmark).
+    if (rows.lockedCount) count = Math.min(limit, count + rows.lockedCount);
     for (const r of rows) {
       const alias = (typeof window !== "undefined") && window.WS_URL_ALIAS;
       const k = alias ? alias.dedupKey(r[1], r[2]) : r[1] + "|" + r[2];
@@ -184,17 +187,32 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs, broadSe
   // Patterns now run in parallel inside the slice: same patterns,
   // same limit/from/to, each gets the full slice.
   let primaryAnswered = false;
+  // Early exit (2026-12-14 benchmark): once count reaches the cap,
+  // remaining patterns only burn the slice (X had 10 rows at 26s,
+  // waited to 54s for a timeout). Abort them; that abort is not a
+  // failure and not a user Stop.
+  const earlyCtrl = new AbortController();
+  let earlyExit = false;
+  if (signal) {
+    if (signal.aborted) earlyCtrl.abort();
+    else signal.addEventListener("abort", () => earlyCtrl.abort(), { once: true });
+  }
+  const primarySignal = earlyCtrl.signal;
   const primaryResults = await Promise.all(NETWORKS[net].patterns.map(async (pat) => {
     try {
-      const rows = await fetchPatternTimed(pat, id, limit, from, to, signal, primaryRemaining(), broad);
+      const rows = await fetchPatternTimed(pat, id, limit, from, to, primarySignal, primaryRemaining(), broad);
+      answered = true; primaryAnswered = true; add(rows, "wayback");
+      if (count >= limit && !earlyExit) { earlyExit = true; earlyCtrl.abort(); }
       return { rows };
     } catch (e) { return { error: e }; }
   }));
   for (const r of primaryResults) {
     if (r.error) {
-      if (r.error.name === "AbortError") throw r.error;
-      failedPatterns += 1;
-    } else { answered = true; primaryAnswered = true; add(r.rows, "wayback"); }
+      if (r.error.name === "AbortError") {
+        if (signal && signal.aborted) throw r.error;
+        if (!earlyExit) failedPatterns += 1;
+      } else failedPatterns += 1;
+    }
   }
   // Coverage fallback + specialist merge: single search merges
   // the specialist sources (social/full-text) even when the
@@ -217,7 +235,7 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs, broadSe
         await Promise.all(pats.map(async (pat) => {
           if (Date.now() >= deadline) { failedPatterns += 1; return; }
           try {
-            const rows = await mod[fn]({ pattern: pat, handle: id, limit, from, to, broad }, signal, remaining());
+            const rows = await mod[fn]({ mode: "cdx", pattern: pat, handle: id, limit, from, to, broad }, signal, remaining());
             ok = true; answered = true; add(rows, source);
           } catch (e) {
             if (e && e.name === "AbortError") throw e;

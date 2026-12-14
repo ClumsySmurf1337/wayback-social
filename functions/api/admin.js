@@ -45,11 +45,13 @@ import { checkRateLimit } from "../_lib/rate-limit.js";
 import {
   listBrands, updateBrand, resetBrand,
 } from "../_lib/brand-registry.js";
+import { resendCheck } from "../_lib/resend-check.js";
 
 const ACTIONS = [
   "suspend_user", "unsuspend_user",
   "suspend_licence", "unsuspend_licence", "status",
   "brand_list", "brand_update", "brand_reset",
+  "resend_check",
 ];
 
 function json(body, status = 200) {
@@ -216,6 +218,15 @@ export async function onRequest(context) {
         }
         return json({ ok: false, error: msg }, 400);
       }
+    }
+    if (action === "resend_check") {
+      // Domain status + optional verify trigger + optional test
+      // send to the fixed admin recipient (see resend-check.js).
+      const result = await resendCheck(env, {
+        verify: body.verify === true,
+        testEmail: body.test_email === true,
+      });
+      return json({ action, ...result }, result.ok ? 200 : 503);
     }
     if (action === "status") {
       if (!email) return json({ ok: false, error: "status needs an email" }, 400);

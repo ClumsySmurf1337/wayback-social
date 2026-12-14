@@ -221,11 +221,11 @@ window.WAYBACK_SOCIAL_CONFIG = {
   // Official test site keys (Cloudflare docs): always-pass
   // 1x00000000000000000000AA, always-block 2x00000000000000000000AB,
   // force-challenge 3x00000000000000000000FF.
-  // DISABLED 2026-12-11 (John's call): the widget never completes
-  // ("Turnstile challenge error", free search down since 2026-11-27),
-  // so the bot check is off until the widget config is sorted.
-  // Pairs with TURNSTILE_DISABLED=1 in Pages env vars (both envs),
-  // which makes /api/config report no site key and the proxies skip
-  // verification. Re-enable: remove that env var + enabled:true here.
-  TURNSTILE: { site_key: "0x4AAAAAAGV8UGE-2rGL9e1L", enabled: false },
+  // RE-ENABLED 2026-12-14: widget domains now cover apex + all
+  // branded subdomains + pages.dev (the missing domains were the
+  // 2026-11-27 "Turnstile challenge error"), secret rotated and
+  // re-paired in Pages env, TURNSTILE_DISABLED removed. Kill-switch
+  // if it breaks again: set TURNSTILE_DISABLED=1 in Pages env
+  // (both envs) + enabled:false here.
+  TURNSTILE: { site_key: "0x4AAAAAAGV8UGE-2rGL9e1L", enabled: true },
 };

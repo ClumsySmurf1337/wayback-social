@@ -74,7 +74,7 @@
     var u;
     if (usingProxy) {
       u = new URL(cfg.ARQUIVO_PROXY, location.href);
-      u.searchParams.set("mode", opts.mode);
+      u.searchParams.set("mode", opts.mode || "cdx");
       if (opts.mode === "keyword") {
         u.searchParams.set("q", opts.keyword);
         u.searchParams.set("handle", opts.handle);
