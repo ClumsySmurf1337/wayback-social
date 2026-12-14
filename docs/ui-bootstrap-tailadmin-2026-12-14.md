@@ -77,3 +77,24 @@ local dashboard shot shows guest card only because Clerk is
 unreachable in dev (unconfigured = confirmed state, not a flash) —
 loading-state proof: hint=in, state=loading, skeleton shown, no
 Sign in button visible, nav "My account".
+
+## Dashboard landing, tailored (asset 20261214s)
+John: dashboard like demo.tailadmin.com, shadcn create preset as
+reference, tailored to ArchiveCheck — not demo content.
+- TailAdmin demo mapped to real data: sidebar (now with icons) +
+  topbar title/quick actions (New search/Research/Upgrade), KPI
+  cards (searches, captures cap, text fetches, evidence, seats —
+  label/number/sub, tabular nums), Statistics area chart (real
+  local history), Evidence target card (real used/included bar),
+  Recent searches table, account/billing/packs cards below.
+- shadcn evaluated as its own system: React + Tailwind + Radix/
+  Base UI, copy-paste registry, semantic CSS-var tokens, blocks
+  (dashboard-01 sidebar+chart+table). Adopting it = framework
+  rewrite of a vanilla multi-brand site — not justified. Adopted
+  its design language instead: semantic tokens (already brand
+  vars), single radius scale, subtle border + ring focus, muted
+  foreground hierarchy, skeleton loading, card-head title+desc.
+  The create preset page itself returned no readable content to
+  the fetcher, so no preset values were copied.
+- Bootstrap 5.3.9 remains the component layer (navbar/collapse,
+  cards, buttons, badges, forms, tables, progress, placeholder).

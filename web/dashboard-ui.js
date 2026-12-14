@@ -36,7 +36,8 @@
       wrap.id = "evidence-progress";
       wrap.innerHTML = '<div class="progress" role="progressbar" aria-label="Evidence reports used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><div class="progress-bar" style="width:' + (reduced ? pct : 0) + '%"></div></div>' +
         '<p class="muted">Evidence reports: ' + m[1] + " of " + m[2] + " used</p>";
-      usage.after(wrap);
+      var host = document.getElementById("evidence-target");
+      if (host) { host.innerHTML = ""; host.appendChild(wrap); } else usage.after(wrap);
       if (!reduced) requestAnimationFrame(function () {
         wrap.querySelector(".progress-bar").style.transition = "width .7s ease";
         wrap.querySelector(".progress-bar").style.width = pct + "%";
@@ -51,13 +52,16 @@
     try { history = JSON.parse(localStorage.getItem("ws_history") || "[]"); } catch (e) {}
     var vals = history.slice(0, 14).reverse().map(function (h) { return Number(h.captures) || 0; });
     if (vals.length < 2) { host.innerHTML = '<p class="muted">Captures per search will chart here after a few searches on this device.</p>'; return; }
-    var max = Math.max.apply(null, vals.concat([1])), w = 280, h = 56;
+    var max = Math.max.apply(null, vals.concat([1])), w = 560, h = 160;
     var pts = vals.map(function (v, i) {
       return (i * (w / (vals.length - 1))).toFixed(1) + "," + (h - 4 - (v / max) * (h - 10)).toFixed(1);
     }).join(" ");
-    host.innerHTML = '<p class="muted">Captures per recent search (this device)</p>' +
-      '<svg class="sparkline" viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="Captures per recent search: ' + vals.join(", ") + '">' +
-      '<polyline points="' + pts + '" fill="none" stroke="var(--brand-accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    var area = "0," + h + " " + pts + " " + w + "," + h;
+    host.innerHTML =
+      '<svg class="sparkline" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" role="img" aria-label="Captures per recent search: ' + vals.join(", ") + '">' +
+      '<polygon points="' + area + '" fill="var(--brand-accent)" opacity="0.14"/>' +
+      '<polyline points="' + pts + '" fill="none" stroke="var(--brand-accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>' +
+      '<p class="muted">Last ' + vals.length + ' searches · peak ' + max + ' captures</p>';
   }
   function enhance() {
     var usage = document.getElementById("usage");
