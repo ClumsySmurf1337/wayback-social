@@ -290,16 +290,25 @@ async function testProdGuard() {
  * signed in flips both (dashboard/research, 2026-12-12). --- */
 (function () {
   const dom = makeDom(["auth-area"]);
-  const req = { hidden: true }, guest = { hidden: false };
+  const req = { hidden: true }, guest = { hidden: false }, skel = { hidden: true };
   const signinBtn = {}, signupBtn = {};
   dom.querySelectorAll = function (sel) {
     return { "[data-auth-required]": [req], "[data-auth-guest]": [guest],
+             "[data-auth-loading]": [skel],
              "[data-auth-signin]": [signinBtn],
              "[data-auth-signup]": [signupBtn] }[sel] || [];
   };
   const Ui = loadUi(dom);
+  /* No Clerk report yet (status loading): NO login flash — guest
+   * prompt and account content both hidden, skeleton shown. */
+  Ui._setStatus("loading");
+  Ui.applyAuthGate();
+  check("gate: loading hides sign-in prompt (no login flash)", guest.hidden === true);
+  check("gate: loading hides account content", req.hidden === true);
+  check("gate: loading shows skeleton", skel.hidden === false);
   Ui._setClerk(fakeClerk({}));
   Ui.applyAuthGate();
+  check("gate: signed out hides skeleton", skel.hidden === true);
   check("gate: signed out hides account content", req.hidden === true);
   check("gate: signed out shows sign-in prompt", guest.hidden === false);
   check("gate: prompt buttons wired",

@@ -11,7 +11,7 @@ import { makeClerkToken, isJwksUrl, jwksResponse } from "./clerk-jwt-harness.mjs
 import assert from "node:assert/strict";
 import {
   PASS_DEFS, PassesTableMissing, activePass, grantPass,
-  passEntitlement, passState, revokePassByPaymentIntent, startTrial,
+  passEntitlement, passState, revokePassByPaymentIntent, startTrial, grantAdminStudio,
 } from "../_lib/passes.js";
 import { onRequest as trialEndpoint } from "./trial.js";
 import { resolveTier } from "../_lib/tier.js";
@@ -53,6 +53,7 @@ test("pass definitions match the #34 spec", () => {
       sample: ["starter", 1, 1, true, 50],
       taster: ["starter", 7, 1, true, 100],
       week_pro: ["pro", 7, 1, false, 500],
+      admin_grant: ["studio", 36500, 10000, true, 0],
     });
 });
 
@@ -299,4 +300,13 @@ test("tier resolution: active pass lifts Clerk tier, expired does not", async ()
   db.passes[0].expires_at = now - 1;
   const lapsed = await resolveTier(env, req);
   assert.equal(lapsed.tier, "free");
+});
+
+test("admin grant: studio, idempotent", async () => {
+  const db = makeStubDB();
+  const a = await grantAdminStudio(db, { clerkUserId: "user_admin", email: "clumsysmurf30@gmail.com" }, NOW);
+  assert.equal(a.pass.tier, "studio");
+  assert.equal(passEntitlement(a.pass, NOW + 10 * 365 * DAY), "studio");
+  const b = await grantAdminStudio(db, { clerkUserId: "user_admin", email: "clumsysmurf30@gmail.com" }, NOW);
+  assert.equal(b.duplicate, true);
 });

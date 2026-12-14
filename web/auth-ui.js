@@ -35,14 +35,36 @@
    * Pages ship them hidden, so there is no flash of account data
    * before Clerk loads. Guest prompt buttons opt in with
    * data-auth-signin / data-auth-signup. */
+  /* Effective UI auth state: Clerk's confirmed state, or the
+   * uiState override while loading/unconfigured. "loading" is the
+   * default until Clerk reports — guest/sign-in UI must NEVER show
+   * in that window (John 2026-12-14: dashboard flashed the login
+   * screen for a second on every swap). Skeleton placeholders
+   * ([data-auth-loading], Bootstrap placeholder-glow) show instead,
+   * and site.css enforces the same rules pre-JS via the
+   * data-auth-hint stamp from auth-hint.js. */
+  function authUiState() {
+    if (uiState) return uiState;
+    var st = A._state();
+    if (st.user) return "signed-in";
+    return st.status === "signed-out" ? "signed-out" : "loading";
+  }
   function applyAuthGate() {
     if (typeof document === "undefined" || !document.querySelectorAll) return;
-    var signedIn = !!A._state().user;
+    var state = authUiState();
+    try {
+      document.documentElement.setAttribute("data-auth-state", state);
+    } catch (e) {}
+    var signedIn = state === "signed-in";
+    var guest = state === "signed-out" || state === "unconfigured";
     document.querySelectorAll("[data-auth-required]").forEach(function (el) {
       el.hidden = !signedIn;
     });
     document.querySelectorAll("[data-auth-guest]").forEach(function (el) {
-      el.hidden = signedIn;
+      el.hidden = !guest;
+    });
+    document.querySelectorAll("[data-auth-loading]").forEach(function (el) {
+      el.hidden = state !== "loading";
     });
     document.querySelectorAll("[data-auth-signin]").forEach(function (el) {
       el.onclick = function () { openSignIn(); };
@@ -60,7 +82,8 @@
     else if (A._state().status === "signed-out" || uiState === "unconfigured") {
       nav.textContent = "Sign in"; nav.setAttribute("href", "/dashboard.html");
     }
-    // While loading, keep the hint-based label from branding.js.
+    // While loading, keep the hint-based label from branding.js;
+    // site.css keeps it invisible when the hint is unknown.
   }
   function renderAuth() {
     applyAuthGate();
@@ -74,7 +97,7 @@
       return;
     }
     if (st === "loading") {
-      area.innerHTML = '<span class="muted">Sign-in loading…</span>';
+      area.innerHTML = '<span class="placeholder-glow" aria-hidden="true"><span class="placeholder auth-skeleton-pill"></span></span><span class="visually-hidden">Checking your sign-in…</span>';
       return;
     }
     var user = A._state().user;
@@ -242,7 +265,8 @@
       uiState = "unconfigured";
       if (A._setStatus) A._setStatus("unconfigured");
       var area = document.getElementById("auth-area");
-      if (area) area.textContent = "Sign-in failed to load (" + e.message + ") — free search still works.";
+      if (area) area.textContent = "Sign-in couldn't load — free search still works. Refresh to retry.";
+      applyAuthGate();
     }
   }
 
@@ -301,6 +325,7 @@
   if (typeof document !== "undefined") {
     var boot = function () {
       var cfg = (typeof window !== "undefined" && window.WAYBACK_SOCIAL_CONFIG) || {};
+      renderAuth(); // stamp loading state + skeleton before any await
       initAuth(cfg);
     };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

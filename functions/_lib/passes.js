@@ -33,6 +33,8 @@ export const PASS_DEFS = {
   sample:   { tier: "starter", durationSeconds: 86400,     reports: 1, oncePerAccount: true,  priceCents: 50 },
   taster:   { tier: "starter", durationSeconds: 7 * 86400, reports: 1, oncePerAccount: true,  priceCents: 100 },
   week_pro: { tier: "pro",     durationSeconds: 7 * 86400, reports: 1, oncePerAccount: false, priceCents: 500 },
+  // Admin grant (John 2026-12-14): free full Studio, no Stripe.
+  admin_grant: { tier: "studio", durationSeconds: 100 * 365 * 86400, reports: 10000, oncePerAccount: true, priceCents: 0 },
 };
 // Kinds a Stripe checkout can grant (the trial is free/account-only).
 export const PAID_PASS_KINDS = ["sample", "taster", "week_pro"];
@@ -282,4 +284,18 @@ export async function claimPasses(db, { clerkUserId, email } = {}) {
     if (isNoSuchTable(e)) return 0;
     throw e;
   }
+}
+
+/** Admin free Studio grant. Idempotent: existing live grant returned. */
+export async function grantAdminStudio(db, { clerkUserId, email } = {}, nowSec) {
+  const prior = await priorOncePass(db, "admin_grant", { clerkUserId, email });
+  if (prior && passEntitlement(prior, nowSec)) return { granted: true, duplicate: true, pass: prior };
+  if (prior) { // revive expired/revoked grant row
+    const now = nowSeconds(nowSec);
+    await db.prepare("UPDATE passes SET status='active', starts_at=?, expires_at=?, tier='studio', reports_included=10000 WHERE id=?")
+      .bind(now, now + PASS_DEFS.admin_grant.durationSeconds, prior.id).run();
+    return { granted: true, duplicate: false, pass: { ...prior, status: "active", tier: "studio", starts_at: now, expires_at: now + PASS_DEFS.admin_grant.durationSeconds, reports_included: 10000 } };
+  }
+  const pass = await insertPass(db, { kind: "admin_grant", clerkUserId, email }, nowSec);
+  return { granted: true, duplicate: false, pass };
 }

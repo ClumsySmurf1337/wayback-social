@@ -367,6 +367,9 @@
 
     if (root && root.setAttribute) {
       root.setAttribute("data-brand", brand.key);
+      /* Bootstrap color mode (5.3 docs): dark brands get dark
+       * chevrons/close buttons/form assets, apex stays light. */
+      root.setAttribute("data-bs-theme", brand.key === "apex" ? "light" : "dark");
     }
     if (root && root.style && root.style.setProperty) {
       var theme = brand.theme || {};

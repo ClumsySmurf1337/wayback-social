@@ -198,12 +198,19 @@ def test_dashboard_and_research_auth_gated():
     dash = (WEB / "dashboard.html").read_text(encoding="utf-8")
     assert dash.count("data-auth-required hidden") >= 6
     assert 'id="billing-card" data-auth-required hidden' in dash
-    assert "data-auth-signin" in dash and "data-auth-signup" in dash
+    # No login flash (2026-12-14): dashboard ships NO static sign-in
+    # buttons — skeleton only, buttons render after Clerk confirms
+    # signed-out. Research guest prompt ships hidden + skeleton.
+    assert 'data-auth-signin>Sign in</button>' not in dash
+    assert "data-auth-loading" in dash and "auth-hint.js" in dash
+    assert "account-signin" in dash  # JS-rendered once signed-out confirmed
     # render() must not populate usage/history signed out.
     assert "WS_AUTH.isSignedIn" in dash
     research = (WEB / "research.html").read_text(encoding="utf-8")
     assert 'id="osint-tools" data-auth-required hidden' in research
-    assert "data-auth-guest" in research
+    assert "data-auth-guest hidden" in research
+    assert "data-auth-loading" in research
+    assert "data-auth-signin" in research and "data-auth-signup" in research
     assert "Sign in to use research tools" in research
     auth_ui = (WEB / "auth-ui.js").read_text(encoding="utf-8")
     assert "applyAuthGate" in auth_ui

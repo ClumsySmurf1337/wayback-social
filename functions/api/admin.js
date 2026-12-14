@@ -47,12 +47,13 @@ import {
 } from "../_lib/brand-registry.js";
 import { resendCheck } from "../_lib/resend-check.js";
 import { createProofSession } from "../_lib/stripe-proof.js";
+import { grantAdminStudio, passState, passesForAccount } from "../_lib/passes.js";
 
 const ACTIONS = [
   "suspend_user", "unsuspend_user",
   "suspend_licence", "unsuspend_licence", "status",
   "brand_list", "brand_update", "brand_reset",
-  "resend_check", "stripe_proof_session",
+  "resend_check", "stripe_proof_session", "grant_studio",
 ];
 
 function json(body, status = 200) {
@@ -126,8 +127,10 @@ async function statusLookup(db, email) {
   const licences = await db.prepare(
     "SELECT key_prefix, tier, status, suspended_at FROM licences WHERE email = ?"
   ).bind(email).all();
+  const passes = await passesForAccount(db, { email });
   return {
     ok: true,
+    passes: passes.map((r) => passState(r)),
     action: "status",
     email,
     user: user
@@ -237,6 +240,17 @@ export async function onRequest(context) {
         productId: typeof body.product_id === "string" ? body.product_id : null,
       });
       return json({ action, ...result });
+    }
+    if (action === "grant_studio") {
+      if (!email && !clerkUserId) return json({ ok: false, error: "grant_studio needs an email or clerk_user_id" }, 400);
+      let cid = clerkUserId;
+      if (!cid && email) {
+        const u = await env.DB.prepare("SELECT clerk_user_id FROM users WHERE lower(email)=?").bind(email).first();
+        if (u && String(u.clerk_user_id).startsWith("user_")) cid = u.clerk_user_id;
+      }
+      const result = await grantAdminStudio(env.DB, { clerkUserId: cid, email });
+      try { await env.DB.prepare(`INSERT INTO admin_audit_log (action, target_type, target_id, reason, created_at) VALUES ('grant_studio','user',?,?,?)`).bind(cid || email, reason || "admin free Studio", Math.floor(Date.now()/1000)).run(); } catch {}
+      return json({ ok: true, action, duplicate: result.duplicate, clerk_user_id: cid, email, pass: passState(result.pass) });
     }
     if (action === "status") {
       if (!email) return json({ ok: false, error: "status needs an email" }, 400);
