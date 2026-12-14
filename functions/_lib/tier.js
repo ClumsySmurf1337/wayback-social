@@ -152,6 +152,7 @@ async function tierFromClerk(env, request) {
   } else if (user) {
     licenceTier = user.tier;
   }
+  licenceTier = normalizeTier(licenceTier);
   // Subscription entitlement (migration 0006): max(sub, licence).
   // Sub-only buyers have no users row / licence — they still get caps.
   let tier = licenceTier;
@@ -164,15 +165,19 @@ async function tierFromClerk(env, request) {
   // Pass entitlement (migration 0007, issue #34): max(..., pass).
   // Trial/sample holders have no key — the row is the entitlement
   // and expiry is re-checked in activePass on every request.
+  let admin = false;
   try {
     const pass = await activePass(env.DB, {
       clerkUserId: session.userId, email: session.email,
     });
-    if (pass && TIER_RANK[pass.tier] > TIER_RANK[tier]) tier = pass.tier;
+    if (pass && TIER_RANK[normalizeTier(pass.tier)]
+        > TIER_RANK[normalizeTier(tier)]) tier = pass.tier;
+    admin = !!(pass && pass.kind === "admin_grant");
   } catch (e) { /* pre-0007: tier stands */ }
   return result(tier, "clerk", {
-    flag: tier === "free" ? flag : undefined,
+    flag: normalizeTier(tier) === "free" ? flag : undefined,
     licenceKeyHash: (user && user.licence_key_hash) || undefined,
+    ...(admin ? { admin: true } : {}),
   });
 }
 
@@ -183,10 +188,24 @@ export async function resolveTier(env, request) {
       url.searchParams.get("licence_key") || "").trim();
     if (key) {
       const fromKey = await tierFromLicence(env, key);
-      if (fromKey.tier) return fromKey;
+      // A valid key does not cap the account: max(key, account)
+      // — a Starter key stored on the device must not hide a
+      // Studio subscription / Week Pro / admin grant signed in
+      // on the same request. (Suspended accounts still get free
+      // from the Clerk path; the key path checks its own
+      // suspension via the licence row.)
+      const fromClerk = await tierFromClerk(env, request);
+      if (fromKey.tier) {
+        if (fromClerk && (fromClerk.admin
+            || TIER_RANK[fromClerk.tier] > TIER_RANK[fromKey.tier])) {
+          return { ...fromClerk,
+            licenceKeyHash: fromClerk.licenceKeyHash
+              || fromKey.licenceKeyHash };
+        }
+        return fromKey;
+      }
       // Bad/suspended key: try Clerk, else free — flag survives so
       // the UI can say why the paid caps did not apply.
-      const fromClerk = await tierFromClerk(env, request);
       if (fromClerk && fromClerk.tier !== "free") return fromClerk;
       return result("free", fromClerk ? "clerk" : "anonymous",
         { flag: fromKey.flag, licenceKeyHash: fromKey.licenceKeyHash });
@@ -267,4 +286,27 @@ export function corsHeaders(request) {
   return origin
     ? { "Access-Control-Allow-Origin": origin, "Vary": "Origin" }
     : {};
+}
+
+// A search-proxy answer depends on who asked (tier caps from the
+// licence key / Clerk token) and, in broad search, on the session
+// slot state. A `public, max-age` answer cached by the browser
+// under the bare URL would be replayed for a later request whose
+// rows should be locked or clamped differently — locked broad
+// rows leaking from cache, or a paid answer served after sign-out.
+// Credentialed / broad-session answers are therefore no-store;
+// only anonymous single-search answers stay publicly cacheable,
+// and Vary names the headers the answer depends on either way.
+export const SEARCH_VARY =
+  "Authorization, x-licence-key, x-broad-session, x-broad-network";
+export function searchCacheControl(request, cacheable) {
+  const h = request && request.headers;
+  const priv = !!(h && typeof h.get === "function" &&
+    (h.get("authorization") || h.get("x-licence-key") ||
+     h.get("x-broad-session")));
+  return cacheable && !priv ? "public, max-age=300" : "no-store";
+}
+export function appendSearchVary(headers) {
+  const existing = headers.get("vary");
+  headers.set("vary", existing ? existing + ", " + SEARCH_VARY : SEARCH_VARY);
 }
