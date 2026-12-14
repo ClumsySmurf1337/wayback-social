@@ -31,6 +31,8 @@ function statusLabel(r){
   if (/^[45]/.test(code)) return "Archived error response · not checked live";
   return "Not checked live";
 }
+function escRow(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function safeHref(u){return /^https?:\/\//i.test(String(u||""))?escRow(u):"#";}
 function snapLabelFor(src, ts, extra){
   return "Archived snapshot";
 }
@@ -59,9 +61,9 @@ function renderRows(rows, sources){
     const dateCell = ts
       ? `${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}`
       : "no date";
-    tr.innerHTML=`<td>${dateCell}</td>
-    <td><a href="${orig}" target="_blank" rel="noopener">${orig}</a></td>
-    <td><a href="${snap}" target="_blank" rel="noopener">${snapLabel}</a></td>
+    tr.innerHTML=`<td>${escRow(dateCell)}</td>
+    <td><a href="${safeHref(orig)}" target="_blank" rel="noopener">${escRow(orig)}</a></td>
+    <td><a href="${safeHref(snap)}" target="_blank" rel="noopener">${escRow(snapLabel)}</a></td>
     <td>${statusLabel(r)}</td>
     <td>${rowSourceLabel(src)}</td>`;
     tb.appendChild(tr);

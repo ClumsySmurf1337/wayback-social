@@ -106,7 +106,7 @@ test("CDX mode: header row first, doubled slashes fixed, range enforced", async 
   const { status, body, cache } = await call(
     "https://example.com/api/arquivo?mode=cdx&url=twitter.com%2Fjack%2Fstatus%2F*&from=20180801&to=20181231&limit=50");
   assert.equal(status, 200);
-  assert.equal(cache, "public, max-age=300");
+  assert.equal(cache, "no-store"); // empty result must not be cached
   assert.deepEqual(body[0],
     ["urlkey", "timestamp", "original", "mimetype", "statuscode", "digest", "length"]);
   // Free tier range clamps to last 2 years: 2018 fixtures filtered.

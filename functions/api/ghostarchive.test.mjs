@@ -96,7 +96,7 @@ test("proxy: header row first, limit applies, cache header set", async () => {
   const { status, body, cache } = await call(
     "https://example.com/api/ghostarchive?url=twitter.com%2Fjack%2Fstatus%2F&limit=2");
   assert.equal(status, 200);
-  assert.equal(cache, "public, max-age=300");
+  assert.equal(cache, "no-store"); // empty result must not be cached
   assert.deepEqual(body[0],
     ["urlkey", "timestamp", "original", "mimetype", "statuscode", "digest", "length"]);
   assert.equal(body.length, 1); // free 2y clamp filters old fixtures

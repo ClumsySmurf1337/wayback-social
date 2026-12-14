@@ -19,13 +19,14 @@
 
   var $ = function (id) { return document.getElementById(id); };
 
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   function describeRows(bundle) {
     var n = bundle.rows.length;
     var meta = bundle.meta || {};
     var what = meta.url
       ? "this post"
-      : (meta.id ? "@" + meta.id : "the last search");
-    var where = meta.net ? " on " + meta.net : "";
+      : (meta.id ? "@" + esc(meta.id) : "the last search");
+    var where = meta.net ? " on " + esc(meta.net) : "";
     var perSource = {};
     (bundle.sources || []).forEach(function (s) { perSource[s || "wayback"] = (perSource[s || "wayback"] || 0) + 1; });
     var parts = Object.keys(perSource).sort().map(function (s) {
