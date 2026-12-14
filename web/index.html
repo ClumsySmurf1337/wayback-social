@@ -33,9 +33,9 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ArchiveCheck","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Windows, macOS, Linux","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"9","priceCurrency":"USD","name":"Starter"},{"@type":"Offer","price":"19","priceCurrency":"USD","name":"Pro Pack"},{"@type":"Offer","price":"49","priceCurrency":"USD","name":"Studio"},{"@type":"Offer","price":"59","priceCurrency":"USD","name":"All-in Bundle"},{"@type":"Offer","price":"15","priceCurrency":"USD","name":"Text-fetch top-up (500 credits)"}],"description":"Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+."}
 </script>
-<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261214j">
-<link rel="stylesheet" href="site.css?v=20261214j">
-<script src="branding.js?v=20261214j"></script>
+<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261214k">
+<link rel="stylesheet" href="site.css?v=20261214k">
+<script src="branding.js?v=20261214k"></script>
 </head>
 <body data-brand-page="full">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -57,13 +57,11 @@
   <h1>Archive<span>Check</span></h1>
   <p class="sub">Check the archive before you trust the profile.</p>
   <p class="muted">Every search checks the ArchiveCheck index — billions of archived captures across 14 networks — and merges everything into one dated list.</p>
-  <p><span class="pill" id="tier-badge">Free tier — 10 captures/search</span> <a href="dashboard.html">My dashboard</a> · <a href="pricing.html">Upgrade</a></p>
-  <p><a href="sample.html">See a sample report</a> <span class="muted">— fully unlocked, one verified capture, clearly labelled: not a live result.</span></p>
-  <p id="auth-area"><span class="muted">Sign-in loading…</span></p>
+  <div class="meta-row"><span class="pill" id="tier-badge">Free tier — 10 captures/search</span><a href="sample.html">Sample report</a><a href="pricing.html">Upgrade</a><span id="auth-area"><span class="muted">Sign-in loading…</span></span></div>
 </header>
 <main id="main">
   <section class="card" id="search">
-    <h2 style="margin-top:0" id="search-hero">Search the archive</h2>
+    <h2 id="search-hero">Search the archive</h2>
     <div class="search-tabs" role="tablist" aria-label="Search type">
       <button type="button" role="tab" id="stab-handle" aria-selected="true" data-search-tab="handle" aria-controls="tab-handle" tabindex="0">Handle</button>
       <button type="button" role="tab" id="stab-url" aria-selected="false" data-search-tab="url" aria-controls="tab-url" tabindex="-1">Post URL</button>
@@ -96,7 +94,7 @@
       </div>
       <p class="muted">All-network search checks all 14 networks on every plan; Free shows results from 2 networks, Starter 7, Pro / Studio all 14.</p>
     </details>
-    <p><button class="btn" id="go" style="width:100%">Search archive</button></p>
+    <p><button class="btn" id="go" class="btn-block">Search archive</button></p>
     <p class="muted">Free, no account · single network usually 20–120s · all networks usually a few minutes, slow ones capped at 90s each · nothing uploaded · the person searched is never notified</p>
     <div id="turnstile-widget"></div>
     <div id="job-progress" hidden>
@@ -115,7 +113,7 @@
     <div class="facet-chips" id="facet-chips" aria-label="Filter shown captures" hidden></div>
     <div id="locked-stack" hidden></div>
     <div id="broad-results"></div>
-    <div style="overflow-x:auto"><table id="results" hidden><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Archived snapshot</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead><tbody></tbody></table></div>
+    <div class="table-wrap"><table id="results" hidden><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Archived snapshot</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead><tbody></tbody></table></div>
     <p id="actions" hidden><button class="btn2" id="csv">Download CSV</button> <button class="btn2" id="json">Download JSON</button> <button class="btn2 evidence-pack-btn">Evidence pack (Studio)</button></p>
   </section>
 
@@ -129,12 +127,12 @@
   </section>
 
   <section class="card" id="pricing-teaser">
-    <h2 style="margin-top:0">Pricing — free search, subscriptions from $9/mo</h2>
+    <h2>Pricing — free search, subscriptions from $9/mo</h2>
     <p class="muted">Real results free: 10 captures per search, all 14 networks checked with results shown from 2, CSV export — no account needed. Subscribe from $9/mo (Starter $9, Pro $19, Studio $49; annual $90/$190/$490), or buy a one-time pack from $9 (Bundle $59) — same caps either way. No $1 trial that renews. Cheaper than the rivals: Social Catfish is $27.48/mo, Spokeo $19.95/mo, Hunchly $169/yr. <a href="pricing.html">See all pricing</a>.</p>
   </section>
 
   <section class="card" id="account">
-    <h2 style="margin-top:0">Your plan follows you</h2>
+    <h2>Your plan follows you</h2>
     <p class="muted">Sign in, pick a plan, and it lands on your account automatically — higher caps, more networks, exports, deleted-diff, keyword search and Studio evidence packs, on every device. No keys to paste. Free search needs no account.</p>
     <p><a href="pricing.html">See pricing</a> · <a href="dashboard.html">My dashboard</a></p>
   </section>
@@ -142,37 +140,37 @@
 <nav class="footernav"><a href="sample.html">Sample report</a> · <a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a> · <a href="dashboard.html">My dashboard</a></nav>
 <footer>ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.</footer>
 
-<dialog id="dlg"><h3 id="dlgTitle" style="margin-top:0"></h3><p id="dlgBody" class="muted"></p><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></dialog>
+<dialog id="dlg"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></dialog>
 <dialog id="auth-modal"><div id="auth-mount"></div><p><button class="btn2" onclick="document.getElementById('auth-modal').close()">Close</button></p></dialog>
 
-<script src="config.js?v=20261214j"></script>
-<script src="runtime-config.js?v=20261214j"></script>
-<script src="analytics.js?v=20261214j"></script>
-<script src="licence.js?v=20261214j"></script>
-<script src="state.js?v=20261214j"></script>
-<script src="vendor/flatpickr/flatpickr.min.js?v=20261214j"></script>
-<script src="search-job.js?v=20261214j"></script>
-<script src="turnstile.js?v=20261214j"></script>
-<script src="auth.js?v=20261214j"></script>
-<script src="auth-ui.js?v=20261214j"></script>
-<script src="api-auth.js?v=20261214j"></script>
-<script src="url-alias.js?v=20261214j"></script>
-<script src="url-mode.js?v=20261214j"></script>
-<script src="console-fetch.js?v=20261214j"></script>
-<script src="console.js?v=20261214j"></script>
-<script src="render-rows.js?v=20261214j"></script>
-<script src="results-tabs.js?v=20261214j"></script>
-<script src="datepickers.js?v=20261214j"></script>
-<script src="presets-ui.js?v=20261214j"></script>
-<script src="modes.js?v=20261214j"></script>
-<script src="arquivo-parse.js?v=20261214j"></script>
-<script src="arquivo.js?v=20261214j"></script>
-<script src="ghostarchive.js?v=20261214j"></script>
-<script src="commoncrawl.js?v=20261214j"></script>
-<script src="live-check.js?v=20261214j"></script>
-<script src="evidence-usage.js?v=20261214j"></script>
-<script src="citations.js?v=20261214j"></script>
-<script src="zip-store.js?v=20261214j"></script>
-<script src="evidence-pack.js?v=20261214j"></script>
+<script src="config.js?v=20261214k"></script>
+<script src="runtime-config.js?v=20261214k"></script>
+<script src="analytics.js?v=20261214k"></script>
+<script src="licence.js?v=20261214k"></script>
+<script src="state.js?v=20261214k"></script>
+<script src="vendor/flatpickr/flatpickr.min.js?v=20261214k"></script>
+<script src="search-job.js?v=20261214k"></script>
+<script src="turnstile.js?v=20261214k"></script>
+<script src="auth.js?v=20261214k"></script>
+<script src="auth-ui.js?v=20261214k"></script>
+<script src="api-auth.js?v=20261214k"></script>
+<script src="url-alias.js?v=20261214k"></script>
+<script src="url-mode.js?v=20261214k"></script>
+<script src="console-fetch.js?v=20261214k"></script>
+<script src="console.js?v=20261214k"></script>
+<script src="render-rows.js?v=20261214k"></script>
+<script src="results-tabs.js?v=20261214k"></script>
+<script src="datepickers.js?v=20261214k"></script>
+<script src="presets-ui.js?v=20261214k"></script>
+<script src="modes.js?v=20261214k"></script>
+<script src="arquivo-parse.js?v=20261214k"></script>
+<script src="arquivo.js?v=20261214k"></script>
+<script src="ghostarchive.js?v=20261214k"></script>
+<script src="commoncrawl.js?v=20261214k"></script>
+<script src="live-check.js?v=20261214k"></script>
+<script src="evidence-usage.js?v=20261214k"></script>
+<script src="citations.js?v=20261214k"></script>
+<script src="zip-store.js?v=20261214k"></script>
+<script src="evidence-pack.js?v=20261214k"></script>
 </body>
 </html>

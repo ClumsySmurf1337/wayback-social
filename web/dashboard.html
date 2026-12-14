@@ -10,8 +10,8 @@
 <meta name="description" content="Your ArchiveCheck dashboard: plan, usage this month and search history. History stays on this device; your plan follows your account.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://deletedproof.northforgelabs.dev/dashboard">
-<link rel="stylesheet" href="site.css?v=20261214j">
-<script src="branding.js?v=20261214j"></script>
+<link rel="stylesheet" href="site.css?v=20261214k">
+<script src="branding.js?v=20261214k"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -36,7 +36,7 @@
 </header>
 <main id="main">
   <section class="card" data-auth-required hidden>
-    <h2 style="margin-top:0">Usage this month</h2>
+    <h2>Usage this month</h2>
     <div class="stats" id="usage"></div>
     <div id="credits-balance"></div>
     <p class="muted" id="usage-note"></p>
@@ -46,14 +46,14 @@
   </section>
 
   <section class="card" id="billing-card" data-auth-required hidden>
-    <h3 style="margin:0 0 8px">Billing</h3>
+    <h3>Billing</h3>
     <p class="muted">Manage receipts, cards and cancellation in the Stripe Billing Portal for the account you signed in with.</p>
     <p><button class="btn2" id="billing-portal-go">Manage billing</button></p>
     <p id="billing-portal-status" class="muted"></p>
   </section>
 
   <section class="card" id="account-card">
-    <h2 style="margin-top:0">My account</h2>
+    <h2>My account</h2>
     <p class="muted" id="account-status">Sign in — your plan, passes and credits follow you across devices. Free search needs no account.</p>
     <p><span id="account-user"></span> <span id="account-actions"><button class="btn" data-auth-signin>Sign in</button> <button class="btn2" data-auth-signup>Sign up</button></span></p>
     <div id="link-licence-box" hidden>
@@ -66,37 +66,37 @@
   </section>
 
   <section class="card" data-auth-required hidden>
-    <h2 style="margin-top:0">Cloud evidence packs</h2>
+    <h2>Cloud evidence packs</h2>
     <p class="muted" id="packs-note">Sign in to see cloud packs saved to your plan.</p>
     <div id="packs-list"></div>
   </section>
 
   <section class="card" data-auth-required hidden>
-    <h2 style="margin-top:0">Search history</h2>
+    <h2>Search history</h2>
     <p class="muted">Latest 50 searches from this browser. Click a handle to search it again.</p>
     <p><button class="btn2" id="clear-history">Clear history</button></p>
-    <div style="overflow-x:auto"><table id="history"><thead><tr><th scope="col">When</th><th scope="col">Network</th><th scope="col">Handle</th><th scope="col">Captures</th></tr></thead><tbody></tbody></table></div>
+    <div class="table-wrap"><table id="history"><thead><tr><th scope="col">When</th><th scope="col">Network</th><th scope="col">Handle</th><th scope="col">Captures</th></tr></thead><tbody></tbody></table></div>
     <p id="history-empty" class="muted">No searches yet on this device — <a href="index.html">run one</a>.</p>
   </section>
 
   <section class="card" data-auth-required hidden>
-    <h2 style="margin-top:0">Analytics — what we track</h2>
+    <h2>Analytics — what we track</h2>
     <p class="muted">Page views only, via Cloudflare Web Analytics (free, cookieless) when it is enabled — currently off. We <b>never</b> track searched handles or search results. Sales come from Stripe.</p>
   </section>
 </main>
-<nav style="max-width:1020px;margin:0 auto;padding:8px 20px 0;color:var(--muted);font-size:13px"><a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a> · <a href="index.html">Search</a></nav>
+<nav class="footernav"><a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a> · <a href="index.html">Search</a></nav>
 <footer>ArchiveCheck · Local-first dashboard. Your history stays on your device.</footer>
 
-<script src="config.js?v=20261214j"></script>
-<script src="runtime-config.js?v=20261214j"></script>
-<script src="analytics.js?v=20261214j"></script>
-<script src="licence.js?v=20261214j"></script>
-<script src="evidence-usage.js?v=20261214j"></script>
-<script src="dashboard-server.js?v=20261214j"></script>
-<script src="auth.js?v=20261214j"></script>
-<script src="credits-ui.js?v=20261214j"></script>
-<script src="packs-ui.js?v=20261214j"></script>
-<script src="auth-ui.js?v=20261214j"></script>
+<script src="config.js?v=20261214k"></script>
+<script src="runtime-config.js?v=20261214k"></script>
+<script src="analytics.js?v=20261214k"></script>
+<script src="licence.js?v=20261214k"></script>
+<script src="evidence-usage.js?v=20261214k"></script>
+<script src="dashboard-server.js?v=20261214k"></script>
+<script src="auth.js?v=20261214k"></script>
+<script src="credits-ui.js?v=20261214k"></script>
+<script src="packs-ui.js?v=20261214k"></script>
+<script src="auth-ui.js?v=20261214k"></script>
 <script>
 // Dashboard account card (auth.js / auth-ui.js must have loaded).
 // Signed out: shows Sign in / Sign up buttons. Signed in: shows the
