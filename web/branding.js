@@ -358,8 +358,63 @@
       if (navSignin && hint === "1") {
         navSignin.textContent = "My account";
         if (navSignin.setAttribute) navSignin.setAttribute("href", "/dashboard.html");
+      } else if (navSignin && hint !== "0" &&
+          !(doc.querySelector && doc.querySelector('script[src*="auth-ui.js"]'))) {
+        /* No Clerk on this page (trust/sample/guides/legal): nothing
+         * will confirm auth, so reveal the default Sign in label
+         * instead of leaving it invisible forever. Hint=1 above
+         * still wins — a logged-in user never sees Sign in. */
+        if (root && root.setAttribute) root.setAttribute("data-auth-state", "signed-out");
       }
     } catch (e) { /* hint is cosmetic only */ }
+
+    // Sidebar icons (TailAdmin shell): inline SVG per nav target,
+    // injected once so every page/host shares the same icon set.
+    try {
+      var ICONS = {
+        "/": '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+        "/pricing.html": '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+        "/research.html": '<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/>',
+        "/guides/": '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+        "/trust.html": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+        "/dashboard.html": '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'
+      };
+      if (doc.querySelectorAll) doc.querySelectorAll(".app-shell-nav .nav-link").forEach(function (a) {
+        var href = a.getAttribute && a.getAttribute("href");
+        if (!ICONS[href] || a.querySelector("svg")) return;
+        a.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[href] + "</svg><span>" + a.textContent + "</span>";
+      });
+    } catch (e) { /* icons are cosmetic */ }
+
+    // Sidebar groups + mobile bottom nav (TailAdmin shell):
+    // Menu / Tools / Resources labels in the sidebar; a fixed
+    // bottom bar (Search, Dashboard, Pricing, Research) on mobile
+    // so the main destinations are one thumb-tap away.
+    try {
+      var links = doc.querySelectorAll ? doc.querySelectorAll(".app-shell-nav .nav-link") : [];
+      var GROUPS = { "/": "Menu", "/research.html": "Tools", "/guides/": "Resources" };
+      links.forEach(function (a) {
+        var href = a.getAttribute && a.getAttribute("href");
+        if (!GROUPS[href] || !a.parentNode || a.previousElementSibling &&
+            a.previousElementSibling.className === "nav-group") return;
+        var g = doc.createElement("div");
+        g.className = "nav-group"; g.textContent = GROUPS[href];
+        a.parentNode.insertBefore(g, a);
+      });
+      if (doc.body && !doc.querySelector(".mobile-bottom-nav")) {
+        var here = (typeof window !== "undefined" && window.location.pathname) || "/";
+        var items = [["/", "Search"], ["/dashboard.html", "Dashboard"],
+                     ["/pricing.html", "Pricing"], ["/research.html", "Research"]];
+        var bar = doc.createElement("nav");
+        bar.className = "mobile-bottom-nav";
+        bar.setAttribute("aria-label", "Primary");
+        bar.innerHTML = items.map(function (it) {
+          var active = here === it[0] || (it[0] !== "/" && here.indexOf(it[0].replace(".html", "")) === 0);
+          return '<a href="' + it[0] + '"' + (active ? ' class="active" aria-current="page"' : "") + ">" + it[1] + "</a>";
+        }).join("");
+        doc.body.appendChild(bar);
+      }
+    } catch (e) { /* nav extras are cosmetic */ }
 
     // Nav wordmark — every page that carries the nav (web/nav.html).
     var navWord = doc.querySelector && doc.querySelector(".nav-wordmark");

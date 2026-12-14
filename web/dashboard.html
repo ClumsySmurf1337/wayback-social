@@ -10,10 +10,10 @@
 <meta name="description" content="Your ArchiveCheck dashboard: your plan, usage this month, passes, credits and search history in one place.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://deletedproof.northforgelabs.dev/dashboard">
-<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261214r">
-<link rel="stylesheet" href="site.css?v=20261214r">
-<script src="auth-hint.js?v=20261214r"></script>
-<script src="branding.js?v=20261214r"></script>
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261214w">
+<link rel="stylesheet" href="site.css?v=20261214w">
+<script src="auth-hint.js?v=20261214w"></script>
+<script src="branding.js?v=20261214w"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -24,34 +24,52 @@
     <div class="collapse navbar-collapse" id="siteNav">
       <div class="nav-links navbar-nav nav-pills">
           <a class="nav-link" href="/">Search</a>
+          <a class="nav-link active" href="/dashboard.html" aria-current="page">Dashboard</a>
           <a class="nav-link" href="/pricing.html">Pricing</a>
           <a class="nav-link" href="/research.html">Research tools</a>
           <a class="nav-link" href="/guides/">Guides</a>
           <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
-          <a class="nav-link active" href="/dashboard.html" aria-current="page">Dashboard</a>
       </div>
       <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
       <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
   </div>
 </nav>
-<header class="page-head">
-  <h1>Dashboard</h1>
-  <p class="sub" data-auth-required hidden>Your plan, usage and history. <a href="index.html">← Back to search</a></p>
-  <p data-auth-required hidden><span class="badge rounded-pill pill" id="tier-badge"></span></p>
+<header class="page-head dash-topbar">
+  <div>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb dash-crumb"><li class="breadcrumb-item"><a href="index.html">Search</a></li><li class="breadcrumb-item active" aria-current="page">Dashboard</li></ol></nav>
+    <h1>Dashboard</h1>
+    <p class="sub" data-auth-required hidden>Your plan, usage and history at a glance.</p>
+    <p data-auth-required hidden><span class="badge rounded-pill pill" id="tier-badge"></span></p>
+  </div>
+  <div class="dash-actions" data-auth-required hidden>
+    <a class="btn btn-primary" href="index.html">New search</a>
+    <a class="btn btn-outline-secondary" href="research.html">Research tools</a>
+    <a class="btn btn-outline-primary" href="pricing.html">Upgrade</a>
+  </div>
 </header>
 <main id="main">
-  <section class="card shadow-sm" data-auth-required hidden>
-    <h2>Usage this month</h2>
+  <section class="dash-kpis" data-auth-required hidden aria-label="Usage this month">
     <div class="stats" id="usage"></div>
-    <div id="credits-balance"></div>
+  </section>
+  <div class="dash-grid">
+  <section class="card shadow-sm dash-chart" data-auth-required hidden>
+    <div class="card-head"><div><h2>Statistics</h2><p class="muted">Captures per recent search on this device</p></div></div>
     <div id="history-sparkline"></div>
+    <div id="credits-balance"></div>
     <p class="muted" id="usage-note"></p>
     <p class="muted" id="usage-server-note"></p>
     <p><button class="btn btn-outline-secondary btn2" id="log-evidence">Log a pack I built elsewhere</button>
     <span class="muted">Packs you build on this site are counted automatically on this device. Log a pack you built elsewhere here by hand — it also syncs to the server when it can. Studio includes 10 reports.</span></p>
   </section>
 
+  <section class="card shadow-sm dash-target" data-auth-required hidden>
+    <div class="card-head"><div><h2>Evidence target</h2><p class="muted">Reports included with your plan or pass</p></div></div>
+    <div id="evidence-target"></div>
+    <p class="muted">Build a pack from search results, or log one built elsewhere.</p>
+    <p><a class="btn btn-outline-primary btn-sm" href="sample.html">See a sample report</a></p>
+  </section>
+  </div>
   <section class="card shadow-sm" id="billing-card" data-auth-required hidden>
     <h3>Billing</h3>
     <p class="muted">Manage receipts, cards and cancellation in the Stripe Billing Portal for the account you signed in with.</p>
@@ -86,8 +104,7 @@
   </section>
 
   <section class="card shadow-sm" data-auth-required hidden>
-    <h2>Search history</h2>
-    <p class="muted">Latest 50 searches from this browser. Click a handle to search it again.</p>
+    <div class="card-head"><div><h2>Recent searches</h2><p class="muted">Latest 50 on this browser — click a handle to run it again.</p></div></div>
     <p><button class="btn btn-outline-secondary btn2" id="clear-history">Clear history</button></p>
     <div class="table-wrap table-responsive"><table class="table table-hover align-middle" id="history"><thead><tr><th scope="col">When</th><th scope="col">Network</th><th scope="col">Handle</th><th scope="col">Captures</th></tr></thead><tbody></tbody></table></div>
     <nav aria-label="Search history pages"><ul class="pagination pagination-sm"><li class="page-item disabled"><span class="page-link">Previous</span></li><li class="page-item active" aria-current="page"><span class="page-link">1</span></li><li class="page-item disabled"><span class="page-link">Next</span></li></ul></nav>
@@ -99,20 +116,23 @@
     <p class="muted">Page views only, via Cloudflare Web Analytics (free, cookieless) when it is enabled — currently off. We <b>never</b> track searched handles or search results. Sales come from Stripe.</p>
   </section>
 </main>
-<nav class="footernav"><a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a> · <a href="index.html">Search</a></nav>
-<footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
+<footer class="site-footer">
+  <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
+  <nav class="footer-links" aria-label="Footer"><a href="/">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/sample.html">Sample report</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a></nav>
+  <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
+</footer>
 
-<script src="config.js?v=20261214r"></script>
-<script src="runtime-config.js?v=20261214r"></script>
-<script src="analytics.js?v=20261214r"></script>
-<script src="licence.js?v=20261214r"></script>
-<script src="evidence-usage.js?v=20261214r"></script>
-<script src="dashboard-server.js?v=20261214r"></script>
-<script src="auth.js?v=20261214r"></script>
-<script src="credits-ui.js?v=20261214r"></script>
-<script src="packs-ui.js?v=20261214r"></script>
-<script src="auth-ui.js?v=20261214r"></script>
-<script src="dashboard-ui.js?v=20261214r"></script>
+<script src="config.js?v=20261214w"></script>
+<script src="runtime-config.js?v=20261214w"></script>
+<script src="analytics.js?v=20261214w"></script>
+<script src="licence.js?v=20261214w"></script>
+<script src="evidence-usage.js?v=20261214w"></script>
+<script src="dashboard-server.js?v=20261214w"></script>
+<script src="auth.js?v=20261214w"></script>
+<script src="credits-ui.js?v=20261214w"></script>
+<script src="packs-ui.js?v=20261214w"></script>
+<script src="auth-ui.js?v=20261214w"></script>
+<script src="dashboard-ui.js?v=20261214w"></script>
 <script>
 // Dashboard account card (auth.js / auth-ui.js must have loaded).
 // Signed out: shows Sign in / Sign up buttons. Signed in: shows the
@@ -346,8 +366,8 @@ function render(){
   } catch(e) {}
   const passOnly = !caps.evidence_reports && !!pass;
   const evTile = passOnly
-    ? `<div><b>${pass.reports_used || 0} / ${pass.reports_included}</b>evidence reports used (pass)</div>`
-    : `<div><b>${ev} / ${caps.evidence_reports}</b>evidence-pack reports used</div>`;
+    ? `<div class="kpi"><span class="kpi-label">Evidence reports</span><b>${pass.reports_used || 0} / ${pass.reports_included}</b><span class="kpi-sub">used (pass)</span></div>`
+    : `<div class="kpi"><span class="kpi-label">Evidence reports</span><b>${ev} / ${caps.evidence_reports}</b><span class="kpi-sub">evidence-pack reports used</span></div>`;
   // Seats belong to a licence (Studio/Bundle = 5); a subscription
   // or pass alone is one account, whatever its tier caps say.
   let seatCaps = LIC.planCaps("free");
@@ -359,11 +379,11 @@ function render(){
   } catch(e) {}
   $("tier-badge").textContent = `${LIC.tierLabel(tier)} plan · ${caps.archive_limit} captures/search · ${caps.find_networks} networks shown`;
   $("usage").innerHTML =
-    `<div><b>${u.searches || 0}</b>web searches this month</div>` +
-    `<div><b>${caps.archive_limit}</b>captures per search (cap)</div>` +
-    `<div><b>${caps.fetch_text}</b>text fetches included</div>` +
+    `<div class="kpi"><span class="kpi-label">Searches</span><b>${u.searches || 0}</b><span class="kpi-sub">web searches this month</span></div>` +
+    `<div class="kpi"><span class="kpi-label">Captures</span><b>${caps.archive_limit}</b><span class="kpi-sub">captures per search (cap)</span></div>` +
+    `<div class="kpi"><span class="kpi-label">Text fetches</span><b>${caps.fetch_text}</b><span class="kpi-sub">text fetches included</span></div>` +
     evTile +
-    `<div><b>${seatCaps.seats}</b>seat(s)</div>`;
+    `<div class="kpi"><span class="kpi-label">Seats</span><b>${seatCaps.seats}</b><span class="kpi-sub">seat(s) on this plan</span></div>`;
   const EV = window.WS_EVIDENCE;
   $("usage-note").textContent = passOnly
     ? `Your pass includes ${pass.reports_included} evidence report(s), ${pass.reports_remaining != null ? pass.reports_remaining : Math.max(0, pass.reports_included - (pass.reports_used || 0))} left — counted on the server when you build a pack signed in.`
@@ -443,6 +463,6 @@ $("log-evidence").onclick = async () => {
 };
 render();
 </script>
-<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261214r"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261214w"></script>
 </body>
 </html>

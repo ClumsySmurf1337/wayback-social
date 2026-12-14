@@ -195,10 +195,11 @@
     for (var i = 0; i < stats.length; i++) {
       if (stats[i].textContent.indexOf("evidence-pack reports used") !== -1 ||
           stats[i].textContent.indexOf("evidence reports used (pass)") !== -1) {
-        stats[i].innerHTML = "<b>" + shown + " / " + included + "</b>" + label +
+        stats[i].innerHTML = '<span class="kpi-label">Evidence reports</span><b>' +
+          shown + " / " + included + '</b><span class="kpi-sub">' + label +
           (!passOnly && state.serverUsed != null && state.serverUsed !== local
             ? " (server: " + state.serverUsed + " · this device: " + local + ")"
-            : "");
+            : "") + "</span>";
       }
     }
     var noteEl = $("usage-server-note");
