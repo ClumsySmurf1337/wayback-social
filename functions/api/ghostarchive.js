@@ -54,7 +54,7 @@ import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 
 
 const GHOSTARCHIVE_SEARCH = "https://ghostarchive.org/search";
-const FETCH_TIMEOUT_MS = 120_000;
+const FETCH_TIMEOUT_MS = 25_000; // answers ~2s live 2026-12-14; fail fast
 const CDX_HEADER = ["urlkey", "timestamp", "original", "mimetype",
   "statuscode", "digest", "length"];
 

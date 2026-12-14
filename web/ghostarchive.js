@@ -37,7 +37,7 @@
 (function () {
   "use strict";
 
-  var FETCH_TIMEOUT_MS = 120_000;
+  var FETCH_TIMEOUT_MS = 35_000;
 
   function ghostarchiveBase(cfg) {
     // Proxy-only: ghostarchive.org sends no CORS headers, so there

@@ -26,7 +26,7 @@
 // Headers x-cdx-rows / x-cdx-attempts / x-cdx-cache make the
 // distinction observable in prod without logging handles.
 import { verifyTurnstile } from "../_lib/turnstile.js";
-import { resolveTier, clampLimit, clampFromDate, corsHeaders } from "../_lib/tier.js";
+import { resolveTier, clampLimit, clampFromDate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 
@@ -37,7 +37,8 @@ import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 // page past the per-search cap or reshape the query (P1 2026-12-14).
 const ALLOWED = new Set(["url", "output", "limit", "from", "to"]);
 
-const FETCH_TIMEOUT_MS = 120_000;
+const FETCH_TIMEOUT_MS = 50_000; // TOTAL budget all attempts (was 120s x3 = dead end)
+const TOTAL_BUDGET_MS = 50_000;
 const MAX_ATTEMPTS = 3;        // transient errors
 const EMPTY_ATTEMPTS = 2;      // valid-but-empty JSON
 const CACHE_TTL_S = 300;
@@ -94,8 +95,8 @@ function retryDelayMs(env, attempt, res) {
   return base * 2 ** (attempt - 1) + Math.floor(Math.random() * base);
 }
 
-async function fetchUpstream(target, env) {
-  const timeoutMs = Number(env && env.CDX_FETCH_TIMEOUT_MS) || FETCH_TIMEOUT_MS;
+async function fetchUpstream(target, env, budgetMs) {
+  const timeoutMs = Math.max(1000, Math.min(Number(env && env.CDX_FETCH_TIMEOUT_MS) || FETCH_TIMEOUT_MS, budgetMs || FETCH_TIMEOUT_MS));
   const signal = typeof AbortSignal.timeout === "function"
     ? AbortSignal.timeout(timeoutMs) : undefined;
   return fetch(target.toString(), {
@@ -138,8 +139,9 @@ export async function onRequest(context) {
     headers.set("content-type", "application/json");
     headers.set("x-archivecheck-tier", tierInfo.tier);
     for (const [k, v] of Object.entries(broadHeaders(gate))) headers.set(k, v);
-    headers.set("cache-control", rows > 0 && !(gate && gate.lockedCount)
-      ? `public, max-age=${CACHE_TTL_S}` : "no-store");
+    headers.set("cache-control", searchCacheControl(request,
+      rows > 0 && !(gate && gate.lockedCount)));
+    appendSearchVary(headers);
     headers.set("x-cdx-rows", String(rows));
     headers.set("x-cdx-attempts", String(attempts));
     headers.set("x-cdx-cache", cacheState);
@@ -169,7 +171,8 @@ export async function onRequest(context) {
   }
 
   let attempts = 0, empties = 0, lastError = null, lastStatus = 502;
-  while (attempts < MAX_ATTEMPTS) {
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  while (attempts < MAX_ATTEMPTS && Date.now() < deadline) {
     attempts += 1;
     const attemptTarget = new URL(target.toString());
     if (attempts > 1) {
@@ -185,11 +188,12 @@ export async function onRequest(context) {
     }
     let res;
     try {
-      res = await fetchUpstream(attemptTarget, env);
+      res = await fetchUpstream(attemptTarget, env, deadline - Date.now());
     } catch (e) {
       lastError = e;
       lastStatus = e && e.name === "AbortError" ? 504 : 502;
-      if (attempts < MAX_ATTEMPTS) {
+      if (lastStatus === 504) break; // timeout: other sources merge client-side
+      if (attempts < MAX_ATTEMPTS && Date.now() < deadline - 2000) {
         await sleep(retryDelayMs(env, attempts, null));
         continue;
       }
@@ -273,4 +277,4 @@ export async function onRequest(context) {
     lastStatus, null, { "x-cdx-attempts": String(attempts) });
 }
 
-export { FETCH_TIMEOUT_MS, MAX_ATTEMPTS, EMPTY_ATTEMPTS, CACHE_TTL_S };
+export { FETCH_TIMEOUT_MS, TOTAL_BUDGET_MS, MAX_ATTEMPTS, EMPTY_ATTEMPTS, CACHE_TTL_S };

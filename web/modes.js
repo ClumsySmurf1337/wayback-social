@@ -250,6 +250,21 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs, broadSe
   if (count < limit && Date.now() < deadline) {
     const specialists = fallbacks.filter((f) => f[2] !== "commoncrawl");
     if (specialists.length) { fallbackAttempted = true; await runFallbacks(specialists); }
+    // Live Bluesky/Mastodon posts merge into broad too (fast, ~1s).
+    if ((net === "bluesky" || net === "mastodon") && window.WS_EXTRA_SOURCES
+        && count < limit && Date.now() < deadline) {
+      fallbackAttempted = true; fallbacksTried += 1;
+      try {
+        for (const st of window.WS_EXTRA_SOURCES.steps({
+          net, id, limit, from, to,
+          addRow: (r) => { const before = count; add([r], "live"); return count > before || samples.includes(r); },
+          urlPattern: null })) await st.run(signal);
+        fallbacksAnswered += 1; answered = true;
+      } catch (e) {
+        if (e && e.name === "AbortError") throw e;
+        failedPatterns += 1;
+      }
+    }
     if (count === 0 && Date.now() < deadline) {
       const crawl = fallbacks.filter((f) => f[2] === "commoncrawl");
       if (crawl.length) { fallbackAttempted = true; await runFallbacks(crawl); }

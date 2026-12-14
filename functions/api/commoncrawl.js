@@ -58,9 +58,9 @@ import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 const CC_INDEX_BASE = "https://index.commoncrawl.org";
 const DEFAULT_CRAWL = "CC-MAIN-2026-47";
 const CRAWL_RE = /^CC-MAIN-\d{4}-\d{2}$/;
-const FETCH_TIMEOUT_MS = 15_000;
+const FETCH_TIMEOUT_MS = 12_000;
 const MAX_ATTEMPTS = 3;
-const BACKOFF_MS = [2000, 8000];
+const BACKOFF_MS = [1000, 2000];
 const CDX_HEADER = ["urlkey", "timestamp", "original", "mimetype",
   "statuscode", "digest", "length"];
 

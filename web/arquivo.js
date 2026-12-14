@@ -27,7 +27,7 @@
 (function () {
   "use strict";
 
-  var FETCH_TIMEOUT_MS = 120_000;
+  var FETCH_TIMEOUT_MS = 45_000;
 
   // Per-handle CDX patterns — mirrors wayback_social/arquivo.py
   // CDX_PATTERNS (mastodon uses the default instance, as the web's

@@ -83,6 +83,9 @@ function archiveLink(source, ts, orig, extra){
     if (source === "ghostarchive" && window.WS_GHOSTARCHIVE) {
       return window.WS_GHOSTARCHIVE.archiveLink(source, ts, orig, extra);
     }
+    if ((source === "memgator" || source === "live") && window.WS_EXTRA_SOURCES) {
+      return window.WS_EXTRA_SOURCES.archiveLink(source, ts, orig, extra);
+    }
     if (source === "commoncrawl" && window.WS_COMMONCRAWL) {
       return window.WS_COMMONCRAWL.archiveLink(source, ts, orig, extra);
     }
@@ -371,7 +374,7 @@ async function search(){
   $("go").disabled=true;  $("status").textContent=""; $("notice").textContent="";
   const fa = $("fail-actions"); if (fa) fa.hidden = true;
   const seen=new Set(); let rows=[]; let rowSources=[];
-  const counts = {wayback: 0, arquivo: 0, ghostarchive: 0, commoncrawl: 0};
+  const counts = {wayback: 0, arquivo: 0, ghostarchive: 0, commoncrawl: 0, memgator: 0, live: 0};
   // Dedup is by (timestamp, canonical URL) across BOTH archives:
   // the same capture in both archives renders once (Wayback steps
   // run first, so Wayback wins the tie) but counts per source still
@@ -446,11 +449,17 @@ async function search(){
           try { await st.run(); } catch (e) { failed += 1; failedCommoncrawl += 1; }
         }
       }
+      if (window.WS_EXTRA_SOURCES) {
+        for (const st of window.WS_EXTRA_SOURCES.steps({net, id, limit, from, to, addRow, urlPattern: postUrl || null})) {
+          total += 1;
+          try { await st.run(); } catch (e) { failed += 1; }
+        }
+      }
       if (total && failed === total) { fail(failQ); return; }
       finish(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
         failedGhostarchive, failedCommoncrawl,
         counts: (runArquivo || runGhostarchive || runCommoncrawl) ? counts : null,
-        arquivoNote, ghostarchiveNote, commoncrawlNote, stopped: false, url: postUrl || null});
+        arquivoNote, ghostarchiveNote, commoncrawlNote, stopped: false, url: postUrl || null, keyword: keyword || null});
       return;
     }
     // One SearchJob step per CDX pattern (Wayback) plus the Arquivo.pt
@@ -492,7 +501,10 @@ async function search(){
     if (runCommoncrawl && CC) {
       steps.push(...CC.commoncrawlSteps({net, id, limit, from, to, addRow, urlPattern: postUrl || null}));
     }
-    const job = new SJ.SearchJob(steps, {
+    if (window.WS_EXTRA_SOURCES) {
+      steps.push(...window.WS_EXTRA_SOURCES.steps({net, id, limit, from, to, addRow, urlPattern: postUrl || null}));
+    }
+    const job = new SJ.SearchJob(steps, { concurrency: 3, // sources in parallel, not serial dead-end
       // Single status line: #job-text (painted by bindSearchControls,
       // then overwritten here with the capture count). #status stays
       // empty during the run — it is for the final result only.
@@ -526,7 +538,7 @@ async function search(){
       finish(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
         failedGhostarchive, failedCommoncrawl,
         counts: (runArquivo || runGhostarchive || runCommoncrawl) ? counts : null,
-        arquivoNote, ghostarchiveNote, commoncrawlNote, stopped: job.state === "stopped", url: postUrl || null});
+        arquivoNote, ghostarchiveNote, commoncrawlNote, stopped: job.state === "stopped", url: postUrl || null, keyword: keyword || null});
       if (job.state !== "stopped") return;
       if (!(await job.waitForResume())) return; // a newer search started
     }
