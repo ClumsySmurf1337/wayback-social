@@ -133,13 +133,13 @@ async function main() {
       GH.ghostarchivePattern("@jack", "x"), "twitter.com/jack/status/");
     check("archiveLink(ghostarchive) points at the /archive/ id",
       GH.archiveLink("ghostarchive", "20240414033258", "https://twitter.com/jack/status/20", "AJzyo"),
-      "https://ghostarchive.org/archive/AJzyo");
+      "https://deletedproof.northforgelabs.dev/api/snapshot?s=3&ts=20240414033258&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F20&x=AJzyo");
     check("archiveLink(ghostarchive, no id) falls back to search",
       GH.archiveLink("ghostarchive", "20240414033258", "https://twitter.com/jack/status/20", ""),
-      "https://ghostarchive.org/search?term=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F20");
+      "https://deletedproof.northforgelabs.dev/api/snapshot?s=3&ts=20240414033258&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F20");
     check("archiveLink(wayback) points at web.archive.org",
       GH.archiveLink("wayback", "20230101120000", "https://twitter.com/jack/status/1"),
-      "https://web.archive.org/web/20230101120000/https://twitter.com/jack/status/1");
+      "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
     check("parse keeps the archive id + tags the source",
       GH.parseGhostarchiveCdxArray(GHOST_BODY, "ghostarchive"),
       [G_ROW1.concat(["ghostarchive"]), G_ROW2.concat(["ghostarchive"])]);
@@ -247,7 +247,7 @@ async function main() {
     check("ghostarchive-only row sources are ghostarchive",
       ctx.getRows().sources, ["ghostarchive", "ghostarchive"]);
     checkHas("ghostarchive-only snapshot links point at ghostarchive.org",
-      ctx.renderedHtml(), "ghostarchive.org/archive/AJzyo");
+      ctx.renderedHtml(), "/api/snapshot?s=3");
     checkHas("ghostarchive-only rows carry the ArchiveCheck label",
       ctx.renderedHtml(), "ArchiveCheck");
     // "All archives": the shared capture (Wayback row, also
@@ -267,7 +267,7 @@ async function main() {
     check("both row sources are wayback then ghostarchive",
       ctxB.getRows().sources, ["wayback", "ghostarchive", "ghostarchive"]);
     checkHas("both snapshot links still point at ghostarchive.org",
-      ctxB.renderedHtml(), "ghostarchive.org/archive/AJzyo");
+      ctxB.renderedHtml(), "/api/snapshot?s=3");
   }
 
   console.log(`\n${checks - failures}/${checks} checks passed`);

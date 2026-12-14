@@ -60,10 +60,19 @@ function postKey(net, url) {
 // Dedupe CDX rows to one per post (latest capture kept, earliest
 // remembered). Returns {posts, skipped} — posts carry live_* fields
 // (empty until live-checked) so the evidence pack can cite them.
-function dedupePosts(rows, net, id) {
+
+function ownSnapshot(code, ts, orig, extra) {
+  var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
+    ? location.origin : "https://deletedproof.northforgelabs.dev";
+  var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") + "&u=" + encodeURIComponent(orig || "");
+  if (extra) q += "&x=" + encodeURIComponent(extra);
+  return origin + "/api/snapshot" + q;
+}
+function snapshotCode(src){return {wayback:"1",arquivo:"2",ghostarchive:"3",commoncrawl:"4",memgator:"5"}[src]||"1";}
+function dedupePosts(rows, net, id, sources) {
   const best = {}, order = [];
   let skipped = 0;
-  (rows || []).forEach(function (r) {
+  (rows || []).forEach(function (r, ri) {
     const orig = r[2], ts = r[1];
     const key = postKey(net, orig);
     if (!key) { skipped += 1; return; }
@@ -73,7 +82,7 @@ function dedupePosts(rows, net, id) {
       best[key] = {
         network: net, identifier: id, post_id: key.split(":").slice(1).join(":"),
         archived_timestamp: ts, original_post_url: orig,
-        archived_post_url: "https://web.archive.org/web/" + ts + "/" + orig,
+        archived_post_url: ownSnapshot(snapshotCode(sources && sources[ri]), ts, orig, r[7]),
         archived_statuscode: r[4] || "", archived_mimetype: r[3] || "",
         first_archived_timestamp: cur ? cur.first_archived_timestamp : ts,
         live_verdict: "", live_http_status: "", live_checked_at: "",

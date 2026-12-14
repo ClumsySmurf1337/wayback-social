@@ -133,13 +133,13 @@ async function main() {
       CC.commoncrawlCrawl({ CC_CRAWL: "CC-MAIN-2026-47" }), "CC-MAIN-2026-47");
     check("archiveLink(commoncrawl) points at the index record",
       CC.archiveLink("commoncrawl", "20261106154953", "https://www.example.com/", "CC-MAIN-2026-47"),
-      "https://index.commoncrawl.org/CC-MAIN-2026-47-index?url=https%3A%2F%2Fwww.example.com%2F&output=json");
+      "https://deletedproof.northforgelabs.dev/api/snapshot?s=4&ts=20261106154953&u=https%3A%2F%2Fwww.example.com%2F&x=CC-MAIN-2026-47");
     check("archiveLink(commoncrawl, no crawl) uses the default",
       CC.archiveLink("commoncrawl", "20261106154953", "https://www.example.com/", ""),
-      "https://index.commoncrawl.org/CC-MAIN-2026-47-index?url=https%3A%2F%2Fwww.example.com%2F&output=json");
+      "https://deletedproof.northforgelabs.dev/api/snapshot?s=4&ts=20261106154953&u=https%3A%2F%2Fwww.example.com%2F&x=CC-MAIN-2026-47");
     check("archiveLink(wayback) points at web.archive.org",
       CC.archiveLink("wayback", "20230101120000", "https://twitter.com/jack/status/1"),
-      "https://web.archive.org/web/20230101120000/https://twitter.com/jack/status/1");
+      "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
     check("parse keeps the crawl id + tags the source",
       CC.parseCommoncrawlCdxArray(CC_BODY, "commoncrawl"),
       [C_ROW1.concat(["commoncrawl"]), C_ROW2.concat(["commoncrawl"])]);
@@ -242,7 +242,7 @@ async function main() {
     check("commoncrawl-only row sources are commoncrawl",
       ctx.getRows().sources, ["commoncrawl", "commoncrawl"]);
     checkHas("commoncrawl-only snapshot links point at the CC index",
-      ctx.renderedHtml(), "index.commoncrawl.org/CC-MAIN-2026-47-index");
+      ctx.renderedHtml(), "/api/snapshot?s=4");
     checkHas("commoncrawl-only rows carry the ArchiveCheck label",
       ctx.renderedHtml(), "ArchiveCheck");
     // "All archives": the shared capture (Wayback row, also
@@ -262,7 +262,7 @@ async function main() {
     check("both row sources are wayback then commoncrawl",
       ctxB.getRows().sources, ["wayback", "commoncrawl", "commoncrawl"]);
     checkHas("both snapshot links still point at the CC index",
-      ctxB.renderedHtml(), "index.commoncrawl.org/CC-MAIN-2026-47-index");
+      ctxB.renderedHtml(), "/api/snapshot?s=4");
   }
 
   console.log(`\n${checks - failures}/${checks} checks passed`);

@@ -93,7 +93,16 @@ function archiveLink(source, ts, orig, extra){
       return window.WS_ARQUIVO.archiveLink(source, ts, orig);
     }
   }
-  return "https://web.archive.org/web/" + ts + "/" + orig;
+
+function ownSnapshot(code, ts, orig, extra) {
+  var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
+    ? location.origin : "https://deletedproof.northforgelabs.dev";
+  var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") + "&u=" + encodeURIComponent(orig || "");
+  if (extra) q += "&x=" + encodeURIComponent(extra);
+  return origin + "/api/snapshot" + q;
+}
+function snapshotCode(src){return {wayback:"1",arquivo:"2",ghostarchive:"3",commoncrawl:"4",memgator:"5"}[src]||"1";}
+  return ownSnapshot("1", ts, orig);
 }
 // Shared with the osint tools (batch.js, citations.js, evidence-pack.js):
 // the rows currently on screen, as CDX row arrays + their networks +
@@ -557,7 +566,7 @@ const csvEl = $("csv"); if (csvEl) csvEl.onclick=()=>{
   // column keeps its position). An Arquivo.pt row's snapshot link
   // points to arquivo.pt, never web.archive.org.
   const head="network,identifier,archived_timestamp,original_post_url,archived_post_url,archived_statuscode,archived_mimetype,source\n";
-  const body=lastRows.map((r,i)=>[rowNet(i),lastId || $("handle").value,r[1],r[2],archiveLink(rowSource(i),r[1],r[2],r[7]),r[4],r[3],rowSource(i)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const body=lastRows.map((r,i)=>[rowNet(i),lastId || $("handle").value,r[1],r[2],archiveLink(rowSource(i),r[1],r[2],r[7]),r[4],r[3],"ArchiveCheck index"].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
   download("archivecheck-captures.csv", head+body, "text/csv");
 };
 const jsonEl = $("json"); if (jsonEl) jsonEl.onclick=()=>{
@@ -566,7 +575,7 @@ const jsonEl = $("json"); if (jsonEl) jsonEl.onclick=()=>{
       "The Free tier exports CSV only. Starter ($9 launch) unlocks JSON — see Pricing in the menu.");
     return;
   }
-  download("archivecheck-captures.json", JSON.stringify(lastRows.map((r,i)=>({network:rowNet(i),identifier:lastId || $("handle").value,archived_timestamp:r[1],original_post_url:r[2],archived_post_url:archiveLink(rowSource(i),r[1],r[2],r[7]),archived_statuscode:r[4],archived_mimetype:r[3],source:rowSource(i)})),null,2), "application/json");
+  download("archivecheck-captures.json", JSON.stringify(lastRows.map((r,i)=>({network:rowNet(i),identifier:lastId || $("handle").value,archived_timestamp:r[1],original_post_url:r[2],archived_post_url:archiveLink(rowSource(i),r[1],r[2],r[7]),archived_statuscode:r[4],archived_mimetype:r[3],source:"ArchiveCheck index"})),null,2), "application/json");
 };
 // Date pickers live in datepickers.js now (extracted so this file
 // stays under the ~500-line ceiling). It initialises itself at load,

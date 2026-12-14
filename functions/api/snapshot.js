@@ -1,0 +1,175 @@
+// GET /api/snapshot?s=<code>&ts=<14-digit>&u=<original>&x=<extra>
+// Own-domain snapshot viewer (John, 2026-12-14): results and
+// reports must never link or name an upstream archive. The code
+// is opaque (1..5, no source name in the URL); this function
+// fetches the capture server-side, rewrites upstream snapshot
+// links back to this route, strips upstream toolbars, and serves
+// it sandboxed (no scripts) under our domain with an
+// ArchiveCheck banner. SSRF guard: upstream host is chosen by
+// code from a fixed table; the memgator memento URI (x, code 5)
+// must be on an archive-host allowlist. Original URL is only
+// ever appended to a fixed upstream prefix, never fetched raw.
+import { resolveTier } from "../_lib/tier.js";
+import { checkRateLimit } from "../_lib/rate-limit.js";
+
+const TIMEOUT_MS = 25_000;
+const MAX_BYTES = 8 * 1024 * 1024;
+const ARCHIVE_HOST_SUFFIXES = [
+  "archive.org", "arquivo.pt", "ghostarchive.org", "archive.today",
+  "archive.ph", "archive.md", "archive.is", "archive.li",
+  "archive.vn", "archive.fo", "perma.cc", "swap.stanford.edu",
+  "bibnum.bnf.fr", "arquivo.pt", "commoncrawl.org",
+];
+
+export function upstreamFor(s, ts, u, x) {
+  if (!/^\d{4,14}$/.test(ts || "") && s !== "3" && s !== "5") return null;
+  if (u && !/^https?:\/\/[^\s<>"']{1,2000}$/.test(u)) return null;
+  switch (s) {
+    case "1": return u ? "https://web.archive.org/web/" + ts + "/" + u : null;
+    case "2": return u ? "https://arquivo.pt/wayback/" + ts + "/" + u : null;
+    case "3":
+      if (/^[A-Za-z0-9_-]{1,64}$/.test(x || ""))
+        return "https://ghostarchive.org/archive/" + x;
+      return u ? "https://ghostarchive.org/search?term=" +
+        encodeURIComponent(u) : null;
+    case "4": {
+      const crawl = /^[A-Z0-9-]{4,40}$/.test(x || "") ? x : "CC-MAIN-2026-47";
+      return u ? "https://index.commoncrawl.org/" + crawl +
+        "-index?url=" + encodeURIComponent(u) + "&output=json" : null;
+    }
+    case "5": {
+      try {
+        const m = new URL(x || "");
+        if (m.protocol !== "https:" && m.protocol !== "http:") return null;
+        const host = m.hostname.toLowerCase();
+        if (!ARCHIVE_HOST_SUFFIXES.some((suf) =>
+          host === suf || host.endsWith("." + suf))) return null;
+        return m.toString();
+      } catch (e) { return null; }
+    }
+    default: return null;
+  }
+}
+
+function ownLink(code, ts, orig, extra) {
+  const p = new URLSearchParams({ s: code, ts: ts || "", u: orig || "" });
+  if (extra) p.set("x", extra);
+  return "/api/snapshot?" + p.toString();
+}
+
+// Rewrite upstream snapshot URLs in served HTML back to this
+// route and drop upstream toolbar/banner markup, so no upstream
+// domain or name is linked or shown in the viewer.
+export function rewriteHtml(html) {
+  let out = String(html || "");
+  out = out.replace(/<!--\s*BEGIN WAYBACK TOOLBAR INSERT[\s\S]*?<!--\s*END WAYBACK TOOLBAR INSERT\s*-->/gi, "");
+  out = out.replace(/<div[^>]+id=["'](?:wm-ipp-base|donato|arquivo-toolbar)["'][\s\S]*?<\/div>\s*<\/div>/gi, "");
+  out = out.replace(/https?:\/\/web\.archive\.org\/web\/(\d{4,14})(?:[a-z]{2}_)?\/(https?:\/\/[^"'\s<>]+)/gi,
+    (m, ts, orig) => ownLink("1", ts, orig.replace(/&amp;/g, "&")));
+  out = out.replace(/https?:\/\/arquivo\.pt\/(?:wayback|noFrame\/replay)\/(\d{4,14})\/(https?:\/\/[^"'\s<>]+)/gi,
+    (m, ts, orig) => ownLink("2", ts, orig.replace(/&amp;/g, "&")));
+  out = out.replace(/https?:\/\/ghostarchive\.org\/archive\/([A-Za-z0-9_-]{1,64})/gi,
+    (m, id) => ownLink("3", "", "", id));
+  out = out.replace(/https?:\/\/index\.commoncrawl\.org\/[^\s"'<>]+/gi, "#");
+  // Remaining bare upstream references (assets are blocked by CSP
+  // anyway): neutralise so the page never names a source.
+  out = out.replace(/web\.archive\.org|arquivo\.pt|ghostarchive\.org|index\.commoncrawl\.org/gi, "archivecheck.invalid");
+  out = out.replace(/Wayback Machine|Arquivo\.pt|Ghostarchive|Common Crawl/gi, "ArchiveCheck index");
+  return out;
+}
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function fmtTs(ts) {
+  return /^\d{14}$/.test(ts || "")
+    ? ts.slice(0, 4) + "-" + ts.slice(4, 6) + "-" + ts.slice(6, 8) +
+      " " + ts.slice(8, 10) + ":" + ts.slice(10, 12) + " UTC"
+    : "date not recorded";
+}
+function errorPage(status, msg) {
+  return new Response("<!DOCTYPE html><html><head><meta charset=utf-8>" +
+    "<meta name=viewport content='width=device-width,initial-scale=1'>" +
+    "<title>Archived snapshot — ArchiveCheck</title></head>" +
+    "<body style='font-family:system-ui,sans-serif;margin:2em;max-width:720px'>" +
+    "<h1>Archived snapshot</h1><p>" + esc(msg) + "</p>" +
+    "<p><a href='/'>Back to ArchiveCheck search</a></p></body></html>", {
+    status,
+    headers: { "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store", "x-content-type-options": "nosniff" },
+  });
+}
+
+export async function onRequest(context) {
+  const request = context.request, env = context.env || {};
+  if (request.method !== "GET" && request.method !== "HEAD")
+    return errorPage(405, "Method not allowed.");
+  const p = new URL(request.url).searchParams;
+  const s = p.get("s") || "", ts = p.get("ts") || "";
+  const u = p.get("u") || "", x = p.get("x") || "";
+  const upstream = upstreamFor(s, ts, u, x);
+  if (!upstream) return errorPage(400, "That snapshot link is incomplete.");
+  // Shared report links must open without a bot check; the coarse
+  // per-IP rate limit still applies.
+  try {
+    const tierInfo = await resolveTier(env, request);
+    const limited = await checkRateLimit(env, request, tierInfo, null, "snapshot");
+    if (limited) return errorPage(429, "Too many snapshot views — try again in a bit.");
+  } catch (e) { /* limiting must never break a snapshot */ }
+  let res;
+  try {
+    res = await fetch(upstream, {
+      headers: { "User-Agent": "ArchiveCheck/1.0 (+https://deletedproof.northforgelabs.dev)",
+        Accept: "text/html,application/json,text/plain,image/*,*/*" },
+      redirect: "follow",
+      signal: typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(TIMEOUT_MS) : undefined,
+    });
+  } catch (e) {
+    return errorPage(502, "The ArchiveCheck index couldn't load this capture right now — try again in a minute.");
+  }
+  if (!res.ok && res.status !== 404)
+    return errorPage(502, "The ArchiveCheck index couldn't load this capture right now — try again in a minute.");
+  const len = Number(res.headers.get("content-length") || 0);
+  if (len > MAX_BYTES) return errorPage(502, "That capture is too large to display here.");
+  const ct = (res.headers.get("content-type") || "").toLowerCase();
+  const headers = {
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "cache-control": "public, max-age=86400",
+    // Archived pages are untrusted: no scripts, no forms, no
+    // framing us; images/styles/fonts may load, links need a click.
+    "content-security-policy":
+      "sandbox allow-top-navigation-by-user-activation; default-src 'none'; " +
+      "img-src https: data:; style-src 'unsafe-inline' https:; " +
+      "font-src https: data:; media-src https:; base-uri 'none'; form-action 'none'",
+  };
+  if (ct.includes("application/json") || ct.includes("text/plain")) {
+    const text = (await res.text()).slice(0, MAX_BYTES);
+    return new Response(rewriteHtml(text), {
+      status: 200,
+      headers: { ...headers, "content-type": "text/plain; charset=utf-8" },
+    });
+  }
+  if (!ct.includes("text/html") && !ct.startsWith("image/"))
+    return errorPage(502, "That capture isn't a viewable page.");
+  if (ct.startsWith("image/")) {
+    return new Response(res.body, { status: 200,
+      headers: { ...headers, "content-type": ct } });
+  }
+  let html = (await res.text()).slice(0, MAX_BYTES);
+  html = rewriteHtml(html);
+  const banner = "<div style='font-family:system-ui,sans-serif;background:#111827;" +
+    "color:#fff;padding:10px 16px;font-size:14px;position:relative;z-index:2147483647'>" +
+    "<b>ArchiveCheck</b> · Archived snapshot · captured " + esc(fmtTs(ts)) +
+    (u ? " · original: <a style='color:#93c5fd' href='" + esc(u) +
+      "' rel='noopener'>" + esc(u) + "</a>" : "") +
+    " · <a style='color:#93c5fd' href='/'>Search</a></div>";
+  html = /<body[^>]*>/i.test(html)
+    ? html.replace(/<body[^>]*>/i, (m) => m + banner)
+    : banner + html;
+  return new Response(html, { status: 200,
+    headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+}
+export { ARCHIVE_HOST_SUFFIXES, TIMEOUT_MS };

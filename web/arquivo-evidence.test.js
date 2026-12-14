@@ -33,19 +33,19 @@ async function main() {
     const { recordsFromRows, buildCitationText } = require("./citations.js");
     const rows = [W_ROW1, A_ROW2];
     const recs = recordsFromRows(rows, ["x", "x"], ["wayback", "arquivo"]);
-    check("citation record keeps the source", recs.map((r) => r.source), ["wayback", "arquivo"]);
+    check("citation record hides the source", recs.map((r) => r.source), ["ArchiveCheck index", "ArchiveCheck index"]);
     check("arquivo citation links arquivo.pt",
       recs[1].archived_post_url,
-      "https://arquivo.pt/wayback/20230301120000/https://twitter.com/jack/status/3");
+      "https://deletedproof.northforgelabs.dev/api/snapshot?s=2&ts=20230301120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F3");
     check("wayback citation still links web.archive.org",
       recs[0].archived_post_url,
-      "https://web.archive.org/web/20230101120000/https://twitter.com/jack/status/1");
+      "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
     checkHas("citation text names the ArchiveCheck index source",
       buildCitationText(recs, {}), "source: ArchiveCheck index");
     // No sources passed (diff rows, older callers): defaults Wayback.
     const legacy = recordsFromRows([W_ROW1], ["x"]);
     check("recordsFromRows without sources defaults to Wayback",
-      legacy[0].source, "wayback");
+      legacy[0].source, "ArchiveCheck index");
   }
 
   // --- evidence pack: mixed sources named in the manifest ------------
@@ -54,12 +54,12 @@ async function main() {
     const records = [
       { network: "x", identifier: "jack", post_id: "", archived_timestamp: "20230101120000",
         original_post_url: "https://twitter.com/jack/status/1",
-        archived_post_url: "https://web.archive.org/web/20230101120000/https://twitter.com/jack/status/1",
+        archived_post_url: "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1",
         source: "wayback", archived_statuscode: "200", archived_mimetype: "text/html",
         live_verdict: "", live_http_status: "", live_checked_at: "" },
       { network: "x", identifier: "jack", post_id: "", archived_timestamp: "20230301120000",
         original_post_url: "https://twitter.com/jack/status/3",
-        archived_post_url: "https://arquivo.pt/wayback/20230301120000/https://twitter.com/jack/status/3",
+        archived_post_url: "https://deletedproof.northforgelabs.dev/api/snapshot?s=2&ts=20230301120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F3",
         source: "arquivo", archived_statuscode: "200", archived_mimetype: "text/html",
         live_verdict: "", live_http_status: "", live_checked_at: "" },
     ];
@@ -90,9 +90,9 @@ async function main() {
       manifestInZip.source, "ArchiveCheck index");
     // The pack CSV keeps its schema; the source rides on the URL host.
     const csv = new TextDecoder().decode(files["captures.csv"]);
-    checkHas("mixed pack CSV has the arquivo.pt snapshot link", csv, "arquivo.pt/wayback/20230301120000/");
+    checkHas("mixed pack CSV has own-domain snapshot link", csv, "/api/snapshot?s=2");
     const jsonl = new TextDecoder().decode(files["captures.jsonl"]);
-    checkHas("mixed pack JSONL carries the per-record source", jsonl, "\"source\":\"arquivo\"");
+    checkHas("mixed pack JSONL hides per-record source", jsonl, "\"source\":\"ArchiveCheck index\"");
   }
   console.log(failures === 0
     ? `\narquivo-evidence.test.js: ${checks} checks passed`

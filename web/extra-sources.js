@@ -78,10 +78,20 @@
     }
     return out;
   }
+
+  // Own-domain snapshot viewer: never link/name an upstream archive.
+  function ownSnapshot(code, ts, orig, extra) {
+    var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
+      ? location.origin : "https://deletedproof.northforgelabs.dev";
+    var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") +
+      "&u=" + encodeURIComponent(orig || "");
+    if (extra) q += "&x=" + encodeURIComponent(extra);
+    return origin + "/api/snapshot" + q;
+  }
   function archiveLink(source, ts, orig, extra) {
-    if (source === "memgator" && extra) return extra;
+    if (source === "memgator" && extra) return ownSnapshot("5", ts, orig, extra);
     if (source === "live") return orig;
-    return "https://web.archive.org/web/" + (ts || "") + "/" + (orig || "");
+    return ownSnapshot("1", ts, orig);
   }
   var api = { steps: steps, archiveLink: archiveLink, fetchRows: fetchRows };
   if (typeof window !== "undefined") window.WS_EXTRA_SOURCES = api;

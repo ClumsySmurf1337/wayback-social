@@ -20,7 +20,7 @@
 var CITATION_DISCLAIMER = "Triage, not court-ready. Public archived posts only. " +
   "Found ≠ guilty. Not found ≠ not real. A citation proves a post existed " +
   "on the archived date — not who wrote it, why it was deleted, or intent. " +
-  "Verify each snapshot yourself at the archive that captured it " +
+  "Verify each snapshot yourself through the ArchiveCheck snapshot link " +
   "before relying on it in a filing.";
 
 function fmtDate(ts) {
@@ -47,12 +47,19 @@ function verdictLabel(r) {
 // Wayback, which is what those rows are.
 function recordsFromRows(rows, nets, sources) {
   const at = {}, out = [];
+
+function ownSnapshot(code, ts, orig, extra) {
+  var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
+    ? location.origin : "https://deletedproof.northforgelabs.dev";
+  var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") + "&u=" + encodeURIComponent(orig || "");
+  if (extra) q += "&x=" + encodeURIComponent(extra);
+  return origin + "/api/snapshot" + q;
+}
+function snapshotCode(src){return {wayback:"1",arquivo:"2",ghostarchive:"3",commoncrawl:"4",memgator:"5"}[src]||"1";}
   const linkFor = (typeof window !== "undefined" && window.WS_CONSOLE && window.WS_CONSOLE.archiveLink)
-    ? function (src, ts, orig) { return window.WS_CONSOLE.archiveLink(src, ts, orig); }
-    : function (src, ts, orig) {
-        return src === "arquivo"
-          ? "https://arquivo.pt/wayback/" + ts + "/" + orig
-          : "https://web.archive.org/web/" + ts + "/" + orig;
+    ? function (src, ts, orig, extra) { return window.WS_CONSOLE.archiveLink(src, ts, orig, extra); }
+    : function (src, ts, orig, extra) {
+        return src === "live" ? orig : ownSnapshot(snapshotCode(src), ts, orig, extra);
       };
   (rows || []).forEach(function (r, i) {
     const orig = r[2], ts = r[1];
@@ -61,7 +68,7 @@ function recordsFromRows(rows, nets, sources) {
     const rec = {
       network: (nets && nets[i]) || "", identifier: "",
       post_id: "", archived_timestamp: ts, original_post_url: orig,
-      source: src, archived_post_url: linkFor(src, ts, orig),
+      source: "ArchiveCheck index", archived_post_url: linkFor(src, ts, orig, r[7]),
       archived_statuscode: r[4] || "", archived_mimetype: r[3] || "",
       live_verdict: "", live_http_status: "", live_checked_at: "",
     };

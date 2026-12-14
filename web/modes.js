@@ -361,7 +361,7 @@ async function searchBroad(id, limit, from, to){
         const rowsHtml = p.samples.map(r => {
           const ts = r[1], orig = r[2];
           const src = (p.sampleSources || [])[p.samples.indexOf(r)] || "wayback";
-          const snap = (typeof archiveLink === "function") ? archiveLink(src, ts, orig, r[7]) : "https://web.archive.org/web/" + ts + "/" + orig;
+          const snap = (typeof archiveLink === "function") ? archiveLink(src, ts, orig, r[7]) : (location.origin + "/api/snapshot?s=1&ts=" + encodeURIComponent(ts) + "&u=" + encodeURIComponent(orig));
           return `<tr><td>${escBroad(ts.slice(0,4))}-${escBroad(ts.slice(4,6))}-${escBroad(ts.slice(6,8))} ${escBroad(ts.slice(8,10))}:${escBroad(ts.slice(10,12))}</td>` +
             `<td><a href="${safeBroadHref(orig)}" target="_blank" rel="noopener">${escBroad(orig)}</a></td>` +
             `<td><a href="${safeBroadHref(snap)}" target="_blank" rel="noopener">Archived snapshot</a></td>` +

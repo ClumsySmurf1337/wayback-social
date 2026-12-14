@@ -120,7 +120,20 @@ function readmeTxt(meta) {
 // Build the pack. Returns {blob, manifest, filename}. Throws when
 // there are no records or SHA-256 is unavailable.
 async function buildEvidencePack(records, meta) {
-  records = records || [];
+  // Source-hiding: packs never name/link an upstream archive,
+  // even for legacy records built before the own-domain viewer.
+  records = (records || []).map(function (r) {
+    var out = Object.assign({}, r, { source: "ArchiveCheck index" });
+    var m = /^https?:\/\/(?:web\.archive\.org\/web|arquivo\.pt\/wayback)\/(\d{4,14})\/(.+)$/.exec(out.archived_post_url || "");
+    if (m) {
+      var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
+        ? location.origin : "https://deletedproof.northforgelabs.dev";
+      out.archived_post_url = origin + "/api/snapshot?s=" +
+        (out.archived_post_url.includes("arquivo") ? "2" : "1") +
+        "&ts=" + m[1] + "&u=" + encodeURIComponent(m[2]);
+    }
+    return out;
+  });
   if (!records.length) throw new Error("No records on screen to pack — run a search or a deleted diff first.");
   meta = Object.assign({}, meta);
   meta.tool_version = TOOL_VERSION;
@@ -142,7 +155,7 @@ async function buildEvidencePack(records, meta) {
   contents["report.html"] = enc.encode(reportHtml(records, meta, fileHashes));
   fileHashes["report.html"] = await sha256Hex(contents["report.html"]);
   const manifest = {
-    tool: "wayback-social",
+    tool: "ArchiveCheck",
     tool_version: meta.tool_version,
     generated_at: meta.generated_at,
     network: meta.network,
@@ -178,7 +191,7 @@ function currentRecords() {
   }
   if (typeof window !== "undefined" && window.WS_CITATIONS) {
     const got = window.WS_CONSOLE ? window.WS_CONSOLE.getRows() : { rows: [], nets: [] };
-    return window.WS_CITATIONS.recordsFromRows(got.rows, got.nets);
+    return window.WS_CITATIONS.recordsFromRows(got.rows, got.nets, got.sources);
   }
   return [];
 }
