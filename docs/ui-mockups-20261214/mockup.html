@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../../web/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="../../web/site.css">
+<style>body{padding:24px}.mock{max-width:1100px;margin:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}.phone{border:1px solid var(--line);border-radius:28px;padding:18px;background:var(--brand-bg,#f5f6fa);min-height:640px;position:relative}.bottom{position:absolute;left:14px;right:14px;bottom:14px;display:flex;justify-content:space-around;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.12)}.bottom b{color:var(--brand-accent,#454cd0)}.kpi2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{border-radius:16px!important}</style></head>
+<body><div class="mock"><h1>ArchiveCheck mockups — actual Bootstrap components</h1>
+<p class="muted">Sources: Figma Pulse/DashStack kits, Dribbble/Linear/Vercel/Stripe 2026, Google Material 3, Apple HIG, shadcn dashboard-01, TailAdmin. Quiet chrome, one accent, 16px cards, floating bottom bar signed-in only, no Pricing in app.</p>
+<div class="grid">
+<section class="phone"><h3>ArchiveCheck</h3><h2>What did they post — and what did they delete?</h2><p class="muted">One search across 14 networks, one dated list.</p>
+<div class="card shadow-sm"><div class="card-body"><div class="nav nav-pills"><button class="nav-link active">Handle</button><button class="nav-link">Post URL</button><button class="nav-link">Keyword <span class="badge text-bg-warning">Pro</span></button></div>
+<label class="form-label mt-3">Network</label><select class="form-select"><option>X / Twitter</option></select>
+<label class="form-label mt-3">Handle</label><input class="form-control" placeholder="e.g. jack">
+<button class="btn btn-primary w-100 mt-3">Search archive</button><p class="muted mt-2">Free · 10 captures · Sample report</p></div></div></section>
+<section class="phone"><h3>Dashboard</h3><p><span class="badge rounded-pill text-bg-light border">Studio · full access</span></p>
+<div class="nav nav-pills"><a class="nav-link active">Overview</a><a class="nav-link">Recent</a><a class="nav-link">Packs</a><a class="nav-link">Account</a></div>
+<div class="kpi2 mt-3"><div class="card"><div class="card-body"><small class="muted">Searches</small><h2>12</h2></div></div><div class="card"><div class="card-body"><small class="muted">Captures</small><h2>248</h2></div></div><div class="card"><div class="card-body"><small class="muted">Reports left</small><h2>8</h2></div></div><div class="card"><div class="card-body"><small class="muted">Credits</small><h2>1,500</h2></div></div></div>
+<div class="card mt-3"><div class="card-body"><h5>Recent searches</h5><table class="table"><tr><td>@jack</td><td>17 captures</td><td><span class="badge text-bg-danger">Deleted</span></td></tr><tr><td>@nasa</td><td>9 captures</td><td><span class="badge text-bg-success">Live</span></td></tr></table></div></div>
+<nav class="bottom"><span>Search</span><b>Dashboard</b><span>Research</span><span>Account</span></nav></section>
+<section class="phone"><h3>Search</h3><div class="card shadow-sm"><div class="card-body"><h5>Search the archive</h5><div class="nav nav-pills"><button class="nav-link active">Handle</button><button class="nav-link">URL</button><button class="nav-link">Keyword</button></div><input class="form-control mt-3" placeholder="Handle / username"><div class="form-check mt-3"><input class="form-check-input" type="checkbox" checked><label class="form-check-label">All 14 networks</label></div><button class="btn btn-primary w-100 mt-3">Search</button></div></div>
+<div class="card mt-3"><div class="card-body"><h5>Results</h5><p>2024-03-01 · preserved post text…</p><span class="badge text-bg-danger">Deleted</span> <a href="#">Open snapshot</a></div></div>
+<nav class="bottom"><b>Search</b><span>Dashboard</span><span>Research</span><span>Account</span></nav></section>
+</div></div></body></html>

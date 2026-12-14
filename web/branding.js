@@ -417,7 +417,7 @@
         var items = [["/?search=1", "Search", "auth-in"],
                      ["/dashboard.html", "Dashboard", "auth-in"],
                      ["/research.html", "Research", "auth-in"],
-                     ["/pricing.html", "Pricing", "auth-in"]];
+                     ["/dashboard.html#account-card", "Account", "auth-in"]];
         var bar = doc.createElement("nav");
         bar.className = "mobile-bottom-nav";
         bar.setAttribute("aria-label", "Primary");
@@ -434,12 +434,12 @@
     // SaaS shell split (research: docs/ui-saas-shell-research-2026-12-14.md):
     // signed-out nav/footer = Search/Pricing/Guides/Trust, never
     // Dashboard/Research; signed-in = Dashboard/Search/Research/
-    // Pricing. Tag links by href; site.css shows/hides by auth
+    // Account. Pricing is marketing-only, never in app shell. Tag links by href; site.css shows/hides by auth
     // state/hint, so no flash either way. Inject Dashboard link
     // into navs that ship without one (only dashboard.html has it).
     try {
       var AUTH_IN = { "/dashboard.html": 1, "/research.html": 1 };
-      var AUTH_OUT = { "/guides/": 1, "/trust.html": 1, "/sample.html": 1 };
+      var AUTH_OUT = { "/guides/": 1, "/trust.html": 1, "/sample.html": 1, "/pricing.html": 1 };
       var navLinks = doc.querySelector(".app-shell-nav .nav-links");
       if (navLinks && !navLinks.querySelector('a[href="/dashboard.html"]')) {
         var dash = doc.createElement("a");
