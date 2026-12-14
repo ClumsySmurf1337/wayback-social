@@ -412,11 +412,12 @@
         /* John design rule: signed-out = home/sample/limited
          * search, NO dashboard tab; signed-in = dashboard tabs.
          * CSS shows/hides by auth state/hint. */
-        var items = [["/", "Search", ""],
-                     ["/sample.html", "Sample", "auth-out"],
+        /* Bottom tab bar is app chrome (M3/HIG 3-5 destinations):
+         * signed-in only. Signed-out mobile = top bar + search. */
+        var items = [["/?search=1", "Search", "auth-in"],
                      ["/dashboard.html", "Dashboard", "auth-in"],
-                     ["/pricing.html", "Pricing", ""],
-                     ["/research.html", "Research", "auth-in"]];
+                     ["/research.html", "Research", "auth-in"],
+                     ["/pricing.html", "Pricing", "auth-in"]];
         var bar = doc.createElement("nav");
         bar.className = "mobile-bottom-nav";
         bar.setAttribute("aria-label", "Primary");
@@ -429,6 +430,33 @@
         doc.body.appendChild(bar);
       }
     } catch (e) { /* nav extras are cosmetic */ }
+
+    // SaaS shell split (research: docs/ui-saas-shell-research-2026-12-14.md):
+    // signed-out nav/footer = Search/Pricing/Guides/Trust, never
+    // Dashboard/Research; signed-in = Dashboard/Search/Research/
+    // Pricing. Tag links by href; site.css shows/hides by auth
+    // state/hint, so no flash either way. Inject Dashboard link
+    // into navs that ship without one (only dashboard.html has it).
+    try {
+      var AUTH_IN = { "/dashboard.html": 1, "/research.html": 1 };
+      var AUTH_OUT = { "/guides/": 1, "/trust.html": 1, "/sample.html": 1 };
+      var navLinks = doc.querySelector(".app-shell-nav .nav-links");
+      if (navLinks && !navLinks.querySelector('a[href="/dashboard.html"]')) {
+        var dash = doc.createElement("a");
+        dash.className = "nav-link auth-in";
+        dash.setAttribute("href", "/dashboard.html");
+        dash.textContent = "Dashboard";
+        var first = navLinks.querySelector("a");
+        if (first && first.nextSibling) navLinks.insertBefore(dash, first.nextSibling);
+        else navLinks.appendChild(dash);
+      }
+      if (doc.querySelectorAll) doc.querySelectorAll(
+        ".app-shell-nav .nav-link, .footer-links a").forEach(function (a) {
+        var href = a.getAttribute && a.getAttribute("href");
+        if (AUTH_IN[href]) a.classList.add("auth-in");
+        if (AUTH_OUT[href]) a.classList.add("auth-out");
+      });
+    } catch (e) { /* shell split is cosmetic; gates still enforce */ }
 
     // Nav wordmark — every page that carries the nav (web/nav.html).
     var navWord = doc.querySelector && doc.querySelector(".nav-wordmark");

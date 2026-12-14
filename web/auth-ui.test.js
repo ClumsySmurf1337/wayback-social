@@ -166,10 +166,12 @@ async function testUiBundleLoads() {
     scripts[0] && scripts[0].src.indexOf("clerk.browser.js") !== -1,
     scripts[0] && scripts[0].src);
   // Fake the SDK bundle defining window.Clerk, then fire its onload.
-  let loadOptions = null;
+  let loadOptions = null, statusAtLoad = null;
+  A._setClerk(null);
+  A._setStatus("loading");
   const fakeClerk = {
     user: null, session: null, addListener: function () {},
-    load: async function (opts) { loadOptions = opts; },
+    load: async function (opts) { loadOptions = opts; statusAtLoad = A._state().status; },
   };
   sandbox.window.Clerk = fakeClerk;
   scripts[0].onload();
@@ -188,6 +190,8 @@ async function testUiBundleLoads() {
   check("UI fix: clerk.load() receives the UI constructor",
     loadOptions && loadOptions.ui && loadOptions.ui.ClerkUI === FakeUI,
     JSON.stringify(loadOptions && Object.keys(loadOptions)));
+  check("UI fix: no premature signed-out sync before clerk.load()",
+    statusAtLoad === "loading", String(statusAtLoad));
   check("UI fix: successful load renders the Sign in button",
     dom.els["auth-area"].innerHTML.indexOf("auth-signin") !== -1,
     dom.els["auth-area"].innerHTML);
@@ -336,6 +340,87 @@ async function testProdGuard() {
   check("alias no error banner",
     dom.els["auth-area"].textContent.indexOf("couldn't") === -1,
     dom.els["auth-area"].textContent);
+})();
+
+/* --- Reopen after close unmounts first; show-then-mount; OAuth
+ * return URL (empty dialog / can't sign back in, 2026-12-14) --- */
+(function () {
+  const dom = makeDom(["auth-area", "auth-modal", "auth-mount"]);
+  const order = [];
+  dom.els["auth-modal"].showModal = function () { this.open = true; order.push("show"); };
+  dom.els["auth-modal"].close = function () { this.open = false; order.push("close"); };
+  const Ui = loadUi(dom);
+  let mounts = 0, unmounts = 0, lastProps = null;
+  Ui._setClerk(fakeClerk({
+    mountSignIn: function (el, props) { mounts++; lastProps = props; order.push("mount"); },
+    unmountSignIn: function () { unmounts++; order.push("unmount"); },
+  }));
+  check("reopen: first open mounts", Ui.openSignIn() === true && mounts === 1);
+  check("reopen: dialog shown before mount (not zero-size)",
+    order.indexOf("show") !== -1 && order.indexOf("show") < order.indexOf("mount"),
+    order.join(","));
+  check("reopen: OAuth/email return lands on dashboard",
+    lastProps && lastProps.fallbackRedirectUrl === "/dashboard.html" &&
+    lastProps.afterSignInUrl === "/dashboard.html", JSON.stringify(lastProps));
+  dom.els["auth-modal"].close();
+  if (dom.els["auth-modal"]._listeners.close) dom.els["auth-modal"]._listeners.close();
+  check("reopen: close unmounts Clerk component", unmounts === 1, String(unmounts));
+  check("reopen: sign back in remounts fresh",
+    Ui.openSignIn() === true && mounts === 2, order.join(","));
+  Ui._setClerk(null);
+})();
+
+/* --- No #auth-area/#account-status (pricing/research): error
+ * banner is created instead of failing silently --- */
+(function () {
+  const dom = makeDom([]);
+  let banner = null;
+  dom.createElement = function () {
+    return { setAttribute: function () {} };
+  };
+  dom.body = { firstChild: null, insertBefore: function (el) { banner = el; } };
+  const Ui = loadUi(dom);
+  Ui._setClerk(null);
+  check("banner: openSignIn without clerk returns false", Ui.openSignIn() === false);
+  check("banner: visible error banner created",
+    !!banner && banner.textContent.indexOf("couldn't open") !== -1,
+    banner && banner.textContent);
+})();
+
+/* --- Unconfigured Clerk on dashboard bounces home (signed-out
+ * shell: home/sample/limited only, no dashboard) --- */
+(function () {
+  const dom = makeDom(["auth-area"]);
+  dom.querySelectorAll = function () { return []; };
+  dom.documentElement = { setAttribute: function () {} };
+  let replaced = null;
+  loadUi(dom, { location: {
+    hostname: "deletedproof.northforgelabs.dev", pathname: "/dashboard.html",
+    search: "", href: "", replace: function (u) { replaced = u; },
+  } });
+  check("gate: unconfigured dashboard redirects home", replaced === "/",
+    String(replaced));
+})();
+
+/* --- auth-hint stamps the values site.css keys off ("1"/"0") --- */
+(function () {
+  const src = fs.readFileSync(path.join(__dirname, "auth-hint.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "site.css"), "utf8");
+  function stamp(v) {
+    let out = null;
+    const sandbox = {
+      localStorage: { getItem: function () { return v; } },
+      document: { documentElement: { setAttribute: function (k, val) { out = val; } } },
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(src, sandbox);
+    return out;
+  }
+  check("hint: signed-in stamps 1", stamp("1") === "1");
+  check("hint: signed-out stamps 0 (hides bottom tabs pre-paint)", stamp("0") === "0");
+  check("hint: unknown stays unknown", stamp(null) === "unknown");
+  check("hint: site.css keys shell off 0/1",
+    css.indexOf('data-auth-hint="0"') !== -1 && css.indexOf('data-auth-hint="1"') !== -1);
 })();
 
 /* --- Sign out must call core once (recursion bug 2026-12-14) --- */
