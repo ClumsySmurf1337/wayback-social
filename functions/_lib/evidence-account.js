@@ -63,11 +63,15 @@ async function accountAllowance(env, session, nowSec) {
     .sort((a, b) => a.expires_at - b.expires_at);
   const passRow = withReports[0] ||
     passRows.sort((a, b) => b.expires_at - a.expires_at)[0] || null;
+  // Totals aggregate every entitled pass (Sample + Taster each
+  // carry 1 report); consumption still takes the soonest-expiry
+  // row with reports left (passRow).
   const pass = passRow ? {
     row: passRow,
-    included: passRow.reports_included || 0,
-    used: passRow.reports_used || 0,
-    remaining: Math.max(0, (passRow.reports_included || 0) - (passRow.reports_used || 0)),
+    included: passRows.reduce((n, r) => n + (r.reports_included || 0), 0),
+    used: passRows.reduce((n, r) => n + (r.reports_used || 0), 0),
+    remaining: passRows.reduce((n, r) => n
+      + Math.max(0, (r.reports_included || 0) - (r.reports_used || 0)), 0),
   } : null;
 
   const eff = await effectiveTier(env.DB, {
@@ -165,9 +169,33 @@ export async function handleAccountPost(env, token, idem, { json }) {
       ...c, status: "suspended", verified: true }, 403);
   }
   const seen = await env.DB.prepare(
-    "SELECT idempotency_key FROM evidence_report_logs WHERE idempotency_key = ?"
+    "SELECT key_hash FROM evidence_report_logs WHERE idempotency_key = ?"
   ).bind(idem).first();
-  if (seen) return json({ ok: true, ...c, verified: true, duplicate: true });
+  if (seen) {
+    // Duplicate only when the log row belongs to one of THIS
+    // account's allowance sources; another owner's key must not
+    // swallow this report as a fake duplicate.
+    const mine = new Set([
+      ...(allow.pass ? ["pass:" + allow.pass.row.id] : []),
+      ...(allow.sub ? ["sub:" + (allow.sub.row.stripe_subscription_id
+        || allow.sub.row.id)] : []),
+      ...(allow.licence ? [allow.licence.hash] : []),
+    ]);
+    // Pass source can move between retries (soonest-expiry row
+    // used up, next pass takes over) — accept any pass row this
+    // account owns, checked via the passes table.
+    let owned = mine.has(seen.key_hash);
+    if (!owned && typeof seen.key_hash === "string"
+        && seen.key_hash.startsWith("pass:")) {
+      const rows = await passesForAccount(env.DB, {
+        clerkUserId: session.userId, email: session.email });
+      owned = rows.some((r) => "pass:" + r.id === seen.key_hash);
+    }
+    if (!owned) {
+      return json({ error: "idempotency_key already used by another account — generate a fresh one per report", ...c, verified: true }, 409);
+    }
+    return json({ ok: true, ...c, verified: true, duplicate: true });
+  }
   // Pass first (expires soonest), then the Studio sub month.
   const source = allow.pass && allow.pass.remaining > 0 ? "pass"
     : allow.sub && allow.sub.remaining > 0 ? "subscription"
@@ -228,7 +256,10 @@ export async function handleAccountPost(env, token, idem, { json }) {
   }
   if (source === "pass") {
     allow.pass.used += 1; allow.pass.remaining -= 1;
-    allow.pass.row = { ...allow.pass.row, reports_used: allow.pass.used };
+    // pass.used is the aggregate across passes; the row's own
+    // counter moves by one from its own value.
+    allow.pass.row = { ...allow.pass.row,
+      reports_used: (allow.pass.row.reports_used || 0) + 1 };
   } else if (source === "licence") {
     allow.licence.used += 1; allow.licence.remaining -= 1;
   } else {

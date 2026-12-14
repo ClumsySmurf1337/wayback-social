@@ -116,7 +116,7 @@ async function main() {
     const CC = ctx.sandbox.window.WS_COMMONCRAWL;
     check("WS_COMMONCRAWL loads", typeof CC, "object");
     check("patternsFor(x) has the status pattern",
-      CC.patternsFor("x"), ["twitter.com/{id}/status/*"]);
+      CC.patternsFor("x"), ["twitter.com/{id}/status/*", "x.com/{id}/status/*"]);
     check("patternsFor(instagram) has a listing",
       CC.patternsFor("instagram"), ["instagram.com/{id}/*"]);
     check("patternsFor covers all 14 networks",

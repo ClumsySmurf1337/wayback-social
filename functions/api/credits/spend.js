@@ -96,7 +96,8 @@ async function handlePost(request, env) {
     if (!/no such table/i.test(e?.message || "")) throw e;
   }
 
-  const included = FETCH_TEXT_INCLUDED[row.tier] ?? FETCH_TEXT_INCLUDED.free;
+  const included = FETCH_TEXT_INCLUDED[row.tier === "bundle" ? "studio" : row.tier]
+    ?? FETCH_TEXT_INCLUDED.free;
   const balanceBefore = await creditBalance(env.DB, clerkUserId, row.email);
   const { debit, shortfall, excess } = spendableDebit(fetched, included, balanceBefore);
   if (debit === 0) {

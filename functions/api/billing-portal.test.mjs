@@ -63,7 +63,7 @@ function mockDb({ throwNoColumn = false } = {}) {
               if (sql.includes("FROM licences WHERE key_hash")) {
                 return licences.get(args[0]) || null;
               }
-              if (sql.includes("FROM subscriptions WHERE email")) {
+              if (sql.includes("FROM subscriptions WHERE email") || sql.includes("FROM subscriptions WHERE lower(email)")) {
                 return subscriptions.get(args[0]) || null;
               }
               throw new Error("unexpected SELECT in mock: " + sql);

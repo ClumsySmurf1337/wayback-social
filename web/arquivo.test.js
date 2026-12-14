@@ -35,9 +35,9 @@ async function main() {
     const AQ = ctx.sandbox.window.WS_ARQUIVO;
     check("WS_ARQUIVO loads", typeof AQ, "object");
     check("patternsFor(x) has the status pattern",
-      AQ.patternsFor("x"), ["twitter.com/{id}/status/*"]);
-    check("patternsFor(instagram) has no per-handle pattern",
-      AQ.patternsFor("instagram"), null);
+      AQ.patternsFor("x"), ["twitter.com/{id}/status/*", "x.com/{id}/status/*"]);
+    check("patternsFor(instagram) has a per-handle pattern",
+      AQ.patternsFor("instagram"), ["instagram.com/{id}/*"]);
     check("archiveLink(arquivo) own-domain viewer",
       AQ.archiveLink("arquivo", "20230101120000", "https://twitter.com/jack/status/1"),
       "https://deletedproof.northforgelabs.dev/api/snapshot?s=2&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");

@@ -86,7 +86,7 @@ import { checkRateLimit } from "../_lib/rate-limit.js";
 
 // Must match pricing.yaml (studio evidence_reports: 10) and
 // functions/api/licence-check.js REPORTS_INCLUDED.
-const REPORTS_INCLUDED = { free: 0, starter: 0, pro: 0, studio: 10 };
+const REPORTS_INCLUDED = { free: 0, starter: 0, pro: 0, studio: 10, bundle: 10 };
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -213,8 +213,14 @@ async function handlePost(request, env) {
   // Idempotency first: a retried POST returns the current count
   // without incrementing, even if the pack is used up by now.
   const seen = await env.DB.prepare(
-    "SELECT idempotency_key FROM evidence_report_logs WHERE idempotency_key = ?"
+    "SELECT key_hash FROM evidence_report_logs WHERE idempotency_key = ?"
   ).bind(idem).first();
+  if (seen && seen.key_hash !== hash) {
+    // Same idempotency key, different owner: not this licence's
+    // retry — answering duplicate:true would silently swallow
+    // a report that was never counted for this licence.
+    return json({ error: "idempotency_key already used by another account — generate a fresh one per report", ...c, verified: true }, 409);
+  }
   if (seen) return json({ ok: true, ...c, verified: true, duplicate: true });
   if (row.status !== "active") {
     return json({ error: `licence ${row.status} — evidence reports are not available on this licence`, ...c }, 403);

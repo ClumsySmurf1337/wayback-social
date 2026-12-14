@@ -34,13 +34,24 @@ export async function createSearchSession(env, tierInfo) {
   return { session_id: id, tier: tierInfo.tier, caps: tierInfo.caps, expires_at: expires };
 }
 
+// The 14 networks broad search checks (web/console.js NETWORKS).
+// Anything else in x-broad-network is not a real broad call: it
+// must not claim a shown slot or spend row budget.
+export const BROAD_NETWORKS = new Set([
+  "x", "instagram", "facebook", "tiktok", "youtube", "reddit",
+  "linkedin", "threads", "bluesky", "mastodon", "pinterest",
+  "tumblr", "twitch", "medium",
+]);
+
 // Returns {locked:boolean, lockedCount, allowRows} — allowRows caps
 // rows this response may carry under the session row budget.
 export async function broadGate(env, request, rowCount) {
   const sid = request.headers.get("x-broad-session");
   if (!sid) return { locked: false, lockedCount: 0, allowRows: rowCount };
   const net = (request.headers.get("x-broad-network") || "").slice(0, 32);
-  if (!env.DB || !net) return { locked: true, lockedCount: rowCount, allowRows: 0 };
+  if (!env.DB || !BROAD_NETWORKS.has(net)) {
+    return { locked: true, lockedCount: rowCount, allowRows: 0 };
+  }
   try {
     await ensureSearchSessionTable(env.DB);
     const row = await env.DB.prepare(
@@ -51,6 +62,14 @@ export async function broadGate(env, request, rowCount) {
     }
     let shown = [];
     try { shown = JSON.parse(row.shown || "[]"); } catch (e) {}
+    // Budget already spent: count-only, and do NOT claim a shown
+    // slot for rows that cannot be sent (the slot would block a
+    // network that could still be shown if budget frees up in a
+    // later session state — and it misreports which networks the
+    // user actually saw).
+    if (rowCount > 0 && row.row_budget - row.rows_returned <= 0) {
+      return { locked: true, lockedCount: rowCount, allowRows: 0 };
+    }
     if (rowCount > 0 && !shown.includes(net)) {
       // Claim a slot atomically: only if a slot is still free and
       // this network is not already shown (parallel fan-out race).
@@ -69,12 +88,28 @@ export async function broadGate(env, request, rowCount) {
         }
       }
     }
-    const budgetLeft = Math.max(0, row.row_budget - row.rows_returned);
-    const allowRows = Math.min(rowCount, budgetLeft);
-    if (allowRows > 0) {
-      await env.DB.prepare(
-        "UPDATE search_sessions SET rows_returned=rows_returned+? WHERE id=?")
-        .bind(allowRows, sid).run();
+    // Debit the budget atomically. Broad fan-out is parallel
+    // (3 networks x parallel patterns/sources), so a read-then-
+    // unconditional-UPDATE lets every racer spend the same budget
+    // left and rows leak past row_budget. The conditional UPDATE
+    // only lands while the debit still fits; on a lost race,
+    // re-read and retry with the smaller remainder (bounded).
+    let allowRows = Math.min(rowCount,
+      Math.max(0, row.row_budget - row.rows_returned));
+    for (let attempt = 0; allowRows > 0 && attempt < 3; attempt++) {
+      const res = await env.DB.prepare(
+        `UPDATE search_sessions SET rows_returned=rows_returned+?
+         WHERE id=? AND rows_returned+? <= row_budget`)
+        .bind(allowRows, sid, allowRows).run();
+      const changed = res && res.meta ? res.meta.changes : 0;
+      if (changed) break;
+      const again = await env.DB.prepare(
+        "SELECT row_budget,rows_returned FROM search_sessions WHERE id=?")
+        .bind(sid).first();
+      if (!again) { allowRows = 0; break; }
+      allowRows = Math.min(rowCount,
+        Math.max(0, again.row_budget - again.rows_returned));
+      if (attempt === 2) allowRows = 0; // still racing: count-only
     }
     return { locked: allowRows < rowCount, lockedCount: rowCount - allowRows, allowRows };
   } catch (e) {

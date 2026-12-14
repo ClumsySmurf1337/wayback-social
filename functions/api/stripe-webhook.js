@@ -287,12 +287,18 @@ async function handleSubscriptionCheckout(db, env, session, resolved) {
       clerkUserId, email,
       stripeCustomerId: typeof session?.customer === "string" ? session.customer : null,
       stripeSubscriptionId,
-      stripePriceId: resolved.priceId || session?.metadata?.price_id || null,
-      tier: resolved.tier,
-      billingPeriod: resolved.period || "month",
-      // A redelivered checkout must not downgrade a row the
-      // subscription/invoice events already activated.
-      status: existing && existing.status === "active" ? "active"
+      stripePriceId: (existing && existing.stripe_price_id)
+        || resolved.priceId || session?.metadata?.price_id || null,
+      // Existing row (subscription/invoice events landed first,
+      // or this checkout is a redelivery after a plan change /
+      // cancellation) is authoritative for tier/period/status:
+      // checkout values must not downgrade an upgrade or
+      // resurrect a canceled/past_due subscription to active.
+      tier: existing ? existing.tier : resolved.tier,
+      billingPeriod: existing ? existing.billing_period
+        : resolved.period || "month",
+      status: existing && existing.status !== "incomplete"
+        ? existing.status
         : paid ? "active" : "incomplete",
       currentPeriodEnd: existing ? existing.current_period_end : null,
       cancelAtPeriodEnd: existing ? !!existing.cancel_at_period_end : false,
@@ -403,7 +409,8 @@ export async function handleStripeEvent(event, env, db) {
 
   const object = event?.data?.object || {};
 
-  if (eventType === "checkout.session.completed") {
+  if (eventType === "checkout.session.completed"
+      || eventType === "checkout.session.async_payment_succeeded") {
     const sessionId = object?.id;
     if (!sessionId) return { status: 400, body: { error: "missing checkout session id" } };
     // Delayed-payment methods complete unpaid first; $0 coupon
@@ -439,7 +446,10 @@ export async function handleStripeEvent(event, env, db) {
       // missing credit_ledger table is a 500 so Stripe retries —
       // the credit must land once migration 0008 is applied.
       const topup = await creditTopup(db, env, eventId, object);
-      await recordEvent(db, eventId, eventType);
+      // Record only on success: a 500 (missing table / email)
+      // must stay retryable — recording it would make Stripe's
+      // retry a duplicate:true and the credits would never land.
+      if (topup.status === 200) await recordEvent(db, eventId, eventType);
       return { status: topup.status, body: { ...topup.body, event_id: eventId } };
     }
     const tier = resolved.tier;
@@ -630,7 +640,9 @@ function hasForeignProduct(object) {
     tag.trim().toLowerCase() !== "archivecheck");
 }
 function sandboxCheckoutOwnership(event, env) {
-  if (event.livemode !== false || event.type !== "checkout.session.completed" ||
+  if (event.livemode !== false
+      || (event.type !== "checkout.session.completed"
+          && event.type !== "checkout.session.async_payment_succeeded") ||
       env.STRIPE_SANDBOX_CHECKOUT_ISOLATION !== "on") return "not_required";
   const ids = String(env.STRIPE_SANDBOX_PAYMENT_LINK_IDS || "").split(",").map(id => id.trim());
   const allowed = new Set(ids);

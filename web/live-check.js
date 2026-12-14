@@ -18,6 +18,10 @@
 
 var LIVE_CHECK_URL = "/api/live-check";
 var LIVE_CHECK_CHUNK = 25;
+// Server worst case per URL is HEAD 10s + GET 10s + oEmbed 10s
+// (parallel across the chunk); bound the chunk a little above
+// that so a stalled Function yields "unknown", never a hang.
+var LIVE_CHECK_TIMEOUT_MS = 35_000;
 
 // Check `urls` (array of strings). Returns a Map url -> verdict
 // object {live_verdict, live_http_status, live_final_url,
@@ -40,11 +44,19 @@ async function checkLive(urls, fetchImpl) {
       var headers = { "content-type": "application/json" };
       var apiAuth = (typeof window !== "undefined" && window.WS_API_AUTH) || null;
       if (apiAuth) Object.assign(headers, await apiAuth.credentialHeaders());
-      var res = await doFetch(LIVE_CHECK_URL, {
-        method: "POST",
-        headers: headers,
-        body: JSON.stringify({ urls: chunk }),
-      });
+      var ctrl = (typeof AbortController !== "undefined")
+        ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); },
+        LIVE_CHECK_TIMEOUT_MS) : null;
+      var res;
+      try {
+        res = await doFetch(LIVE_CHECK_URL, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({ urls: chunk }),
+          signal: ctrl ? ctrl.signal : undefined,
+        });
+      } finally { if (timer) clearTimeout(timer); }
       if (!res.ok) {
         // A gate / rate-limit / suspended answer is recorded for
         // the status line (WS_API_AUTH.lastGate) — the verdicts
@@ -69,8 +81,8 @@ async function checkLive(urls, fetchImpl) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { checkLive, LIVE_CHECK_URL, LIVE_CHECK_CHUNK };
+  module.exports = { checkLive, LIVE_CHECK_URL, LIVE_CHECK_CHUNK, LIVE_CHECK_TIMEOUT_MS };
 }
 if (typeof window !== "undefined") {
-  window.WS_LIVE_CHECK = { checkLive, LIVE_CHECK_URL, LIVE_CHECK_CHUNK };
+  window.WS_LIVE_CHECK = { checkLive, LIVE_CHECK_URL, LIVE_CHECK_CHUNK, LIVE_CHECK_TIMEOUT_MS };
 }

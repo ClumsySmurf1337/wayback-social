@@ -177,6 +177,13 @@ function mockPackDb() {
       if (sql.includes("INSERT OR IGNORE INTO pack_uploads")) {
         const k = a[0] + "|" + a[1];
         if (packs.has(k)) return { meta: { changes: 0 } };
+        // Atomic quota guard: bind args 6..9 = quota, hash,
+        // monthStart, quota (null quota = admin unlimited).
+        if (a.length > 6 && a[6] != null) {
+          const used = [...packs.values()]
+            .filter(r => r.key_hash === a[7] && r.created_at >= a[8]).length;
+          if (used >= a[9]) return { meta: { changes: 0 } };
+        }
         packs.set(k, { key_hash: a[0], sha256: a[1], object_key: a[2], size: a[3], tier: a[4], created_at: a[5] });
         return { meta: { changes: 1 } };
       }

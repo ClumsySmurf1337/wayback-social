@@ -239,3 +239,11 @@ test("Turnstile: valid token proceeds (siteverify success)", async () => {
   assert.ok(calls.filter((u) => u.includes("arquivo.pt"))
     .every((u) => !u.includes("cf-turnstile")));
 });
+
+test("CDX mode: garbage 200 body is 502, never an honest empty", async () => {
+  stubFetch({ cdx: "<html>blocked</html>" });
+  const { status, cache } = await call(
+    "https://example.com/api/arquivo?mode=cdx&url=twitter.com%2Fjack%2Fstatus%2F*");
+  assert.equal(status, 502);
+  assert.equal(cache, "no-store");
+});

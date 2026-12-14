@@ -29,8 +29,10 @@ export const GRACE_DAYS = 7;
 export const STUDIO_SUB_REPORTS_PER_MONTH = 10;
 
 export function maxTier(a, b) {
-  const ta = TIER_RANK[a] != null ? a : "free";
-  const tb = TIER_RANK[b] != null ? b : "free";
+  const norm = (t) => t === "bundle" ? "studio"
+    : TIER_RANK[t] != null ? t : "free";
+  const ta = norm(a);
+  const tb = norm(b);
   return TIER_RANK[ta] >= TIER_RANK[tb] ? ta : tb;
 }
 
@@ -55,7 +57,14 @@ export function subscriptionEntitlement(row, nowSec) {
   if (!row || !TIER_RANK[row.tier]) return null;
   const periodEnd = row.current_period_end || 0;
   switch (row.status) {
-    case "active": return row.tier;
+    case "active":
+      // Cancel-at-period-end whose period has run out is ended,
+      // even if the subscription.deleted event was missed/delayed
+      // and the stored status still says active.
+      if (row.cancel_at_period_end && periodEnd && nowSec >= periodEnd) {
+        return null;
+      }
+      return row.tier;
     case "canceled": return nowSec < periodEnd ? row.tier : null;
     case "past_due":
       return nowSec < Math.max(periodEnd, row.grace_until || 0) ? row.tier : null;
@@ -81,16 +90,32 @@ export function reportsAllowance(row, nowSec) {
   const included = row && row.tier === "studio" ? STUDIO_SUB_REPORTS_PER_MONTH : 0;
   let start = (row && row.reports_period_start) || null;
   let used = (row && row.reports_used_period) || 0;
-  if (start) {
-    const d = new Date(start * 1000);
+  if (!start && included) {
+    // No anchor yet (checkout row before its first invoice):
+    // anchor at now so the first consume persists a start and
+    // the month can roll — a null start never rolled, so the
+    // 10 reports were once-ever instead of monthly.
+    start = nowSec;
+  } else if (start) {
+    const anchor = new Date(start * 1000);
+    const anchorDay = anchor.getUTCDate();
+    let months = 0;
     while (true) {
-      const next = new Date(d);
-      next.setUTCMonth(next.getUTCMonth() + 1);
+      // Add months from the ORIGINAL anchor, clamping the day
+      // to the target month (Jan 31 -> Feb 28 -> Mar 31, not
+      // the Mar 3 overflow / Mar 28 drift setUTCMonth gives).
+      const next = new Date(Date.UTC(
+        anchor.getUTCFullYear(), anchor.getUTCMonth() + months + 1, 1,
+        anchor.getUTCHours(), anchor.getUTCMinutes(),
+        anchor.getUTCSeconds()));
+      const lastDay = new Date(Date.UTC(
+        next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate();
+      next.setUTCDate(Math.min(anchorDay, lastDay));
       if (Math.floor(next.getTime() / 1000) > nowSec) break;
-      d.setTime(next.getTime());
+      months += 1;
       used = 0;
+      start = Math.floor(next.getTime() / 1000);
     }
-    start = Math.floor(d.getTime() / 1000);
   }
   return { included, used, remaining: Math.max(0, included - used), periodStart: start };
 }
@@ -173,12 +198,13 @@ export async function upsertSubscription(db, fields, nowSec) {
  * subscription: row|null}. */
 export async function effectiveTier(db, { clerkUserId, email, licenceTier, now } = {}) {
   const nowSec = now || Math.floor(Date.now() / 1000);
-  const owned = TIER_RANK[licenceTier] != null ? licenceTier : "free";
+  const owned = maxTier(licenceTier, "free"); // bundle -> studio
   let rows = [];
   try {
     const res = await db.prepare(
       `SELECT ${COLUMNS} FROM subscriptions
-       WHERE clerk_user_id = ? OR (clerk_user_id IS NULL AND email = ?)`
+       WHERE clerk_user_id = ?
+          OR (clerk_user_id IS NULL AND lower(email) = lower(?))`
     ).bind(clerkUserId || null, email || "").all();
     rows = (res && res.results) || [];
   } catch (e) {
@@ -357,22 +383,41 @@ export async function applyInvoicePaid(db, env, invoice, nowSec) {
       status: "active", graceUntil: null,
     }, now);
   }
+  if (row.status === "canceled") {
+    // Out-of-order delivery: the subscription already ended
+    // (deleted event landed first). A late invoice event must
+    // not resurrect it to active-forever; the canceled row
+    // still entitles until its period end on its own.
+    return { ignored: "subscription already canceled", row };
+  }
   const line = invoiceLine(invoice);
-  const periodEnd = line?.period?.end || row.current_period_end;
+  // Never shorten the paid period (a proration line's period
+  // can end before the subscription's actual period end).
+  const periodEnd = Math.max(line?.period?.end || 0,
+    row.current_period_end || 0) || null;
   const periodStart = line?.period?.start || now;
+  // A plan change (portal upgrade/downgrade) shows up on the
+  // invoice price before/without a subscription.updated — take
+  // tier/period from the price map when it resolves, so credits
+  // grant at the tier actually paid for.
+  const mapped = invoicePriceId(invoice)
+    ? resolvePrice(invoicePriceId(invoice), env) : null;
   row = await upsertSubscription(db, {
     clerkUserId: row.clerk_user_id, email: row.email || invoice?.customer_email || null,
     stripeCustomerId: row.stripe_customer_id,
     stripeSubscriptionId: subId,
     stripePriceId: invoicePriceId(invoice) || row.stripe_price_id,
-    tier: row.tier, billingPeriod: row.billing_period,
+    tier: mapped && mapped.tier !== "topup" ? mapped.tier : row.tier,
+    billingPeriod: (mapped && mapped.period) || row.billing_period,
     status: "active", currentPeriodEnd: periodEnd,
     cancelAtPeriodEnd: !!row.cancel_at_period_end, graceUntil: null,
   }, now);
   // Studio reports month resets on each paid period; the lazy
   // calendar roll in reportsAllowance covers annual subs between
-  // invoices. Best-effort: a missing column must not fail payment.
-  try {
+  // invoices. Proration/manual invoices (subscription_update)
+  // must NOT reset it — that would mint a second 10/month.
+  // Best-effort: a missing column must not fail payment.
+  if (reason === "subscription_create" || reason === "subscription_cycle") try {
     await db.prepare(
       `UPDATE subscriptions SET reports_used_period = 0,
          reports_period_start = ? WHERE stripe_subscription_id = ?`
@@ -396,6 +441,11 @@ export async function applyInvoiceFailed(db, invoice, nowSec) {
   if (!subId) return { ignored: "invoice has no subscription" };
   const row = await findSubscription(db, subId);
   if (!row) return { ignored: "unknown subscription", stripe_subscription_id: subId };
+  if (row.status === "canceled") {
+    // Late failure event for an ended subscription: do not
+    // move it back to past_due + grace (that re-entitles it).
+    return { ignored: "subscription already canceled", row };
+  }
   const updated = await upsertSubscription(db, {
     clerkUserId: row.clerk_user_id, email: row.email,
     stripeCustomerId: row.stripe_customer_id,

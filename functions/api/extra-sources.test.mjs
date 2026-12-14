@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseTimemap } from "./memgator.js";
-import { bskyRows, mastodonRows } from "./live-posts.js";
+import { bskyRows, mastodonRows, parseRssRows, arcticRows, mastodonTarget, rssUrl, LIVE_NETWORKS } from "./live-posts.js";
 import { TOTAL_BUDGET_MS } from "./cdx.js";
 
 test("memgator timemap -> deduped sorted CDX rows, range filtered", () => {
@@ -30,4 +30,17 @@ test("live rows bluesky + mastodon", () => {
 });
 test("cdx total budget bounded (no 120s x3 dead end)", () => {
   assert.ok(TOTAL_BUDGET_MS <= 60_000);
+});
+
+test("live RSS + reddit archive + mastodon instance", () => {
+  const rss = parseRssRows(`<rss><channel><item><link>https://x.tumblr.com/post/1</link><pubDate>Mon, 01 Dec 2026 10:00:00 GMT</pubDate></item><item><link>https://x.tumblr.com/post/1</link></item></channel></rss>`, 10);
+  assert.equal(rss.length, 1); assert.equal(rss[0][1], "20261201100000");
+  const atom = parseRssRows(`<feed><entry><link href="https://youtube.com/watch?v=abc"/><published>2026-12-02T00:00:00Z</published></entry></feed>`, 10);
+  assert.equal(atom[0][2], "https://youtube.com/watch?v=abc");
+  const ar = arcticRows({ data: [{ id: "abc", subreddit: "test", created_utc: 1767225600, removed_by_category: "deleted" }] });
+  assert.equal(ar[0][4], "404"); assert.match(ar[0][2], /reddit\.com\/r\/test/);
+  assert.deepEqual(mastodonTarget("@alice@fosstodon.org"), { user: "alice", instance: "fosstodon.org" });
+  assert.equal(mastodonTarget("alice").instance, "mastodon.social");
+  assert.match(rssUrl("medium", "bob"), /medium\.com\/feed\/@bob/);
+  assert.equal(LIVE_NETWORKS.length, 7);
 });

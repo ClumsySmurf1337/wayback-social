@@ -9,3 +9,16 @@ dist/
 /*.jsonl
 /*.html
 !README.md
+
+# MemGator ops: binaries are built on the VM from source + patch; the
+# tunnel token is a secret. Never commit either.
+ops/memgator/memgator
+ops/memgator/cloudflared
+ops/memgator/tunnel-token
+ops/memgator/*.pid
+ops/memgator/*.log
+
+# Licence signing keys — NEVER commit private keys.
+*.pem
+.licence-keygen.txt
+.admin-secret.txt

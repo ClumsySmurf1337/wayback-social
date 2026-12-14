@@ -104,6 +104,13 @@ function makeCtx() {
       sandbox.document.getElementById("source").value = over.source || "wayback";
       sandbox.document.getElementById("keyword").value = over.keyword || "";
       sandbox.document.getElementById("keyword").disabled = false;
+      // Search is tab-scoped (console.js): a keyword only counts
+      // on the Keyword tab, with the optional handle filter in
+      // #keyword-handle (no network/handle required).
+      sandbox.document.getElementById("stab-keyword")
+        .setAttribute("aria-selected", over.keyword ? "true" : "false");
+      sandbox.document.getElementById("keyword-handle").value =
+        over.keyword ? (over.handle || "jack") : "";
       api.setTier(over.tier || null);
     },
   };

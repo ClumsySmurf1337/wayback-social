@@ -34,6 +34,7 @@ export const RATE_LIMITS_PER_HOUR = {
 const HOUR_MS = 3600_000;
 
 export function limitFor(tierInfo) {
+  if (tierInfo && tierInfo.admin) return Infinity; // admin uncapped
   if (!tierInfo || tierInfo.source === "anonymous") {
     return RATE_LIMITS_PER_HOUR.anonymous;
   }

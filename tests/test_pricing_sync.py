@@ -129,3 +129,11 @@ def test_fee_math():
     assert sync_pricing.net_kept(49, 0.05, 0.50) == 46.05
     assert sync_pricing.net_kept(147, 0.05, 0.50) == 139.15
     assert sync_pricing.net_kept(147, 0.029, 0.30) == 142.44
+
+
+def test_free_limit_matches_pricing_yaml():
+    import re
+    cfg = (ROOT / "web" / "config.js").read_text()
+    m = re.search(r"FREE_LIMIT:\s*(\d+)", cfg)
+    assert m, "FREE_LIMIT missing from web/config.js"
+    assert int(m.group(1)) == _load()["tiers"]["free"]["caps"]["archive_limit"]

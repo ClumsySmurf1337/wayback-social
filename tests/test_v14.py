@@ -334,4 +334,4 @@ def test_arquivo_cdx_mode(monkeypatch):
 
 def test_arquivo_unknown_network_cdx():
     with pytest.raises(ValueError, match="no URL pattern"):
-        arquivo_mod.arquivo_search("jack", network="instagram")
+        arquivo_mod.arquivo_search("jack", network="myspace")

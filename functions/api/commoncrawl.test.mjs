@@ -209,3 +209,15 @@ test("Turnstile: valid token proceeds (siteverify success)", async () => {
 test("default crawl is the one the CLI uses", () => {
   assert.equal(DEFAULT_CRAWL, "CC-MAIN-2026-47");
 });
+
+test("proxy: garbage 200 body retries, then rows win (not fake empty)", async () => {
+  const calls = stubFetch({ script: [
+    { status: 200, body: "<html>blocked</html>" },
+    { status: 200, body: JSONL },
+  ] });
+  const { status, body } = await call(
+    "https://example.com/api/commoncrawl?url=example.com&limit=10");
+  assert.equal(status, 200);
+  assert.equal(calls.length, 2);
+  assert.equal(body.length, 3); // header + 2 rows
+});

@@ -158,7 +158,7 @@ async function main() {
     });
     const { api } = makeCtx((pat, id, limit, from, to, signal) => {
       if (pat.startsWith("hang://")) return hang(pat, id, limit, from, to, signal);
-      return Promise.resolve([ROW, ROW]);
+      return Promise.resolve([ROW, ["k2","20240101120000","https://twitter.com/jack/status/2","text/html","200","B","1"]]);
     }, nets);
     const r = await api.checkNetwork("t", "jack", 20, "", "", undefined, 50);
     check("timed-out pattern counted", r.failedPatterns, 1);
@@ -228,6 +228,19 @@ async function main() {
     const starter = api.splitBroad(perNet, 7);
     check("starter shows up to 7, nothing locked here",
       starter.visible.length + "/" + starter.locked.length, "4/0");
+    // Server slot race: x answered last and is count-only (no
+    // samples); fb/tt claimed the slots and sent samples. The
+    // visible pair must be the ones with rows, not x + fb.
+    const raced = [
+      { net: "x", count: 9, samples: [] },
+      { net: "fb", count: 3, samples: [ROW] },
+      { net: "tt", count: 7, samples: [ROW] },
+    ];
+    const freeRaced = api.splitBroad(raced, 2);
+    check("count-only network does not take a visible slot",
+      freeRaced.visible.map((p) => p.net).join(","), "fb,tt");
+    check("count-only network is the locked teaser",
+      freeRaced.locked.map((p) => p.net).join(","), "x");
   }
   {
     // searchBroad fetches EVERY network even on free (find_networks=3
@@ -245,6 +258,153 @@ async function main() {
     const br = sandbox.document.getElementById("broad-results").innerHTML;
     check("locked teaser block rendered, locked rows not rendered",
       br.includes("locked-stack") && (br.match(/<h3>/g) || []).length === 3, true);
+  }
+
+  // --- coverage fallback: primary fails, broad index answers -----------
+  {
+    const { sandbox, api } = makeCtx(async () => { throw new Error("504"); },
+      { instagram: { name: "Instagram", patterns: ["ig1", "ig2"] } });
+    sandbox.window.WS_COMMONCRAWL = {
+      patternsFor: () => ["instagram.com/{id}/*"],
+      fetchCommoncrawlTimed: async () => [ROW, ["k2","20240101120000","https://www.instagram.com/jack/p/2/","text/html","200","B","1"]],
+    };
+    const r = await api.checkNetwork("instagram", "jack", 10, "", "");
+    check("fallback rows counted", r.count, 2);
+    check("fallback clears failed", r.failed, false);
+    check("fallback source tagged", r.sampleSources[0], "commoncrawl");
+  }
+  {
+    // Fallback answering empty = checked, not failed.
+    const { sandbox, api } = makeCtx(async () => { throw new Error("504"); },
+      { facebook: { name: "Facebook", patterns: ["fb1"] } });
+    sandbox.window.WS_COMMONCRAWL = {
+      patternsFor: () => ["facebook.com/{id}/*"],
+      fetchCommoncrawlTimed: async () => [],
+    };
+    const r = await api.checkNetwork("facebook", "jack", 10, "", "");
+    check("empty fallback is not failed", r.failed, false);
+  }
+
+  // --- broad search actually runs networks in parallel -----------------
+  // Regression: SearchJob defaults to concurrency 1; modes.js must
+  // pass BROAD_CONCURRENCY or prod stays sequential (~30s/network).
+  {
+    const { api } = makeCtx(async () => [ROW], { x: { name: "X", patterns: ["p"] } });
+    const opts = api.broadJobOpts(() => {}, () => {});
+    // Tuned 2026-12-12: 5-way/45s finished fast but 12/14 didn't
+    // answer (CDX contention); 3-way/90s trades speed for coverage.
+    check("broadJobOpts concurrency is 3", opts.concurrency, 3);
+    check("broadJobOpts retry off (fallback covers failure)", opts.retry, false);
+    check("broad deadline is 90s", api.BROAD_NETWORK_TIMEOUT_MS, 90000);
+    check("broad stagger is 500ms", api.BROAD_STAGGER_MS, 500);
+  }
+  {
+    let inFlight = 0, maxInFlight = 0;
+    const nets = {};
+    for (let i = 0; i < 14; i++) nets["n" + i] = { name: "N" + i, patterns: ["p" + i] };
+    // Work (600ms) must exceed the 500ms stagger, as prod work
+    // (~30s) does — otherwise worker 1 drains the queue alone.
+    const { sandbox, api } = makeCtx(async () => {
+      inFlight += 1; maxInFlight = Math.max(maxInFlight, inFlight);
+      await sleep(600); inFlight -= 1; return [ROW];
+    }, nets);
+    sandbox.activeJob = null;
+    const t0 = Date.now();
+    await api.searchBroad("jack", 10, "", "");
+    const elapsed = Date.now() - t0;
+    check("broad max in-flight is 3 (parallel, capped)", maxInFlight, 3);
+    // Sequential would be 14*600=8400ms; 3-way + stagger ~3400ms.
+    check("broad elapsed < 5000ms (not sequential)", elapsed < 5000, true);
+  }
+  {
+    // Fallback reserve: primary hangs, but only gets its 60% share
+    // of the deadline — the fallback still has time to answer.
+    // (Regression: primary ate the whole 45s, fallback got ~0ms.)
+    const hang = (pat, id, limit, from, to, signal) => new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => {
+        const e = new Error("aborted"); e.name = "AbortError"; reject(e);
+      });
+    });
+    const { sandbox, api } = makeCtx(hang,
+      { x: { name: "X", patterns: ["x1"] } });
+    let ccCalled = false;
+    sandbox.window.WS_GHOSTARCHIVE = {
+      patternsFor: () => ["twitter.com/{id}/status/"],
+      fetchGhostarchiveTimed: async () => [ROW],
+    };
+    sandbox.window.WS_COMMONCRAWL = {
+      patternsFor: () => ["twitter.com/{id}/*"],
+      fetchCommoncrawlTimed: async () => { ccCalled = true; return [ROW, ROW]; },
+    };
+    const t0 = Date.now();
+    const r = await api.checkNetwork("x", "jack", 10, "", "", undefined, 300);
+    check("hung primary leaves fallback time (rows)", r.count, 1);
+    check("specialist fallback runs before broad crawl", r.sampleSources[0], "ghostarchive");
+    check("broad crawl also runs (all sources x all networks)", ccCalled, true);
+    check("checkNetwork respects total deadline (ms)", Date.now() - t0 < 1000, true);
+  }
+
+  // --- parity: broad X vs single X (0 vs 9, 2026-12-12) ----------
+  {
+    // First pattern hangs (twitter.com), second answers (x.com):
+    // parallel patterns mean x.com is still queried inside the
+    // primary slice instead of never reached.
+    const hang = (pat, id, limit, from, to, signal) => new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => {
+        const e = new Error("aborted"); e.name = "AbortError"; reject(e);
+      });
+    });
+    const queried = [];
+    const { sandbox, api } = makeCtx((pat, id, limit, from, to, signal) => {
+      queried.push(pat);
+      if (pat.includes("twitter.com")) return hang(pat, id, limit, from, to, signal);
+      return Promise.resolve([ROW]);
+    }, { x: { name: "X", patterns: ["https://twitter.com/{id}/status/*", "https://x.com/{id}/status/*"] } });
+    sandbox.window.WS_GHOSTARCHIVE = {
+      patternsFor: () => ["twitter.com/{id}/status/"],
+      fetchGhostarchiveTimed: async () => [],
+    };
+    const r = await api.checkNetwork("x", "jack", 10, "20241212", "20261212", undefined, 200);
+    check("parity: both X patterns queried", queried.length, 2);
+    check("parity: x.com rows counted despite twitter hang", r.count, 1);
+    check("parity: not failed", r.failed, false);
+  }
+  {
+    // Specialist merge like single: primary thin, arquivo adds
+    // rows (deduped against primary), broad crawl not needed.
+    const ROW2 = ["com,twitter)/jack/status/2", "20240101120000",
+      "https://twitter.com/jack/status/2", "text/html", "200", "B", "1"];
+    const { sandbox, api } = makeCtx(async () => [ROW],
+      { x: { name: "X", patterns: ["p1"] } });
+    let ccCalled = false;
+    sandbox.window.WS_ARQUIVO = {
+      patternsFor: () => ["twitter.com/{id}/status/*"],
+      fetchArquivoTimed: async () => [ROW, ROW2],
+    };
+    sandbox.window.WS_COMMONCRAWL = {
+      patternsFor: () => ["twitter.com/{id}/*"],
+      fetchCommoncrawlTimed: async () => { ccCalled = true; return [ROW2]; },
+    };
+    const r = await api.checkNetwork("x", "jack", 10, "", "");
+    check("parity: specialist rows merged + deduped", r.count, 2);
+    check("parity: broad crawl runs even when rows found", ccCalled, true);
+  }
+  {
+    // 0 not established: primary fails, one specialist answers
+    // empty, the other doesn't answer -> didn't-answer, not 0.
+    const { sandbox, api } = makeCtx(async () => { throw new Error("504"); },
+      { x: { name: "X", patterns: ["p1"] } });
+    sandbox.window.WS_GHOSTARCHIVE = {
+      patternsFor: () => ["twitter.com/{id}/status/"],
+      fetchGhostarchiveTimed: async () => [],
+    };
+    sandbox.window.WS_ARQUIVO = {
+      patternsFor: () => ["twitter.com/{id}/status/*"],
+      fetchArquivoTimed: async () => { throw new Error("504"); },
+    };
+    const r = await api.checkNetwork("x", "jack", 10, "", "");
+    check("parity: incomplete sources -> failed, not honest 0", r.failed, true);
+    check("parity: count stays 0", r.count, 0);
   }
 
   console.log(failures === 0

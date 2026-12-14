@@ -62,28 +62,29 @@
   // Ghostarchive there is no per-network support table. A 404
   // from the index ("no captures for this URL") is an honest
   // empty, not a failure.
+  // All host variants per network (threads.com + .net, x.com +
+  // twitter.com, old.reddit, youtube c/user, medium subdomain...).
+  var CC_PATTERNS = {
+    x: ["twitter.com/{id}/status/*", "x.com/{id}/status/*"],
+    instagram: ["instagram.com/{id}/*"],
+    facebook: ["facebook.com/{id}/*"],
+    tiktok: ["tiktok.com/@{id}/*"],
+    youtube: ["youtube.com/@{id}/*", "youtube.com/channel/{id}/*",
+      "youtube.com/c/{id}/*", "youtube.com/user/{id}/*"],
+    reddit: ["reddit.com/user/{id}/*", "old.reddit.com/user/{id}/*"],
+    linkedin: ["linkedin.com/in/{id}/*", "linkedin.com/posts/{id}*"],
+    threads: ["threads.com/@{id}/*", "threads.net/@{id}/*"],
+    bluesky: ["bsky.app/profile/{id}/post/*"],
+    mastodon: ["mastodon.social/@{id}/*"],
+    pinterest: ["pinterest.com/{id}/*"],
+    tumblr: ["{id}.tumblr.com/*", "tumblr.com/{id}/*"],
+    twitch: ["twitch.tv/{id}/*"],
+    medium: ["medium.com/@{id}/*", "{id}.medium.com/*"],
+  };
   function commoncrawlPattern(handle, net) {
     var h = String(handle || "").replace(/^@/, "");
-    if (!h) return null;
-    var map = {
-      x: "twitter.com/" + h + "/status/",
-      instagram: "instagram.com/" + h + "/",
-      facebook: "facebook.com/" + h + "/",
-      tiktok: "tiktok.com/@" + h + "/video/",
-      youtube: "youtube.com/@" + h + "/",
-      reddit: "reddit.com/user/" + h + "/",
-      linkedin: "linkedin.com/in/" + h + "/",
-      threads: "threads.net/@" + h + "/",
-      bluesky: "bsky.app/profile/" + h + "/post/",
-      mastodon: "mastodon.social/@" + h + "/",
-      pinterest: "pinterest.com/" + h + "/",
-      tumblr: h + ".tumblr.com/",
-      twitch: "twitch.tv/" + h + "/",
-      medium: "medium.com/@" + h + "/",
-    };
-    var p = map[net];
-    if (!p) return null;
-    return p + "*";
+    if (!h || !CC_PATTERNS[net]) return null;
+    return CC_PATTERNS[net][0].replace("{id}", h);
   }
 
   // The per-handle CDX patterns — the console's search() gate
@@ -92,8 +93,7 @@
   // Derived from commoncrawlPattern with the {id} placeholder
   // (one map, not two — the pattern IS the prefix + "*").
   function patternsFor(net) {
-    var p = commoncrawlPattern("{id}", net);
-    return p ? [p] : null;
+    return CC_PATTERNS[net] ? CC_PATTERNS[net].slice() : null;
   }
 
   // The archive link for a Common Crawl row: the index record

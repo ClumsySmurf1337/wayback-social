@@ -3,21 +3,26 @@
  * branding lives in branding.js, config in config.js, licence
  * verification in licence.js. No build step.
  */
+// Every pattern is queried against EVERY archive source that
+// answers URL-prefix listings (Wayback CDX, Arquivo.pt CDX, Common
+// Crawl) — "all networks" means all sources x all 14 networks,
+// plus live feeds where a network publishes one. Patterns mirror
+// wayback_social/networks.py (tests/test_all_networks_sources.py).
 const NETWORKS = {
-  x:{name:"X / Twitter",patterns:["https://twitter.com/{id}/status/*","https://x.com/{id}/status/*"],coverage:"good"},
-  instagram:{name:"Instagram",patterns:["https://www.instagram.com/{id}/p/*","https://www.instagram.com/{id}/reel/*","https://www.instagram.com/{id}/*"],coverage:"moderate"},
-  facebook:{name:"Facebook",patterns:["https://www.facebook.com/{id}/posts/*","https://www.facebook.com/{id}/*"],coverage:"moderate"},
-  tiktok:{name:"TikTok",patterns:["https://www.tiktok.com/@{id}/video/*"],coverage:"moderate"},
-  youtube:{name:"YouTube",patterns:["https://www.youtube.com/@{id}/*","https://www.youtube.com/channel/{id}/*"],coverage:"moderate"},
-  reddit:{name:"Reddit",patterns:["https://www.reddit.com/user/{id}/*"],coverage:"good"},
-  linkedin:{name:"LinkedIn",patterns:["https://www.linkedin.com/in/{id}/*"],coverage:"poor"},
-  threads:{name:"Threads",patterns:["https://www.threads.net/@{id}/post/*","https://www.threads.net/@{id}/*"],coverage:"moderate"},
-  bluesky:{name:"Bluesky",patterns:["https://bsky.app/profile/{id}/post/*"],coverage:"good"},
+  x:{name:"X / Twitter",patterns:["https://twitter.com/{id}/status/*","https://x.com/{id}/status/*","https://mobile.twitter.com/{id}/status/*"],coverage:"good"},
+  instagram:{name:"Instagram",patterns:["https://www.instagram.com/{id}/p/*","https://www.instagram.com/{id}/reel/*","https://www.instagram.com/{id}/reels/*","https://www.instagram.com/{id}/*"],coverage:"moderate"},
+  facebook:{name:"Facebook",patterns:["https://www.facebook.com/{id}/posts/*","https://www.facebook.com/{id}/videos/*","https://www.facebook.com/{id}/photos/*","https://www.facebook.com/{id}/*","https://m.facebook.com/{id}/*"],coverage:"moderate"},
+  tiktok:{name:"TikTok",patterns:["https://www.tiktok.com/@{id}/video/*","https://www.tiktok.com/@{id}/photo/*","https://www.tiktok.com/@{id}/*"],coverage:"moderate"},
+  youtube:{name:"YouTube",patterns:["https://www.youtube.com/@{id}/*","https://www.youtube.com/channel/{id}/*","https://www.youtube.com/c/{id}/*","https://www.youtube.com/user/{id}/*"],coverage:"moderate"},
+  reddit:{name:"Reddit",patterns:["https://www.reddit.com/user/{id}/*","https://old.reddit.com/user/{id}/*"],coverage:"good"},
+  linkedin:{name:"LinkedIn",patterns:["https://www.linkedin.com/in/{id}/*","https://www.linkedin.com/posts/{id}*","https://www.linkedin.com/company/{id}/*"],coverage:"poor"},
+  threads:{name:"Threads",patterns:["https://www.threads.com/@{id}/post/*","https://www.threads.com/@{id}/*","https://www.threads.net/@{id}/post/*","https://www.threads.net/@{id}/*"],coverage:"moderate"},
+  bluesky:{name:"Bluesky",patterns:["https://bsky.app/profile/{id}/post/*","https://bsky.app/profile/{id}/*"],coverage:"good"},
   mastodon:{name:"Mastodon",patterns:["https://mastodon.social/@{id}/*"],coverage:"good"},
   pinterest:{name:"Pinterest",patterns:["https://www.pinterest.com/{id}/*"],coverage:"poor"},
-  tumblr:{name:"Tumblr",patterns:["https://{id}.tumblr.com/post/*"],coverage:"moderate"},
-  twitch:{name:"Twitch",patterns:["https://www.twitch.tv/{id}/*"],coverage:"moderate"},
-  medium:{name:"Medium",patterns:["https://medium.com/@{id}/*"],coverage:"poor"},
+  tumblr:{name:"Tumblr",patterns:["https://{id}.tumblr.com/post/*","https://www.tumblr.com/{id}/*","https://{id}.tumblr.com/*"],coverage:"moderate"},
+  twitch:{name:"Twitch",patterns:["https://www.twitch.tv/{id}/videos/*","https://www.twitch.tv/{id}/clips/*","https://www.twitch.tv/{id}/*"],coverage:"moderate"},
+  medium:{name:"Medium",patterns:["https://medium.com/@{id}/*","https://{id}.medium.com/*"],coverage:"poor"},
 };
 const cfg = window.WAYBACK_SOCIAL_CONFIG;
 const $ = id => document.getElementById(id);
@@ -348,11 +353,11 @@ async function search(){
   // limit does not apply (same as the package's --url).
   if (runArquivo && !keyword && !arquivoPatterns && !postUrl) {
     if (source === "arquivo") {
-      $("status").textContent = "Full-text search can't list " + NETWORKS[net].name + " posts by handle — per-handle full-text covers X, Bluesky and Mastodon only. Type a keyword to search post text (Pro).";
+      $("status").textContent = "Full-text index isn't available — the page didn't finish loading. Reload and try again.";
       return;
     }
     runArquivo = false;
-    arquivoNote = "Full-text per-handle listing doesn't cover " + NETWORKS[net].name + " — those captures may be missing.";
+    arquivoNote = "Part of the index isn't available — some captures may be missing.";
   }
   // Ghostarchive: X and Bluesky only (same gate shape as Arquivo.pt).
   // URL mode skips the gate: Ghostarchive search answers any exact URL.

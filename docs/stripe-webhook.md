@@ -254,3 +254,22 @@ at all) → apply migrations 0004 + 0005 (`--remote`, John's tap)
   + John's decision (docs/stripe-vs-clerk.md §7 follow-up 2).
   The webhook's `stripe_customer_id` write is what makes the
   portal work for Stripe buyers once that gate lifts.
+
+## Known env typo (2026-12-12 audit)
+
+Sandbox `STRIPE_PRICE_IDS` in Cloudflare contains a typo for the
+Studio monthly price: `price_1UlRJrGnFHTsoY17wI33D5C1` (wrong) —
+correct is `price_1UlRJrGnFHTsoY17wEzuUhvf`. Fix the Preview env
+value (never PATCH deployment_configs without every secret value).
+Impact until fixed: sandbox Studio-monthly checkouts relying on the
+price-map fallback (no metadata tier) fail tier resolution with
+"unmapped price_id"; metadata-tier checkouts are unaffected.
+
+## Pro subscription checkout copy (2026-12-12 audit)
+
+Sandbox Pro monthly checkout description said "one-time" while the
+price recurs monthly. Site copy is correct (pricing-ui.js:
+"Subscribe — $19/mo", cadence "per month"). Fix is in Stripe:
+edit the Pro subscription product description to remove "one-time"
+(say "Pro subscription — $19/month, cancel anytime"), same check
+for Starter/Studio subscription products, both sandbox and live.

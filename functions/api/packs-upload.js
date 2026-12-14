@@ -58,24 +58,53 @@ export async function ensurePackTable(db) {
 
 export async function claimPackQuota(db, { hash, sha256, objectKey, size, tier, admin }) {
   await ensurePackTable(db);
-  const quota = admin ? null : (PACK_QUOTA_MONTHLY[tier] ?? PACK_QUOTA_MONTHLY.free);
+  const normTier = tier === "bundle" ? "studio" : tier;
+  const quota = admin ? null
+    : (PACK_QUOTA_MONTHLY[normTier] ?? PACK_QUOTA_MONTHLY.free);
   const now = new Date();
   const monthStart = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) / 1000);
+  const countUsed = async () => {
+    const countRow = await db.prepare(
+      "SELECT COUNT(*) AS n FROM pack_uploads WHERE key_hash = ? AND created_at >= ?")
+      .bind(hash, monthStart).first();
+    return countRow?.n || 0;
+  };
   const existing = await db.prepare(
-    "SELECT sha256 FROM pack_uploads WHERE key_hash = ? AND sha256 = ?")
+    "SELECT sha256, object_key FROM pack_uploads WHERE key_hash = ? AND sha256 = ?")
     .bind(hash, sha256).first();
-  const countRow = await db.prepare(
-    "SELECT COUNT(*) AS n FROM pack_uploads WHERE key_hash = ? AND created_at >= ?")
-    .bind(hash, monthStart).first();
-  const used = countRow?.n || 0;
-  if (existing) return { ok: true, used, quota, unlimited: !!admin, duplicate: true };
-  if (quota != null && used >= quota) return { ok: false, used, quota, duplicate: false };
+  if (existing) {
+    // Same pack again: free, and the stored object_key wins —
+    // a tier change (free->paid prefix) must not point the
+    // download at a key the re-upload never wrote.
+    return { ok: true, used: await countUsed(), quota,
+      unlimited: !!admin, duplicate: true,
+      object_key: existing.object_key };
+  }
+  // Atomic claim: the quota count is re-checked inside the
+  // INSERT, so concurrent uploads cannot both take the last
+  // slot (the old count-then-insert race overshot the quota).
   const ins = await db.prepare(
     `INSERT OR IGNORE INTO pack_uploads
-     (key_hash, sha256, object_key, size, tier, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
-    .bind(hash, sha256, objectKey, size, tier, Math.floor(Date.now() / 1000)).run();
-  const duplicate = !ins.meta || ins.meta.changes === 0;
-  return { ok: true, used: duplicate ? used : used + 1, quota, unlimited: !!admin, duplicate };
+     (key_hash, sha256, object_key, size, tier, created_at)
+     SELECT ?, ?, ?, ?, ?, ?
+     WHERE ? IS NULL OR (SELECT COUNT(*) FROM pack_uploads
+       WHERE key_hash = ? AND created_at >= ?) < ?`)
+    .bind(hash, sha256, objectKey, size, normTier,
+      Math.floor(Date.now() / 1000), quota, hash, monthStart, quota)
+    .run();
+  if (!ins.meta || ins.meta.changes === 0) {
+    const raced = await db.prepare(
+      "SELECT object_key FROM pack_uploads WHERE key_hash = ? AND sha256 = ?")
+      .bind(hash, sha256).first();
+    if (raced) {
+      return { ok: true, used: await countUsed(), quota,
+        unlimited: !!admin, duplicate: true,
+        object_key: raced.object_key };
+    }
+    return { ok: false, used: await countUsed(), quota, duplicate: false };
+  }
+  return { ok: true, used: await countUsed(), quota,
+    unlimited: !!admin, duplicate: false, object_key: objectKey };
 }
 
 async function verifyLicence(env, key) {
@@ -87,11 +116,13 @@ async function verifyLicence(env, key) {
   if (!check.valid) return { response: json({ valid: false, tier: null, reason: check.reason }) };
   const hash = await keyHash(key);
   let status = "unknown";
+  let statusRowTier = null;
   if (env.DB) {
     const row = await env.DB.prepare(
-      "SELECT status, email FROM licences WHERE key_hash = ?").bind(hash).first();
+      "SELECT status, email, tier FROM licences WHERE key_hash = ?").bind(hash).first();
     if (row) {
       status = row.status;
+      statusRowTier = row.tier || null;
       if (row.status === "suspended" ||
           (await suspensionForKey(env.DB, hash, row.email)).suspended) {
         return { response: json({ ok: false, valid: false, tier: check.tier,
@@ -101,7 +132,10 @@ async function verifyLicence(env, key) {
         tier: check.tier, status: row.status, reason: `licence ${row.status}` }) };
     }
   }
-  return { tier: check.tier, status, hash };
+  const rowTier = env.DB ? statusRowTier : null;
+  const tier = rowTier === "bundle" ? "studio"
+    : rowTier || (check.tier === "bundle" ? "studio" : check.tier);
+  return { tier, status, hash };
 }
 
 // Key auth (CLI / licence buyers) or signed-in account auth
@@ -168,7 +202,8 @@ async function handlePost(request, env) {
   if (response) return response;
   return json({
     valid: true, tier: auth.tier, status: auth.status,
-    upload_url: "/api/packs-upload", object_key: objectKey,
+    upload_url: "/api/packs-upload",
+    object_key: (quotaInfo && quotaInfo.object_key) || objectKey,
     name: safeName(body?.name), size, sha256,
     content_type: "application/zip",
     retention_days: RETENTION_DAYS[auth.tier] ?? 365,
@@ -199,9 +234,10 @@ async function handlePut(request, env) {
   if ((await sha256HexBytes(buf)) !== sha256) {
     return json({ error: "sha256 mismatch — bytes do not match the declared hash" }, 400);
   }
-  const objectKey = objectKeyFor(auth.tier, auth.hash, sha256);
-  const { quotaInfo, response } = await claimQuota(env, auth, sha256, objectKey, size);
+  const claimedKey = objectKeyFor(auth.tier, auth.hash, sha256);
+  const { quotaInfo, response } = await claimQuota(env, auth, sha256, claimedKey, size);
   if (response) return response;
+  const objectKey = (quotaInfo && quotaInfo.object_key) || claimedKey;
   try {
     await env.PACKS.put(objectKey, buf, {
       httpMetadata: { contentType: "application/zip" },

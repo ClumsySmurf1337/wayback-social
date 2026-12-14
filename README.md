@@ -64,13 +64,61 @@ Output files land in the current directory (or `--out-dir`):
 Large queries: use `--limit` + the printed **Resumption Key** with
 `--resumption-key` to page through, exactly like the original.
 
+## Live crawling + other archives (new in v1.5.0)
+
+Is it still up *right now*? Public routes only, no login, no account
+access — and every network gets an honest label (`live` / `not-found` /
+`login-walled` / `unavailable`). Reddit live was re-verified dead
+(old.reddit.com JSON: 302, then connection failed).
+
+```bash
+wayback-social live bluesky bsky.app          # profile + latest posts (AT Protocol, no key)
+wayback-social live mastodon Mastodon         # public API + RSS (300 req/5 min)
+wayback-social live x jack --export x_jack_20261126.csv   # cross-check an archive export via oEmbed
+wayback-social rss https://mastodon.social/@Mastodon.rss  # any public RSS/Atom feed
+wayback-social sources                        # every archive + live source, probed live
+wayback-social arquivo "jack"                 # Arquivo.pt full-text search (Pro keyword fallback)
+wayback-social cc https://twitter.com/jack/status/20      # Common Crawl: queues a job, never blocks
+wayback-social cc --check cc_job_*.json       # fetch the queued job later
+wayback-social evidence x_jack_20261126.csv   # evidence-pack ZIP (Studio only)
+```
+
+`live --export` cross-checks archived posts against the live site
+(Bluesky/Mastodon feed verdicts, X/YouTube/TikTok oEmbed, login-walled
+networks report `unknown` — never counted as deleted). Listing/profile
+rows with no post id are skipped and counted, because oEmbed 404s on
+them and would fake "deleted" verdicts.
+
+Other archives, one interface (`search_archive` in `archives.py`):
+Wayback CDX (baseline), Arquivo.pt (the only archive with full-text
+search; ≥1-year embargo, PT-weighted, and flaky — a failed call falls
+back to the Wayback result instead of inventing one), Ghostarchive
+(search-page parse, experimental — verify each link before citing
+it), MemGator via `MEMGATOR_URL` (the public Memento aggregator is
+dead; run MemGator yourself), Common Crawl (async jobs only — the
+index 404s/504s on single posts, so a job that finds nothing says
+"empty").
+
 ## Web app (single page — host it anywhere)
 
 `web/index.html` + `web/config.js` is a self-contained single-page app:
 live CDX search in the browser (network picker, handle, date range,
 results table, CSV/JSON download in-page), plus pricing packs with
-buy buttons. Host it on GitHub Pages, Netlify, or any static host —
-no server needed.
+buy buttons. **New in v1.5:** a licence-key box (key stored in
+localStorage, never sent anywhere; tier badge; Free caps enforced in
+the browser — 25 captures/search, 3 networks in broad search, CSV
+only, JSON gated to Starter+), and `web/dashboard.html` — a
+local-first dashboard (usage this month, evidence reports used vs
+plan, search history with re-run links, licence box; nothing is
+uploaded). Licence verification is offline HMAC-SHA256 in
+`web/licence.js`, mirroring `licence.py` (demo secret only — the page
+says so; production keys verify server-side). On the deployed site
+the browser search goes through `functions/api/cdx.js`, a Pages
+Function that proxies CDX same-origin — archive.org sends no CORS
+headers, so a direct browser search fails there (verified live
+2026-11-26). Host it on Cloudflare Pages (see
+`docs/cloudflare-deploy.md`) — GitHub Pages / Netlify work too, but
+without the proxy the live search falls back to demo data.
 
 ```bash
 # GitHub Pages from this repo: Settings → Pages → deploy from /web
@@ -283,9 +331,13 @@ it closed to new sign-ups 16 Nov 2026 and stops processing 31 Mar
 - `wrangler.toml`, `web/_headers`, `web/_redirects` — Pages config,
   security headers, subdomain-ready redirects.
 
-Cloudflare is **not connected yet** — the account connection is a
-human step (see `docs/cloudflare-deploy.md`). Nothing in this repo
-talks to Cloudflare on its own.
+Cloudflare is **connected** (clumsysmurf30@gmail.com): Pages project
+`deletedproof` deploys from GitHub `main` (output `web/`, no build
+command) and serves `deletedproof.pages.dev` plus the five
+`*.deletedproof.northforgelabs.dev` test domains (apex, `app.`,
+`verify.`, `osint.`, `legal.`) — all verified live 2026-11-26.
+Production domain `deletedproof.com` is not bought yet. The CDX
+proxy in `functions/api/cdx.js` deploys with the same Pages project.
 
 ## Batch mode (Pro workflow)
 
@@ -401,7 +453,53 @@ Verified live 2026-11-26 (v1.2, this machine):
   2006 replay (first attempt hit a proxy disconnect; retry succeeded —
   archive.org is flaky, retry once before concluding).
 - `scripts/seo_check.py` against a local server → 12/12 checks pass.
-  Live Cloudflare URL not checked — Cloudflare is not connected yet.
+- `live bluesky bsky.app` → live, did `did:plc:z72i7hdynmk6r22z27h6tvur`,
+  928 posts, latest posts listed. `live mastodon Mastodon` → live,
+  id 13179, 568 posts, created 2016-11-23. `live x jack --export
+  x_jack_20261126.csv` → 0 posts checked, 4 listing rows skipped
+  (no post id — the cross-check skip, verified live).
+- `wayback-social sources` → wayback ok, arquivo ok, ghostarchive ok,
+  memgator not-configured, commoncrawl async-only. `cc --check` on a
+  queued job → "empty" (index 404, honest). `rss
+  https://mastodon.social/@Mastodon.rss` → live posts returned.
+  `arquivo jack` (keyword) → Arquivo.pt dropped the connection
+  ("Response ended prematurely"); CLI fell back to the Wayback
+  result instead of inventing one.
+- `evidence` on the free plan → refused with a clear message
+  ("Evidence packs are a Studio feature"). Licence round-trip:
+  Python-minted `DP1-PRO-…` verifies in Node and JS-minted keys
+  verify in Python; tampered keys fail.
+- Evidence pack from a live diff export (`pack_mastodon.zip`,
+  3,792 bytes): 1 record, live verdict 1; `unzip` +
+  `sha256sum -c manifest.sha256` → all 6 files OK. **Bug found
+  by this test:** README.txt told users to run `sha256sum -c
+  manifest.json`, but manifest.json is JSON — the pack now ships
+  `manifest.sha256` in plain checksum format instead.
+- Format gating live: `archive --format html` on the free plan →
+  refused, naming Pro and offering CSV (exit 2).
+- Diff exports live: same post (limit 2 vs 5) → kept 1;
+  status/20 vs status/21 → removed 1, added 1.
+- **Live-check bug found and fixed by testing:** `diff --url`
+  passed the full post URL to the Mastodon lookup, which 404'd
+  and faked "deleted 1" for a live post. `live.handle_from_url`
+  now parses the handle + instance from the URL; re-run: live 1,
+  deleted 0.
+- Arquivo.pt live: `arquivo jack` (CDX) → 5 results incl. post
+  `1026984242893357056` (2018-08-09); `--keyword jack` → 5
+  results (URL-substring matches, incl. non-post pages);
+  `--keyword setting` → 0 results, honest empty.
+- Full live end-to-end: `TEST-REPORT.md`.
+- Web tiers: `tests/test_web_tiers.py` (11 tests) — licence
+  mint/verify in Node, JS caps == `plans.py` for every tier,
+  index/dashboard element ids, local-server render + `seo_check.py`
+  12/12 against it.
+- Full suite: **109 passed, 1 skipped** (`pytest tests/`).
+  Playwright e2e (`tests/e2e`, `.venv-e2e`, local server on port
+  8901): **31/31 passed** in 45.61s on this VM (dashboard 7,
+  licence 6, pricing 10, search 8). Note: `playwright install
+  chromium` fails in this VM (egress proxy breaks the download);
+  the headless shell was downloaded directly with curl from
+  chrome-for-testing into Playwright's cache instead.
 
 ## Credits / licence
 

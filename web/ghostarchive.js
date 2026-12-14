@@ -48,12 +48,29 @@
 
   // The per-handle Ghostarchive search prefix for a network.
   // Returns null when this network has no Ghostarchive listing.
+  // Ghostarchive /search?term= is generic URL-prefix search
+  // (research 2026-12-14) — all 14 networks, not X/Bluesky only.
+  var GHOST_PATTERNS = {
+    x: ["twitter.com/{id}/status/", "x.com/{id}/status/"],
+    instagram: ["instagram.com/{id}/"],
+    facebook: ["facebook.com/{id}/"],
+    tiktok: ["tiktok.com/@{id}/"],
+    youtube: ["youtube.com/@{id}/", "youtube.com/channel/{id}/",
+      "youtube.com/c/{id}/", "youtube.com/user/{id}/"],
+    reddit: ["reddit.com/user/{id}/"],
+    linkedin: ["linkedin.com/in/{id}/", "linkedin.com/posts/{id}"],
+    threads: ["threads.com/@{id}/", "threads.net/@{id}/"],
+    bluesky: ["bsky.app/profile/{id}/post/"],
+    mastodon: ["mastodon.social/@{id}/"],
+    pinterest: ["pinterest.com/{id}/"],
+    tumblr: ["{id}.tumblr.com/", "tumblr.com/{id}/"],
+    twitch: ["twitch.tv/{id}/"],
+    medium: ["medium.com/@{id}/", "{id}.medium.com/"],
+  };
   function ghostarchivePattern(handle, net) {
     var h = String(handle || "").replace(/^@/, "");
-    if (!h) return null;
-    if (net === "x") return "twitter.com/" + h + "/status/";
-    if (net === "bluesky") return "bsky.app/profile/" + h + "/post/";
-    return null;
+    if (!h || !GHOST_PATTERNS[net]) return null;
+    return GHOST_PATTERNS[net][0].replace("{id}", h);
   }
 
   // The per-handle search terms — the console's search() gate
@@ -64,8 +81,7 @@
   // "twitter.com/jack/status/" → 14 links); a "*" would be sent
   // through to the search page untested.
   function patternsFor(net) {
-    var p = ghostarchivePattern("{id}", net);
-    return p ? [p] : null;
+    return GHOST_PATTERNS[net] ? GHOST_PATTERNS[net].slice() : null;
   }
 
   // True when Ghostarchive returns a usable snapshot link for a

@@ -73,11 +73,15 @@ export function makeStubDB(opts = {}) {
                 // unclaimed rows for the email. The two branches
                 // never overlap (claimed rows have an id).
                 const total = credits
-                  .filter((c) => c.clerk_user_id === args[0] || (c.clerk_user_id == null && c.email === args[1]))
+                  .filter((c) => c.clerk_user_id === args[0] || (c.clerk_user_id == null && args[1] != null && c.email != null && c.email.toLowerCase() === String(args[1]).toLowerCase()))
                   .reduce((sum, c) => sum + c.delta, 0);
                 return { balance: total };
               }
-              if (s.includes("FROM users WHERE email")) {
+              if (s.includes("FROM credit_ledger") && s.includes("kind = 'refund'")) {
+                const r = credits.find((c) => c.paymentIntent === args[0] && c.kind === "refund");
+                return r ? { id: 1 } : null;
+              }
+              if (s.includes("FROM users WHERE email") || s.includes("FROM users WHERE lower(email)")) {
                 const u = usersByEmail.get(args[0]);
                 return u ? { clerk_user_id: u.clerk_user_id } : null;
               }
@@ -118,7 +122,9 @@ export function makeStubDB(opts = {}) {
                 if (!subscriptionsTable) noSubTable();
                 const out = [...subscriptions.values()].filter(
                   (r) => r.clerk_user_id === args[0]
-                    || (r.clerk_user_id == null && r.email === args[1]));
+                    || (r.clerk_user_id == null && r.email != null
+                        && args[1] != null
+                        && r.email.toLowerCase() === String(args[1]).toLowerCase()));
                 return { results: out };
               }
               if (s.includes("FROM passes WHERE clerk_user_id")) {

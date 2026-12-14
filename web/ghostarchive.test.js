@@ -120,13 +120,13 @@ async function main() {
     const GH = ctx.sandbox.window.WS_GHOSTARCHIVE;
     check("WS_GHOSTARCHIVE loads", typeof GH, "object");
     check("patternsFor(x) has the status prefix",
-      GH.patternsFor("x"), ["twitter.com/{id}/status/"]);
+      GH.patternsFor("x"), ["twitter.com/{id}/status/", "x.com/{id}/status/"]);
     check("patternsFor(bluesky) has the post prefix",
       GH.patternsFor("bluesky"), ["bsky.app/profile/{id}/post/"]);
-    check("patternsFor(instagram) has no listing",
-      GH.patternsFor("instagram"), null);
-    check("patternsFor(mastodon) has no listing",
-      GH.patternsFor("mastodon"), null);
+    check("patternsFor(instagram) has a listing",
+      GH.patternsFor("instagram"), ["instagram.com/{id}/"]);
+    check("patternsFor(mastodon) has a listing",
+      GH.patternsFor("mastodon"), ["mastodon.social/@{id}/"]);
     check("ghostarchivePattern(x, jack)",
       GH.ghostarchivePattern("jack", "x"), "twitter.com/jack/status/");
     check("ghostarchivePattern strips a leading @",
@@ -222,10 +222,10 @@ async function main() {
 
     const xSteps = GH.ghostarchiveSteps(
       { net: "x", id: "jack", limit: 20, from: "", to: "", addRow, urlPattern: null });
-    check("handle mode: one step for X", xSteps.length, 1);
+    check("handle mode: steps for X host variants", xSteps.length, 2);
     const igSteps = GH.ghostarchiveSteps(
       { net: "instagram", id: "nasa", limit: 20, from: "", to: "", addRow, urlPattern: null });
-    check("handle mode: no steps for Instagram (no listing)", igSteps.length, 0);
+    check("handle mode: steps for Instagram", igSteps.length, 1);
   }
 
   // --- search() end-to-end (console.js wires the source in) -------

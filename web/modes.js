@@ -248,10 +248,13 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs, broadSe
     await Promise.all(jobs);
   };
   if (count < limit && Date.now() < deadline) {
-    const specialists = fallbacks.filter((f) => f[2] !== "commoncrawl");
-    if (specialists.length) { fallbackAttempted = true; await runFallbacks(specialists); }
-    // Live Bluesky/Mastodon posts merge into broad too (fast, ~1s).
-    if ((net === "bluesky" || net === "mastodon") && window.WS_EXTRA_SOURCES
+    // ALL sources against EVERY network (John 2026-12-14): the
+    // broad crawl runs in parallel with the specialists, not
+    // zero-only — a network with primary rows can still have
+    // captures only another archive holds.
+    if (fallbacks.length) { fallbackAttempted = true; await runFallbacks(fallbacks); }
+    // Live posts merge into broad too (Bluesky/Mastodon/Reddit/RSS nets).
+    if (["bluesky","mastodon","reddit","tumblr","medium","pinterest","youtube"].includes(net) && window.WS_EXTRA_SOURCES
         && count < limit && Date.now() < deadline) {
       fallbackAttempted = true; fallbacksTried += 1;
       try {
@@ -264,10 +267,6 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs, broadSe
         if (e && e.name === "AbortError") throw e;
         failedPatterns += 1;
       }
-    }
-    if (count === 0 && Date.now() < deadline) {
-      const crawl = fallbacks.filter((f) => f[2] === "commoncrawl");
-      if (crawl.length) { fallbackAttempted = true; await runFallbacks(crawl); }
     }
   }
   // 0 is only honest when established: if the primary never

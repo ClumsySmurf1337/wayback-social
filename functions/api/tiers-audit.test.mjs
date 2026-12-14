@@ -97,6 +97,8 @@ test("pass defs: trial/sample/taster/week_pro terms", () => {
                 oncePerAccount: true,  priceCents: 100 },
     week_pro: { tier: "pro",     durationSeconds: 7 * DAY, reports: 1,
                 oncePerAccount: false, priceCents: 500 },
+    admin_grant: { tier: "studio", durationSeconds: 100 * 365 * DAY,
+                reports: 10000, oncePerAccount: true, priceCents: 0 },
   });
 });
 
@@ -440,4 +442,41 @@ test("resolveTier: suspended account behind active licence drops to free", async
     { headers: { "x-licence-key": key } }));
   assert.equal(ok.tier, "pro");
   assert.equal(ok.caps.archive_limit, 2500);
+});
+
+/* --- regression: bundle / ended-sub / reports-month edges --- */
+test("maxTier + entitlement: bundle=studio, cancel-at-period-end ends", () => {
+  assert.equal(maxTier("bundle", "starter"), "studio");
+  assert.equal(maxTier("free", "bundle"), "studio");
+  const row = { tier: "studio", status: "active",
+    cancel_at_period_end: 1, current_period_end: NOW - 1 };
+  assert.equal(subscriptionEntitlement(row, NOW), null);
+  assert.equal(subscriptionEntitlement(
+    { ...row, current_period_end: NOW + DAY }, NOW), "studio");
+  // No cancel flag: active still entitles (Stripe owns status).
+  assert.equal(subscriptionEntitlement(
+    { ...row, cancel_at_period_end: 0 }, NOW), "studio");
+});
+
+test("reportsAllowance: null anchor starts month; Jan 31 rolls cleanly", () => {
+  const fresh = reportsAllowance(
+    { tier: "studio", reports_used_period: 3,
+      reports_period_start: null }, NOW);
+  assert.equal(fresh.included, 10);
+  assert.equal(fresh.used, 3);
+  assert.equal(fresh.periodStart, NOW);
+  const jan31 = Math.floor(Date.UTC(2026, 0, 31) / 1000);
+  const mar1 = Math.floor(Date.UTC(2026, 2, 1) / 1000);
+  const rolled = reportsAllowance(
+    { tier: "studio", reports_used_period: 10,
+      reports_period_start: jan31 }, mar1);
+  assert.equal(rolled.used, 0);
+  assert.equal(rolled.periodStart,
+    Math.floor(Date.UTC(2026, 1, 28) / 1000)); // Feb 28, not Mar 3
+  const apr1 = Math.floor(Date.UTC(2026, 3, 1) / 1000);
+  const rolled2 = reportsAllowance(
+    { tier: "studio", reports_used_period: 10,
+      reports_period_start: jan31 }, apr1);
+  assert.equal(rolled2.periodStart,
+    Math.floor(Date.UTC(2026, 2, 31) / 1000)); // back to Mar 31
 });

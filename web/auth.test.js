@@ -48,7 +48,8 @@ async function main() {
   check("not signed in initially", A.isSignedIn() === false);
 
   // Fake a signed-in Clerk user (no SDK, no network).
-  A._setClerk({ user: { id: "user_123", firstName: "Jo", primaryEmailAddress: { emailAddress: "jo@example.com" } }, session: null, addListener: () => {} });
+  let signOutOpts = null;
+  A._setClerk({ user: { id: "user_123", firstName: "Jo", primaryEmailAddress: { emailAddress: "jo@example.com" } }, session: null, addListener: () => {}, signOut: async (opts) => { signOutOpts = opts; } });
   check("signed in after fake clerk", A.isSignedIn() === true);
   check("user label is first name", A.userLabel() === "Jo");
   check("signed in, no link yet: licence tier still wins", A.effectiveTier() === "pro");
@@ -64,6 +65,7 @@ async function main() {
   check("after sign out: back to licence tier", A.effectiveTier() === "free");
   check("after sign out: linked tier cleared", A.linkedTier() === null);
   check("after sign out: not signed in", A.isSignedIn() === false);
+  check("sign out lands on signed-out home", !!signOutOpts && signOutOpts.redirectUrl === "/");
 
   /* --- fetchLinkedTier with stubbed fetch --- */
   A._setClerk({ user: { id: "user_123", firstName: "Jo" }, session: { getToken: async () => "tok_abc" }, addListener: () => {} });

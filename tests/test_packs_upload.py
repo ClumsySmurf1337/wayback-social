@@ -1,11 +1,11 @@
-"""Pytest wrapper for the R2 presigned-upload Node suite.
+"""Pytest wrapper for the R2 binding pack-upload Node suite.
 
 Runs `node functions/api/packs-upload.test.mjs` (14 tests: DP2 licence
 verification, DP1 rejection, size/sha validation, free-vs-paid prefix
 + retention, fail-closed 503 without R2 credentials, and a SigV4
 signature that verifies against an independent recomputation).
 The suite needs no secrets, D1, or network — it mints throwaway
-Ed25519 keys at runtime and only verifies the presigned URL, never
+Ed25519 keys at runtime and uses a mock PACKS binding, never
 fetches it.
 """
 import os
