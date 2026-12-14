@@ -63,7 +63,7 @@ async function ensureSearchToken(){
     // #status only exists on the homepage — the research tools call
     // this too, and report the failure on their own status line.
     const st = el("status");
-    if (st) st.textContent = "Bot check didn't complete (" + e.message + ") — no search was run. Try again.";
+    if (st) st.textContent = "Bot check didn't complete after retries (" + e.message + ") — tap Search again, or sign in to skip the bot check.";
     return false;
   }
 }
@@ -85,7 +85,13 @@ async function fetchPattern(pat, id, limit, from, to, signal, broad){
   if (usingProxy && window.WS_API_AUTH) {
     opts.headers = await window.WS_API_AUTH.credentialHeaders(window.WS_API_AUTH.broadHeaders(broad));
   }
-  const res = await fetch(url.toString(), opts);
+  let res = await fetch(url.toString(), opts);
+  // Index slow/unreachable must not dead-end: one client retry
+  // on transient 429/502/503/504 (server already retried upstream).
+  if (!res.ok && [429,502,503,504].includes(res.status) && !(signal && signal.aborted)) {
+    await new Promise(r => setTimeout(r, 1500));
+    res = await fetch(url.toString(), opts);
+  }
   if(!res.ok) {
     if (usingProxy && window.WS_API_AUTH) {
       await window.WS_API_AUTH.throwIfProxyError(res, "The index");

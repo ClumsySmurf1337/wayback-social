@@ -24,12 +24,21 @@
 //
 // NOTE: files under functions/_lib/ are ignored by the Pages
 // Functions router (underscore prefix) — this is not a route.
+import { verifyJwtSignature, bearerToken } from "./clerk-session.js";
 const TURNSTILE_VERIFY_URL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 export async function verifyTurnstile(env, request) {
   if (env && env.TURNSTILE_DISABLED === "1") return null; // switched off (2026-12-11)
   if (!env || !env.TURNSTILE_SECRET_KEY) return null; // not configured — open
+  // Signed-in users skip the bot check: a verified Clerk JWT is
+  // stronger proof than Turnstile, and a Turnstile timeout must
+  // never dead-end a paying/admin search (John 2026-12-14).
+  // Rate limits + tier caps still apply downstream.
+  try {
+    const bearer = bearerToken(request);
+    if (bearer) { await verifyJwtSignature(env, bearer); return null; }
+  } catch (e) { /* fall through to Turnstile */ }
   const reqUrl = new URL(request.url);
   const token = reqUrl.searchParams.get("cf-turnstile-response");
   if (!token) {
@@ -42,7 +51,19 @@ export async function verifyTurnstile(env, request) {
   if (idem) form.set("idempotency_key", idem);
   let res;
   try {
-    res = await fetch(TURNSTILE_VERIFY_URL, { method: "POST", body: form });
+    // Bounded: a hung siteverify used to hang every proxy call in
+    // the search. One retry on transient failure (same idem key,
+    // so a duplicate validation returns the cached outcome).
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const signal = typeof AbortSignal.timeout === "function"
+          ? AbortSignal.timeout(8000) : undefined;
+        res = await fetch(TURNSTILE_VERIFY_URL, { method: "POST", body: form, signal });
+        break;
+      } catch (e) {
+        if (attempt === 1) throw e;
+      }
+    }
   } catch (e) {
     return { ok: false, error: "bot check could not be verified — try again" };
   }

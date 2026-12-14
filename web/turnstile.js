@@ -49,8 +49,13 @@
   var TEST_SITEKEY_PASS = "1x00000000000000000000AA";
   var TEST_SITEKEY_BLOCK = "2x00000000000000000000AB";
   var TEST_SITEKEY_CHALLENGE = "3x00000000000000000000FF";
-  var TOKEN_TTL_MS = 60 * 1000; // reuse a fresh token for one search, then re-challenge
-  var CHALLENGE_TIMEOUT_MS = 30 * 1000;
+  /* Cloudflare tokens live 300s; broad search runs minutes, so a
+   * 60s TTL dropped the token mid-search and later proxy calls
+   * 403'd as "bot check required" (timeout-or-duplicate family).
+   * 240s keeps one token+idem for the whole search with margin. */
+  var TOKEN_TTL_MS = 240 * 1000;
+  var CHALLENGE_TIMEOUT_MS = 15 * 1000;
+  var SCRIPT_TIMEOUT_MS = 10 * 1000;
 
   var turnstileObj = null; // injectable for tests
   var widgetId = null;
@@ -101,8 +106,15 @@
       s.src = TURNSTILE_API;
       s.async = true;
       s.defer = true;
-      s.onload = function () { resolve(getTurnstile()); };
-      s.onerror = function () { reject(new Error("Turnstile script failed to load")); };
+      var timer = setTimeout(function () {
+        scriptPromise = null; // a hung script must not poison retries
+        reject(new Error("Turnstile script timed out"));
+      }, SCRIPT_TIMEOUT_MS);
+      s.onload = function () { clearTimeout(timer); resolve(getTurnstile()); };
+      s.onerror = function () {
+        clearTimeout(timer); scriptPromise = null;
+        reject(new Error("Turnstile script failed to load"));
+      };
       document.head.appendChild(s);
     });
     return scriptPromise;
@@ -149,10 +161,10 @@
 
   /* Execute the invisible challenge and return {token, idem}, or null
    * when Turnstile is not configured. Reuses a token obtained in the
-   * last 60s so one search = one challenge. Throws if the challenge
+   * last 240s so one search = one challenge. Throws if the challenge
    * fails or times out — the caller shows an honest error and does
    * not run the search without a token when Turnstile is on. */
-  async function ensureToken(cfg) {
+  async function ensureTokenOnce(cfg) {
     var siteKey = (await runtimeSiteKey()) ||
       resolveSiteKey(cfg || (typeof window !== "undefined" && window.WAYBACK_SOCIAL_CONFIG) || {});
     if (!siteKey) return null;
@@ -165,6 +177,13 @@
     if (!t) throw new Error("Bot check unavailable.");
     var wid = renderWidget(siteKey);
     if (wid === null || wid === undefined) throw new Error("Bot check could not start.");
+    /* Re-executing a widget that already produced a (now stale)
+     * token without reset yields no callback — a full 15s timeout
+     * before the retry's reset fixed it. Reset first when stale. */
+    if (cached && !isTokenFresh(cached)) {
+      cached = null;
+      try { if (t.reset) t.reset(wid); } catch (e) {}
+    }
     return new Promise(function (resolve, reject) {
       pendingResolve = resolve;
       pendingReject = reject;
@@ -182,6 +201,49 @@
       }
     });
   }
+
+  /* Auto-retry: a single invisible-challenge timeout must never
+   * dead-end a search. Reset the widget between attempts so a
+   * stuck challenge gets a fresh one. Signed-in users skip
+   * entirely (server verifies their Clerk JWT instead). */
+  var inFlight = null; // warm-up + search click share one challenge
+  async function ensureToken(cfg) {
+    try {
+      if (typeof window !== "undefined" && window.WS_AUTH &&
+          window.WS_AUTH.isSignedIn && window.WS_AUTH.isSignedIn()) return null;
+    } catch (e) {}
+    if (inFlight) return inFlight;
+    inFlight = ensureTokenRetries(cfg);
+    try { return await inFlight; } finally { inFlight = null; }
+  }
+  async function ensureTokenRetries(cfg) {
+    var lastErr = null;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try { return await ensureTokenOnce(cfg); }
+      catch (e) {
+        lastErr = e; cached = null;
+        try {
+          var t = getTurnstile();
+          if (t && widgetId !== null && t.reset) t.reset(widgetId);
+        } catch (e2) {}
+        if (attempt < 2) await new Promise(function (r) { setTimeout(r, 600); });
+      }
+    }
+    scriptPromise = null; widgetId = null;
+    throw lastErr || new Error("Bot check timed out — tap Search to retry.");
+  }
+
+  /* Warm up on page load so the first search click doesn't wait
+   * on script load + challenge. */
+  try {
+    if (typeof document !== "undefined" && document.addEventListener) {
+      document.addEventListener("DOMContentLoaded", function () {
+        if (document.getElementById("turnstile-widget")) {
+          ensureToken().catch(function () {});
+        }
+      });
+    }
+  } catch (e) {}
 
   /* Test hooks. */
   function _setTurnstile(t) { turnstileObj = t; }

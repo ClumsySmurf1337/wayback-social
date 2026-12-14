@@ -49,7 +49,7 @@ function loadSample(){
 let lastDemo = false;
 function showFailure(q){
   $("status").textContent = "Live search didn't complete — the archive didn't answer in time. No results are shown, because none were returned.";
-  $("notice").textContent = "The index is slow or unreachable right now. Your search was not run — try again in a minute.";
+  $("notice").textContent = "The index is slow or unreachable right now, even after retries. Tap Retry search — partial results from other sources are shown whenever any source answers.";
   const fa = $("fail-actions");
   if (fa) fa.hidden = false;
   lastDemo = !!q.demo;
@@ -274,7 +274,21 @@ function escBroad(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/
 function safeBroadHref(u){return /^https?:\/\//i.test(String(u||""))?escBroad(u):"#";}
 function splitBroad(perNet, showMax){
   const found = perNet.filter(p => p.count);
-  return { found, visible: found.slice(0, showMax), locked: found.slice(showMax) };
+  // Server slots are claimed by the networks that ANSWER first
+  // (parallel fan-out), not by NETWORKS order. A count-only
+  // network (locked server-side: count>0, no samples) must not
+  // take a visible slot from a network whose sample rows were
+  // actually sent — that rendered an empty heading for the
+  // locked network and hid the shown network's rows as "locked".
+  // Pick visible by has-samples first (stable, network order
+  // within each group), then display in network order.
+  const ranked = found.slice().sort((a, b) =>
+    ((b.samples && b.samples.length) ? 1 : 0) -
+    ((a.samples && a.samples.length) ? 1 : 0));
+  const visibleSet = new Set(ranked.slice(0, showMax));
+  return { found,
+    visible: found.filter(p => visibleSet.has(p)),
+    locked: found.filter(p => !visibleSet.has(p)) };
 }
 async function searchBroad(id, limit, from, to){
   if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
