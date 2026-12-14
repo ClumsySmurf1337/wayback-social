@@ -55,6 +55,15 @@ function parseTargets(text) {
   return { targets: targets, errors: errors };
 }
 
+
+function ownSnapshot(code, ts, orig, extra) {
+  var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
+    ? location.origin : "https://deletedproof.northforgelabs.dev";
+  var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") + "&u=" + encodeURIComponent(orig || "");
+  if (extra) q += "&x=" + encodeURIComponent(extra);
+  return origin + "/api/snapshot" + q;
+}
+function snapshotCode(src){return {wayback:"1",arquivo:"2",ghostarchive:"3",commoncrawl:"4",memgator:"5"}[src]||"1";}
 function fmtTs(ts) {
   return ts && ts.length >= 12
     ? ts.slice(0, 4) + "-" + ts.slice(4, 6) + "-" + ts.slice(6, 8) + " " +
@@ -127,7 +136,7 @@ function renderBatch(perTarget, totalTargets, stopped, skippedNote) {
     if (!p.rows.length) return head + '<p class="muted">No captures for this target.</p>';
     const rowsHtml = p.rows.slice(0, 5).map(function (r) {
       return "<tr><td>" + fmtTs(r[1]) + "</td><td><a href=\"" + esc(r[2]) + "\" target=\"_blank\" rel=\"noopener\">" + esc(r[2]) + "</a></td>" +
-        "<td><a href=\"https://web.archive.org/web/" + r[1] + "/" + esc(r[2]) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td></tr>";
+        "<td><a href=\"" + esc(ownSnapshot("1", r[1], r[2])) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td></tr>";
     }).join("");
     return head + '<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Snapshot</th></tr></thead><tbody>' + rowsHtml + "</tbody></table></div>" +
       (p.rows.length > 5 ? '<p class="muted">Showing 5 of ' + p.rows.length + ' — download the CSV/JSON for all of them.</p>' : "");
@@ -215,13 +224,13 @@ function downloadBatch(fmt) {
   if (fmt === "csv") {
     const head = "network,identifier,archived_timestamp,original_post_url,archived_post_url,archived_statuscode,archived_mimetype\n";
     const body = rows.map(function (r, i) {
-      return [nets[i] || "", "", r[1], r[2], "https://web.archive.org/web/" + r[1] + "/" + r[2], r[4], r[3]].map(csvCell).join(",");
+      return [nets[i] || "", "", r[1], r[2], ownSnapshot("1", r[1], r[2]), r[4], r[3]].map(csvCell).join(",");
     }).join("\n");
     download("archivecheck-batch.csv", head + body, "text/csv");
   } else {
     download("archivecheck-batch.json", JSON.stringify(rows.map(function (r, i) {
       return { network: nets[i] || "", archived_timestamp: r[1], original_post_url: r[2],
-        archived_post_url: "https://web.archive.org/web/" + r[1] + "/" + r[2],
+        archived_post_url: ownSnapshot("1", r[1], r[2]),
         archived_statuscode: r[4], archived_mimetype: r[3] };
     }), null, 2), "application/json");
   }

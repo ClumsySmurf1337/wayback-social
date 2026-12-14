@@ -35,7 +35,7 @@
 (function () {
   "use strict";
 
-  var FETCH_TIMEOUT_MS = 120_000;
+  var FETCH_TIMEOUT_MS = 45_000;
 
   function commoncrawlBase(cfg) {
     // Proxy-only: the index is a JSON API the client could in
@@ -102,13 +102,20 @@
   // Any other source falls back to the Wayback link (console.js
   // dispatches by source, so this branch only fires when the
   // module is called directly).
+
+  // Own-domain snapshot viewer: never link/name an upstream archive.
+  function ownSnapshot(code, ts, orig, extra) {
+    var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
+      ? location.origin : "https://deletedproof.northforgelabs.dev";
+    var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") +
+      "&u=" + encodeURIComponent(orig || "");
+    if (extra) q += "&x=" + encodeURIComponent(extra);
+    return origin + "/api/snapshot" + q;
+  }
   function archiveLink(source, ts, orig, extra) {
-    if (source === "commoncrawl") {
-      var crawl = extra || "CC-MAIN-2026-47";
-      return "https://index.commoncrawl.org/" + crawl + "-index?url=" +
-        encodeURIComponent(orig || "") + "&output=json";
-    }
-    return "https://web.archive.org/web/" + (ts || "") + "/" + (orig || "");
+    if (source === "commoncrawl")
+      return ownSnapshot("4", ts, orig, extra || "CC-MAIN-2026-47");
+    return ownSnapshot("1", ts, orig);
   }
 
   // A /api/commoncrawl response body (CDX-array JSON) -> rows.

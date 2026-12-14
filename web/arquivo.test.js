@@ -38,12 +38,12 @@ async function main() {
       AQ.patternsFor("x"), ["twitter.com/{id}/status/*"]);
     check("patternsFor(instagram) has no per-handle pattern",
       AQ.patternsFor("instagram"), null);
-    check("archiveLink(arquivo) points at arquivo.pt",
+    check("archiveLink(arquivo) own-domain viewer",
       AQ.archiveLink("arquivo", "20230101120000", "https://twitter.com/jack/status/1"),
-      "https://arquivo.pt/wayback/20230101120000/https://twitter.com/jack/status/1");
-    check("archiveLink(wayback) points at web.archive.org",
+      "https://deletedproof.northforgelabs.dev/api/snapshot?s=2&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
+    check("archiveLink(wayback) own-domain viewer",
       AQ.archiveLink("wayback", "20230101120000", "https://twitter.com/jack/status/1"),
-      "https://web.archive.org/web/20230101120000/https://twitter.com/jack/status/1");
+      "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
     check("source selector defaults to Wayback",
       ctx.els["source"].value, "wayback");
   }
@@ -60,7 +60,7 @@ async function main() {
     check("arquivo-only row sources are arquivo",
       ctx.getRows().sources, ["arquivo", "arquivo"]);
     checkHas("arquivo-only snapshot links point at arquivo.pt",
-      ctx.renderedHtml(), "arquivo.pt/wayback/20230101120000/");
+      ctx.renderedHtml(), "/api/snapshot?s=2");
     check("arquivo-only table shows no Wayback link",
       ctx.renderedHtml().includes("web.archive.org"), false);
     checkHas("arquivo-only rows carry the ArchiveCheck label",

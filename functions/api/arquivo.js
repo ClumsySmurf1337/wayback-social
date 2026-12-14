@@ -46,13 +46,13 @@
 // open — that is the state until the human step in
 // docs/clerk-auth.md §6.
 import { verifyTurnstile } from "../_lib/turnstile.js";
-import { resolveTier, clampLimit, clampFromDate, tierGate, corsHeaders } from "../_lib/tier.js";
+import { resolveTier, clampLimit, clampFromDate, tierGate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 
 const ARQUIVO_CDX = "https://arquivo.pt/wayback/cdx";
 const ARQUIVO_TEXTSEARCH = "https://arquivo.pt/textsearch";
-const FETCH_TIMEOUT_MS = 120_000;
+const FETCH_TIMEOUT_MS = 35_000; // answers 1-9s live 2026-12-14; fail fast, other sources merge
 const CDX_HEADER = ["urlkey", "timestamp", "original", "mimetype",
   "statuscode", "digest", "length"];
 
@@ -69,6 +69,7 @@ function jsonError(request, message, status, extra, headers) {
     status,
     headers: {
       "content-type": "application/json",
+      "cache-control": "no-store",
       ...corsHeaders(request),
       ...(headers || {}),
     },
@@ -221,18 +222,28 @@ export async function onRequest(context) {
     if (mode === "cdx") {
       // JSONL — one JSON object per line (verified live 2026-11-27).
       const text = await res.text();
+      let lines = 0, parsed = 0;
       for (const line of text.split("\n")) {
         const trimmed = line.trim();
         if (!trimmed) continue;
+        lines += 1;
         let row = null;
         try { row = JSON.parse(trimmed); } catch (e) { continue; }
         const arr = cdxRowToArray(row);
+        if (arr) parsed += 1;
         if (arr && inRange(arr[1], from, to)) rows.push(arr);
       }
+      // A 200 whose body is not JSONL at all (block/maintenance
+      // page) is an error, never an honest empty — same rule the
+      // CDX proxy applies to malformed JSON. Lines that parse but
+      // fall outside the range stay an honest empty.
+      if (lines > 0 && parsed === 0) throw new Error("unparsable body");
     } else {
       const data = await res.json();
-      const items = (data && Array.isArray(data.response_items))
-        ? data.response_items : [];
+      if (!data || !Array.isArray(data.response_items)) {
+        throw new Error("unexpected keyword shape");
+      }
+      const items = data.response_items;
       const needle = handle.toLowerCase();
       for (const item of items) {
         // URL match, not authorship: a match proves the URL
@@ -257,7 +268,8 @@ export async function onRequest(context) {
   headers.set("content-type", "application/json");
   headers.set("x-archivecheck-tier", tierInfo.tier);
   for (const [k,v] of Object.entries(broadHeaders(gate))) headers.set(k,v);
-  headers.set("cache-control", rows.length && !lockedCount && mode === "cdx" ? "public, max-age=300" : "no-store");
+  headers.set("cache-control", searchCacheControl(request, rows.length && !lockedCount && mode === "cdx"));
+  appendSearchVary(headers);
   return new Response(JSON.stringify([CDX_HEADER, ...rows]), {
     status: 200,
     headers,

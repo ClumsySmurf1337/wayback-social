@@ -71,17 +71,17 @@ globalThis.NETWORKS = {
   check("dedupe remembers the FIRST capture", d.posts[0].first_archived_timestamp, "20200101000000");
   check("dedupe counts the profile row as skipped", d.skipped, 1);
   check("dedupe builds the snapshot link", d.posts[0].archived_post_url,
-    "https://web.archive.org/web/20210101000000/https://x.com/jack/status/20");
+    "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20210101000000&u=https%3A%2F%2Fx.com%2Fjack%2Fstatus%2F20");
 
   // --- citations ----------------------------------------------------------
   const recs = d.posts.map((x) => ({ ...x, live_verdict: "deleted", live_http_status: "404", live_checked_at: "2026-11-27T00:00:00Z" }));
   const txt = buildCitationText(recs, { query: "x jack" });
-  checkHas("text citation carries the snapshot link", txt, "web.archive.org/web/20210101000000/https://x.com/jack/status/20");
+  checkHas("text citation carries own-domain snapshot link", txt, "/api/snapshot?s=1");
   checkHas("text citation carries the verdict", txt, "live: deleted");
   checkHas("text citation carries the disclaimer", txt, "Triage, not court-ready");
   checkHas("text citation carries the retrieval date", txt, "Citation list — retrieved ");
   const md = buildCitationMarkdown(recs, {});
-  checkHas("markdown citation links the snapshot", md, "[snapshot](https://web.archive.org/web/20210101000000/https://x.com/jack/status/20)");
+  checkHas("markdown citation links own-domain snapshot", md, "[snapshot](https://deletedproof.northforgelabs.dev/api/snapshot?s=1");
   checkHas("markdown citation keeps the disclaimer", md, "Found ≠ guilty");
   const csv = buildCitationCsv(recs);
   checkHas("csv citation has the verdict column", csv, "live_verdict");
@@ -113,14 +113,14 @@ globalThis.NETWORKS = {
     network: "x", identifier: "jack", post_id: "20",
     archived_timestamp: "20210101000000",
     original_post_url: "https://x.com/jack/status/20",
-    archived_post_url: "https://web.archive.org/web/20210101000000/https://x.com/jack/status/20",
+    archived_post_url: "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20210101000000&u=https%3A%2F%2Fx.com%2Fjack%2Fstatus%2F20",
     archived_statuscode: "200", archived_mimetype: "text/html",
     live_verdict: "deleted", live_http_status: "404", live_checked_at: "2026-11-27T00:00:00Z",
   }, {
     network: "x", identifier: "jack", post_id: "21",
     archived_timestamp: "20220101000000",
     original_post_url: "https://x.com/jack/status/21",
-    archived_post_url: "https://web.archive.org/web/20220101000000/https://x.com/jack/status/21",
+    archived_post_url: "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20220101000000&u=https%3A%2F%2Fx.com%2Fjack%2Fstatus%2F21",
     archived_statuscode: "200", archived_mimetype: "text/html",
     live_verdict: "live", live_http_status: "200", live_checked_at: "2026-11-27T00:00:00Z",
   }];

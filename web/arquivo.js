@@ -27,7 +27,7 @@
 (function () {
   "use strict";
 
-  var FETCH_TIMEOUT_MS = 120_000;
+  var FETCH_TIMEOUT_MS = 45_000;
 
   // Per-handle CDX patterns — mirrors wayback_social/arquivo.py
   // CDX_PATTERNS (mastodon uses the default instance, as the web's
@@ -43,11 +43,18 @@
     return ARQUIVO_PATTERNS[net] ? ARQUIVO_PATTERNS[net].slice() : null;
   }
 
+
+  // Own-domain snapshot viewer: never link/name an upstream archive.
+  function ownSnapshot(code, ts, orig, extra) {
+    var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
+      ? location.origin : "https://deletedproof.northforgelabs.dev";
+    var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") +
+      "&u=" + encodeURIComponent(orig || "");
+    if (extra) q += "&x=" + encodeURIComponent(extra);
+    return origin + "/api/snapshot" + q;
+  }
   function archiveLink(source, ts, orig) {
-    if (source === "arquivo") {
-      return "https://arquivo.pt/wayback/" + ts + "/" + orig;
-    }
-    return "https://web.archive.org/web/" + ts + "/" + orig;
+    return ownSnapshot(source === "arquivo" ? "2" : "1", ts, orig);
   }
 
   // Response parsing lives in web/arquivo-parse.js (loaded before

@@ -88,7 +88,7 @@ async function fetchPattern(pat, id, limit, from, to, signal, broad){
   let res = await fetch(url.toString(), opts);
   // Index slow/unreachable must not dead-end: one client retry
   // on transient 429/502/503/504 (server already retried upstream).
-  if (!res.ok && [429,502,503,504].includes(res.status) && !(signal && signal.aborted)) {
+  if (!res.ok && [429,502,503].includes(res.status) && !(signal && signal.aborted)) { // not 504: server spent its budget
     await new Promise(r => setTimeout(r, 1500));
     res = await fetch(url.toString(), opts);
   }

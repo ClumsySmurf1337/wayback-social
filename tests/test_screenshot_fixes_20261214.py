@@ -20,7 +20,7 @@ def test_upgrade_and_date_note_free_only():
  assert 'id="upgrade-cta"' in r("index.html") and "up.hidden = tier" in r("console.js")
  assert 'id="date-note" hidden' in r("index.html")
 def test_timing_not_search_clutter():
- t=r("index.html"); assert t.count("20–120s")==1 and "pricing-teaser" in t.split("20–120s")[0][-2000:]
+ t=r("index.html"); assert "20–120s" not in t  # timing copy lives on Pricing only
 def test_keyword_no_network_handle_needed():
  assert "No network or handle needed" in r("index.html")
  assert "keyword-handle" in r("index.html")

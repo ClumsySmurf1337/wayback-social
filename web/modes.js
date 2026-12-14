@@ -250,6 +250,21 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs, broadSe
   if (count < limit && Date.now() < deadline) {
     const specialists = fallbacks.filter((f) => f[2] !== "commoncrawl");
     if (specialists.length) { fallbackAttempted = true; await runFallbacks(specialists); }
+    // Live Bluesky/Mastodon posts merge into broad too (fast, ~1s).
+    if ((net === "bluesky" || net === "mastodon") && window.WS_EXTRA_SOURCES
+        && count < limit && Date.now() < deadline) {
+      fallbackAttempted = true; fallbacksTried += 1;
+      try {
+        for (const st of window.WS_EXTRA_SOURCES.steps({
+          net, id, limit, from, to,
+          addRow: (r) => { const before = count; add([r], "live"); return count > before || samples.includes(r); },
+          urlPattern: null })) await st.run(signal);
+        fallbacksAnswered += 1; answered = true;
+      } catch (e) {
+        if (e && e.name === "AbortError") throw e;
+        failedPatterns += 1;
+      }
+    }
     if (count === 0 && Date.now() < deadline) {
       const crawl = fallbacks.filter((f) => f[2] === "commoncrawl");
       if (crawl.length) { fallbackAttempted = true; await runFallbacks(crawl); }
@@ -346,7 +361,7 @@ async function searchBroad(id, limit, from, to){
         const rowsHtml = p.samples.map(r => {
           const ts = r[1], orig = r[2];
           const src = (p.sampleSources || [])[p.samples.indexOf(r)] || "wayback";
-          const snap = (typeof archiveLink === "function") ? archiveLink(src, ts, orig, r[7]) : "https://web.archive.org/web/" + ts + "/" + orig;
+          const snap = (typeof archiveLink === "function") ? archiveLink(src, ts, orig, r[7]) : (location.origin + "/api/snapshot?s=1&ts=" + encodeURIComponent(ts) + "&u=" + encodeURIComponent(orig));
           return `<tr><td>${escBroad(ts.slice(0,4))}-${escBroad(ts.slice(4,6))}-${escBroad(ts.slice(6,8))} ${escBroad(ts.slice(8,10))}:${escBroad(ts.slice(10,12))}</td>` +
             `<td><a href="${safeBroadHref(orig)}" target="_blank" rel="noopener">${escBroad(orig)}</a></td>` +
             `<td><a href="${safeBroadHref(snap)}" target="_blank" rel="noopener">Archived snapshot</a></td>` +

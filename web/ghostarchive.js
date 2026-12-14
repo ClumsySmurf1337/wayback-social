@@ -37,7 +37,7 @@
 (function () {
   "use strict";
 
-  var FETCH_TIMEOUT_MS = 120_000;
+  var FETCH_TIMEOUT_MS = 35_000;
 
   function ghostarchiveBase(cfg) {
     // Proxy-only: ghostarchive.org sends no CORS headers, so there
@@ -80,12 +80,19 @@
   // shows what Ghostarchive holds. Any other source falls back to
   // the Wayback link (console.js dispatches by source, so this
   // branch only fires when the module is called directly).
+
+  // Own-domain snapshot viewer: never link/name an upstream archive.
+  function ownSnapshot(code, ts, orig, extra) {
+    var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
+      ? location.origin : "https://deletedproof.northforgelabs.dev";
+    var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") +
+      "&u=" + encodeURIComponent(orig || "");
+    if (extra) q += "&x=" + encodeURIComponent(extra);
+    return origin + "/api/snapshot" + q;
+  }
   function archiveLink(source, ts, orig, extra) {
-    if (source === "ghostarchive") {
-      if (extra) return "https://ghostarchive.org/archive/" + extra;
-      return "https://ghostarchive.org/search?term=" + encodeURIComponent(orig || "");
-    }
-    return "https://web.archive.org/web/" + (ts || "") + "/" + (orig || "");
+    if (source === "ghostarchive") return ownSnapshot("3", ts, orig, extra);
+    return ownSnapshot("1", ts, orig);
   }
 
   // A /api/ghostarchive response body (CDX-array JSON) -> rows.
