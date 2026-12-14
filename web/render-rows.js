@@ -23,7 +23,11 @@ function rowSourceLabel(src){
   return "ArchiveCheck";
 }
 function statusLabel(r){
-  if (r.live_verdict === "deleted") return "Deleted";
+  // Removed/suspended posts stay searchable in the archive; when
+  // a live check proved it gone, highlight it (Xarchive-style
+  // "No longer on X", per network). Unknown is never deleted.
+  if (r.live_verdict === "deleted") return '<span class="badge rounded-pill text-bg-danger">No longer live — preserved copy</span>';
+  if (String(r[4] || "") === "404") return '<span class="badge rounded-pill text-bg-warning">Gone at capture time</span>';
   if (r.live_verdict === "live") return "Live";
   const code = String(r[4] || "");
   if (/^2/.test(code)) return "Archived · not checked live";
@@ -40,6 +44,9 @@ function renderRows(rows, sources){
   setLastRows(rows, null, sources);
   const br = $("broad-results"); if (br) br.innerHTML = "";
   const tb = document.querySelector("#results tbody"); tb.innerHTML="";
+  // Snapshot depth: duplicates grouped by unique post URL.
+  const depth = {};
+  rows.forEach((r) => { const k = String(r[2] || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, ""); depth[k] = (depth[k] || 0) + 1; });
   rows.forEach((r, i)=>{
     const tr=document.createElement("tr");
     const ts=r[1], orig=r[2], src = rowSource(i);
@@ -62,7 +69,7 @@ function renderRows(rows, sources){
       ? `${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}`
       : "no date";
     tr.innerHTML=`<td>${escRow(dateCell)}</td>
-    <td><a href="${safeHref(orig)}" target="_blank" rel="noopener">${escRow(orig)}</a></td>
+    <td><a href="${safeHref(orig)}" target="_blank" rel="noopener">${escRow(orig)}</a>${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")] > 1 ? ` <span class="badge rounded-pill text-bg-secondary">${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")]} snapshots</span>` : ""}</td>
     <td><a href="${safeHref(snap)}" target="_blank" rel="noopener">${escRow(snapLabel)}</a></td>
     <td>${statusLabel(r)}</td>
     <td>${rowSourceLabel(src)}</td>`;
@@ -77,7 +84,7 @@ function renderRows(rows, sources){
   lastRowsSource.forEach(s => { if (counts[s] !== undefined) counts[s] += 1; });
   const multi = counts.arquivo + counts.ghostarchive + counts.commoncrawl > 0;
   $("stats").innerHTML = rows.length
-    ? `<div><b>${rows.length}</b>captures</div>`
+    ? `<div><b>${rows.length}</b>captures</div><div><b>${Object.keys(depth).length}</b>unique posts</div>`
       + (dates.length
         ? `<div><b>${dates[0].slice(0,4)}</b>earliest</div><div><b>${dates[dates.length-1].slice(0,4)}</b>latest</div>`
         : `<div><b>—</b>no dated captures</div>`)
@@ -96,14 +103,16 @@ function renderRows(rows, sources){
 // carry the honest "no per-handle listing for this network" lines
 // for All-archives searches on unsupported networks.
 function finishSearch(rows, rowSources, limit, meta){
-  lastId = meta.id;
+  lastId = meta.keyword || meta.id;
   const order = rows.map((r, i) => i).sort((a, b) => rows[a][1].localeCompare(rows[b][1]));
   rows = order.map(i => rows[i]);
   rowSources = order.map(i => rowSources[i]);
   if (!rows.length) {
     $("status").textContent = meta.stopped
       ? "Search stopped before any captures were found — no results yet. Resume to continue with the remaining patterns."
-      : (meta.url
+      : (meta.keyword
+        ? "No captures found for that keyword. Try different words, or widen the range (🔒 all-time: Starter+)."
+        : meta.url
         ? "No captures found for that post URL. The post may never have been archived, or the URL may be wrong — check it opens in a browser first."
         : "No captures found for that handle on this network. Check the spelling, try All networks, or widen the range (🔒 all-time: Starter+) — some networks are barely archived.")
       + (meta.failed ? " (" + meta.failed + " request(s) to the archive didn't answer — the archive may be slow; retry.)" : "")
@@ -112,7 +121,11 @@ function finishSearch(rows, rowSources, limit, meta){
       + (meta.commoncrawlNote ? " " + meta.commoncrawlNote : "");
   } else {
     const shownNote = rows.length > limit ? ` Showing the first ${limit}.` : "";
-    const bits = [meta.url
+    // Keyword search has no network (and the handle is only an
+    // optional URL filter): never claim the selected network.
+    const bits = [meta.keyword
+      ? `Found ${rows.length} capture(s) matching that keyword${meta.id ? " for @" + meta.id : ""}.${shownNote}`
+      : meta.url
       ? `Found ${rows.length} capture(s) of this post on ${NETWORKS[meta.net].name}.${shownNote}`
       : `Found ${rows.length} capture(s) for @${meta.id} on ${NETWORKS[meta.net].name}.${shownNote}`];
     if (meta.stopped) bits.push("Search stopped early — partial results.");
@@ -134,13 +147,18 @@ function finishSearch(rows, rowSources, limit, meta){
     if (meta.commoncrawlNote) bits.push(meta.commoncrawlNote);
     $("status").textContent = [...new Set(bits)].join(" ");
   }
-  renderRows(rows.slice(0, limit), rowSources.slice(0, limit));
-  if (rows.length) { recordHistory(meta.net, meta.id, rows.length); recordUsage(); }
-  // Cross-page rows (web/state.js): persist the full sorted list so
-  // the research tools on research.html see the same captures. The
-  // setLastRows call inside renderRows already saved the rows
+  const shownRows = rows.slice(0, limit);
+  const shownSources = rowSources.slice(0, limit);
+  renderRows(shownRows, shownSources);
+  if (rows.length) { recordHistory(meta.keyword ? "keyword" : meta.net, meta.keyword || meta.id, rows.length); recordUsage(); }
+  // Cross-page rows (web/state.js): persist only the SHOWN rows.
+  // Each source returns up to `limit` rows and the merge can hold
+  // several times the tier cap; saving the full list handed the
+  // research tools (and sessionStorage) captures past the cap
+  // that the results table correctly locked behind the teaser.
+  // The setLastRows call inside renderRows already saved the rows
   // without meta; this overwrites it with what the search was.
   if (typeof window !== "undefined" && window.WS_STATE) {
-    try { window.WS_STATE.saveRows(rows, rows.map(function () { return null; }), rowSources, { id: meta.id, net: meta.net, url: meta.url || null, mode: meta.url ? "url" : "search" }); } catch (e) {}
+    try { window.WS_STATE.saveRows(shownRows, shownRows.map(function () { return null; }), shownSources, { id: meta.keyword || meta.id, net: meta.keyword ? null : meta.net, url: meta.url || null, mode: meta.keyword ? "keyword" : meta.url ? "url" : "search" }); } catch (e) {}
   }
 }

@@ -179,8 +179,11 @@ def check_pages(base: str, pages: list[str]) -> list[tuple[str, bool, str]]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2:
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print("Usage: python3 scripts/seo_check.py <site-url> [page ...]")
+        return 0 if len(argv) > 1 else 2
+    if not argv[1].startswith(("http://", "https://")):
+        print(f"error: site-url must start with http:// or https://: {argv[1]}")
         return 2
     results = check(argv[1])
     if len(argv) > 2:

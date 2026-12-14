@@ -16,6 +16,7 @@ import { bearerToken, verifyClerkSession } from "./clerk-session.js";
 export async function resolvePackOwner(env, request, bodyKey) {
   if (!env.DB) return { error: "pack ledger unavailable", status: 503 };
   let hash = null, tier = null, via = null, admin = false, session = null;
+  let accountTier = "free"; // sub/pass entitlement on the account path
   const key = typeof bodyKey === "string" ? bodyKey.trim()
     : (request.headers.get("x-licence-key") || "").trim();
   if (key) {
@@ -39,37 +40,41 @@ export async function resolvePackOwner(env, request, bodyKey) {
     const user = await env.DB.prepare(
       "SELECT tier, licence_key_hash FROM users WHERE clerk_user_id = ?"
     ).bind(session.userId).first();
+    // Account entitlement is max(licence, subscription, pass) —
+    // a Starter licence must not hide a Studio subscription's
+    // pack quota, and a revoked licence must not block packs
+    // the subscription/pass still entitles.
+    try {
+      const eff = await effectiveTier(env.DB, {
+        clerkUserId: session.userId, email: session.email,
+        licenceTier: "free",
+      });
+      accountTier = eff.tier;
+      await claimPasses(env.DB, {
+        clerkUserId: session.userId, email: session.email });
+      const pass = await activePass(env.DB, {
+        clerkUserId: session.userId, email: session.email });
+      if (pass) {
+        accountTier = maxTier(accountTier, pass.tier);
+        admin = pass.kind === "admin_grant";
+      }
+    } catch (e) { /* missing tables: licence tier stands */ }
     if (user && user.licence_key_hash) {
-      hash = user.licence_key_hash; tier = user.tier; via = "account";
-      try {
-        await claimPasses(env.DB, { clerkUserId: session.userId, email: session.email });
-        const pass = await activePass(env.DB, { clerkUserId: session.userId, email: session.email });
-        if (pass) { tier = maxTier(tier || "free", pass.tier); admin = pass.kind === "admin_grant"; }
-      } catch (e) { /* missing pass table: licence tier stands */ }
+      hash = user.licence_key_hash;
+      tier = maxTier(user.tier || "free", accountTier);
+      via = "account";
+      // Licence row status/tier checked below; a non-active row
+      // falls back to the synthetic account owner when the
+      // subscription/pass still entitles (see below).
     } else {
-      // No licence: an entitled subscription or live pass is the
-      // plan (cloud-saved packs are sold with subscriptions).
-      // Owner hash is synthetic + stable per account, so
-      // list/download/upload agree without a licence row.
-      let entitled = "free";
-      try {
-        const eff = await effectiveTier(env.DB, {
-          clerkUserId: session.userId, email: session.email,
-          licenceTier: "free",
-        });
-        entitled = eff.tier;
-        await claimPasses(env.DB, {
-          clerkUserId: session.userId, email: session.email });
-        const pass = await activePass(env.DB, {
-          clerkUserId: session.userId, email: session.email });
-        if (pass) { entitled = maxTier(entitled, pass.tier); admin = pass.kind === "admin_grant"; }
-      } catch (e) { /* missing tables: no entitlement */ }
-      if (entitled === "free") {
+      if (accountTier === "free") {
         return { error: "no plan linked to this account yet — cloud packs follow your plan",
           status: 404, linked: false };
       }
+      // Owner hash is synthetic + stable per account, so
+      // list/download/upload agree without a licence row.
       hash = await keyHash("account:" + session.userId);
-      tier = entitled; via = "account";
+      tier = accountTier; via = "account";
       return { hash, tier, via, admin };
     }
   } else {
@@ -78,14 +83,21 @@ export async function resolvePackOwner(env, request, bodyKey) {
   const row = await env.DB.prepare(
     "SELECT status, email, tier FROM licences WHERE key_hash = ?").bind(hash).first();
   if (row) {
-    tier = admin ? "studio" : (row.tier || tier);
+    tier = admin ? "studio"
+      : maxTier(row.tier || tier || "free", accountTier);
     if (row.status === "suspended" ||
         (await suspensionForKey(env.DB, hash, row.email)).suspended) {
       return { error: SUSPENDED_ERROR, status: 403, valid: false, tier };
     }
     if (row.status !== "active") {
+      if (via === "account" && accountTier !== "free") {
+        // Licence dead but subscription/pass live: packs follow
+        // the account entitlement under the synthetic owner.
+        return { hash: await keyHash("account:" + session.userId),
+          tier: accountTier, via, admin };
+      }
       return { error: `licence ${row.status}`, status: 403, valid: false, tier, licence_status: row.status };
     }
   }
-  return { hash, tier, via, admin };
+  return { hash, tier: maxTier(tier || "free", "free"), via, admin };
 }

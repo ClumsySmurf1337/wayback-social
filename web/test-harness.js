@@ -40,7 +40,9 @@ function createDom() {
       innerHTML: "", hidden: false, disabled: false, textContent: "",
       value: "", style: {}, max: 0, checked: false, href: "",
       children: [],
-      setAttribute() {},
+      attrs: {},
+      setAttribute(k, v) { node.attrs[k] = String(v); },
+      getAttribute(k) { return k in node.attrs ? node.attrs[k] : null; },
       addEventListener(type, fn) { (handlers[type] || (handlers[type] = [])).push(fn); },
       appendChild(child) { node.children.push(child); return child; },
       removeChild(child) {

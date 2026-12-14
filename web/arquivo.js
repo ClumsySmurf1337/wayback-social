@@ -33,10 +33,26 @@
   // CDX_PATTERNS (mastodon uses the default instance, as the web's
   // Wayback pattern does). Networks not listed here have no
   // Arquivo.pt per-handle listing.
+  // Arquivo.pt CDX is a generic URL-prefix index (verified live
+  // 2026-12-14: instagram/reddit prefixes return rows) — the old
+  // X/Bluesky/Mastodon-only map was an artificial restriction.
+  // All 14 networks, same prefixes as the other CDX sources.
   var ARQUIVO_PATTERNS = {
-    x: ["twitter.com/{id}/status/*"],
+    x: ["twitter.com/{id}/status/*", "x.com/{id}/status/*"],
+    instagram: ["instagram.com/{id}/*"],
+    facebook: ["facebook.com/{id}/*"],
+    tiktok: ["tiktok.com/@{id}/*"],
+    youtube: ["youtube.com/@{id}/*", "youtube.com/channel/{id}/*",
+      "youtube.com/c/{id}/*", "youtube.com/user/{id}/*"],
+    reddit: ["reddit.com/user/{id}/*"],
+    linkedin: ["linkedin.com/in/{id}/*", "linkedin.com/posts/{id}*"],
+    threads: ["threads.com/@{id}/*", "threads.net/@{id}/*"],
     bluesky: ["bsky.app/profile/{id}/post/*"],
     mastodon: ["mastodon.social/@{id}/*"],
+    pinterest: ["pinterest.com/{id}/*"],
+    tumblr: ["{id}.tumblr.com/*", "tumblr.com/{id}/*"],
+    twitch: ["twitch.tv/{id}/*"],
+    medium: ["medium.com/@{id}/*", "{id}.medium.com/*"],
   };
 
   function patternsFor(net) {
@@ -295,7 +311,7 @@
     if (broadOn) {
       note.textContent = "All-network search checks the ArchiveCheck index for each network.";
     } else if (v === "arquivo") {
-      note.textContent = "Full-text index — keyword search inside archived post text (Pro). Full-text results are at least a year old; per-handle listing covers X, Bluesky and Mastodon — type a keyword for other networks.";
+      note.textContent = "Full-text index — keyword search inside archived post text (Pro). Per-handle listing covers all 14 networks; keyword searches inside archived post text.";
     } else if (v === "ghostarchive") {
       note.textContent = "Social index — extra captures other checks miss. Coverage is uneven by network; per-handle listing covers X and Bluesky only. Undated rows are shown undated, never faked.";
     } else if (v === "commoncrawl") {

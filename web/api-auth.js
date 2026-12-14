@@ -163,10 +163,21 @@
    * GET is tier-only. Returns parsed body or null (localhost dev). */
   async function fetchServerTier(createSession) {
     try {
-      var res = await fetch("/api/search-session", {
-        method: createSession ? "POST" : "GET",
-        headers: await credentialHeaders(),
-      });
+      // Bounded: search() awaits this before searching, so a
+      // stalled session endpoint must not hang the search. On
+      // timeout the caller falls back (single: local caps, the
+      // proxies still enforce server-side; broad: honest error).
+      var ctrl = (typeof AbortController !== "undefined")
+        ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 10_000) : null;
+      var res;
+      try {
+        res = await fetch("/api/search-session", {
+          method: createSession ? "POST" : "GET",
+          headers: await credentialHeaders(),
+          signal: ctrl ? ctrl.signal : undefined,
+        });
+      } finally { if (timer) clearTimeout(timer); }
       if (!res.ok) return null;
       var body = await res.json();
       if (body && body.tier) serverTier = body.tier;

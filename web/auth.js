@@ -208,7 +208,14 @@
   }
 
   async function signOut() {
-    try { if (clerk && clerk.signOut) await clerk.signOut(); } catch (e) {}
+    /* redirectUrl: Clerk's documented sign-out landing. Without it
+     * the prod instance can bounce through its configured
+     * after-sign-out URL and land back signed-in-looking; "/" is
+     * the signed-out home (auth-ui.js also navigates there, so a
+     * Clerk build that ignores the option behaves the same). */
+    try {
+      if (clerk && clerk.signOut) await clerk.signOut({ redirectUrl: "/" });
+    } catch (e) {}
     state.user = null;
     state.status = "signed-out";
     try { getStore().set("ws_auth_hint", "0"); } catch (e) {}

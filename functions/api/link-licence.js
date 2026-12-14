@@ -66,7 +66,7 @@ async function seatState(env, hash, tier, scheme, userId) {
     const row = await env.DB.prepare(
       "SELECT seats FROM licences WHERE key_hash = ?"
     ).bind(hash).first();
-    if (row && Number(row.seats) > 0) included = Number(row.seats);
+    if (scheme !== "DP1" && row && Number(row.seats) > 0) included = Number(row.seats);
   } catch (e) { /* no licences table/row: tier default stands */ }
   let used = 0;
   let mine = false;

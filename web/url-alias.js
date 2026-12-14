@@ -34,13 +34,21 @@
   var ALIASES = { "x.com": "twitter.com" };
   function canonicalHost(host) {
     var h = String(host || "").toLowerCase();
-    if (h.indexOf("www.") === 0) h = h.slice(4);
+    // www. / mobile. / m. are the same service + same paths
+    // (m.facebook.com/<id>/posts/<n>, mobile.twitter.com/...).
+    h = h.replace(/^(www|mobile|m)\./, "");
     return ALIASES[h] || h;
   }
   function canonicalUrl(url) {
     try {
       var u = new URL(String(url));
       u.host = canonicalHost(u.hostname);
+      // http vs https is the same post (older captures are often
+      // stored under http://); a trailing slash likewise.
+      if (u.protocol === "http:") u.protocol = "https:";
+      if (u.pathname.length > 1 && u.pathname.endsWith("/")) {
+        u.pathname = u.pathname.slice(0, -1);
+      }
       return u.href;
     } catch (e) { return String(url); }
   }

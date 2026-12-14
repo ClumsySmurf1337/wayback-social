@@ -43,6 +43,15 @@ check("dedupKey differs across timestamps",
 check("dedupKey differs across posts",
   A.dedupKey("20230101120000", "https://x.com/jack/status/1") !==
   A.dedupKey("20230101120000", "https://x.com/jack/status/2"), true);
+check("dedupKey merges http/https + trailing slash",
+  A.dedupKey("20230101120000", "http://twitter.com/jack/status/1/"),
+  A.dedupKey("20230101120000", "https://x.com/jack/status/1"));
+check("dedupKey merges mobile./m. hosts",
+  A.dedupKey("20230101120000", "https://mobile.twitter.com/jack/status/1"),
+  A.dedupKey("20230101120000", "https://twitter.com/jack/status/1"));
+check("dedupKey merges m.facebook.com",
+  A.dedupKey("20230101120000", "https://m.facebook.com/jack/posts/1"),
+  A.dedupKey("20230101120000", "https://www.facebook.com/jack/posts/1"));
 check("unparsable URL falls back to the raw string",
   A.dedupKey("20230101120000", "not a url"), "20230101120000|not a url");
 

@@ -61,29 +61,30 @@ async function main() {
       ctx.getRows().sources, ["arquivo", "arquivo"]);
   }
 
-  // --- unsupported network + Arquivo-only: honest, no fetch ----------
+  // --- every network + Arquivo-only: CDX prefix listing runs -------
+  // Arquivo.pt CDX is generic (verified live 2026-12-14 IG/Reddit
+  // rows); the old X/Bluesky/Mastodon-only gate was artificial.
   {
     const ctx = makeCtx();
     ctx.setForm({ source: "arquivo", network: "instagram" });
     ctx.setFetch(routeBoth());
     await ctx.sandbox.search(false);
-    checkHas("instagram + arquivo-only explains the gap",
-      ctx.status(), "Full-text search can't list Instagram");
-    check("instagram + arquivo-only runs no fetch", ctx.fetchCalls.length, 0);
-    check("instagram + arquivo-only renders no rows", ctx.renderedRows(), 0);
+    check("instagram + arquivo-only finds captures",
+      ctx.status().includes("Found 2 capture(s)"), true);
+    check("instagram + arquivo-only calls /api/arquivo",
+      ctx.fetchCalls.filter((u) => u.includes("/api/arquivo")).length > 0, true);
+    check("instagram + arquivo-only renders rows", ctx.renderedRows(), 2);
   }
 
-  // --- Both + unsupported network: Wayback only + note ---------------
+  // --- Both + instagram: Wayback + Arquivo merged -------------------
   {
     const ctx = makeCtx();
     ctx.setForm({ source: "both", network: "instagram" });
     ctx.setFetch(routeBoth());
     await ctx.sandbox.search(false);
-    check("both + instagram still finds Wayback rows", ctx.status().includes("Found 2 capture(s)"), true);
-    checkHas("both + instagram notes the Arquivo.pt gap",
-      ctx.status(), "Full-text per-handle listing doesn't cover Instagram");
-    check("both + instagram never calls /api/arquivo",
-      ctx.fetchCalls.filter((u) => u.includes("/api/arquivo")).length, 0);
+    check("both + instagram finds merged rows", ctx.renderedRows() > 0, true);
+    check("both + instagram calls /api/arquivo",
+      ctx.fetchCalls.filter((u) => u.includes("/api/arquivo")).length > 0, true);
   }
 
   // --- licence caps: keyword_search mirrors the CLI tiers ------------

@@ -114,7 +114,7 @@ export async function onRequest(context) {
     if (!secret) {
       return json({ error: "Stripe secret key not configured (STRIPE_SECRET_KEY env var) — test-mode key only; see docs/stripe-vs-clerk.md §5" }, 503);
     }
-    const live = secret.startsWith("sk_live_");
+    const live = secret.startsWith("sk_live_") || secret.startsWith("rk_live_");
     if (live && env.STRIPE_PORTAL_LIVE_OK !== "1") {
       return json({ error: "live Stripe keys are refused by this endpoint until STRIPE_PORTAL_LIVE_OK=1 is set on live-keys day (live portal config with subscription cancel/plan-change, webhook mapping, sales-tax answer — see docs/stripe-vs-clerk.md §5)" }, 503);
     }
@@ -123,7 +123,9 @@ export async function onRequest(context) {
       row = account
         ? await env.DB.prepare(
             `SELECT stripe_customer_id, email FROM subscriptions
-             WHERE (clerk_user_id = ? OR (? IS NOT NULL AND email = ?))
+             WHERE (clerk_user_id = ?
+                    OR (clerk_user_id IS NULL AND ? IS NOT NULL
+                        AND lower(email) = lower(?)))
                AND stripe_customer_id IS NOT NULL
              ORDER BY updated_at DESC LIMIT 1`
           ).bind(account.userId, account.email || null, account.email || null).first()
@@ -154,7 +156,7 @@ export async function onRequest(context) {
       try {
         const sub = await env.DB.prepare(
           `SELECT stripe_customer_id FROM subscriptions
-           WHERE email = ? AND stripe_customer_id IS NOT NULL
+           WHERE lower(email) = lower(?) AND stripe_customer_id IS NOT NULL
            ORDER BY updated_at DESC LIMIT 1`
         ).bind(row.email).first();
         customerId = (sub && sub.stripe_customer_id) || null;

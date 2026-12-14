@@ -67,7 +67,7 @@
         return rows.filter(function (r) { return ctx.addRow(r, "memgator"); });
       }});
     }
-    if (!ctx.urlPattern && (ctx.net === "bluesky" || ctx.net === "mastodon")) {
+    if (!ctx.urlPattern && ["bluesky","mastodon","reddit","tumblr","medium","pinterest","youtube"].includes(ctx.net)) {
       out.push({ label: "Live posts — " + ctx.net, run: async function (signal) {
         var rows = await timed(function (s) {
           return fetchRows("/api/live-posts",

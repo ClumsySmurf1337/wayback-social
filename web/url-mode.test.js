@@ -33,6 +33,9 @@ function checkHas(label, haystack, needle) {
 }
 function setUrl(ctx, url) {
   ctx.sandbox.document.getElementById("post-url").value = url;
+  // Search is tab-scoped: the URL only counts on the Post URL tab.
+  ctx.sandbox.document.getElementById("stab-url")
+    .setAttribute("aria-selected", "true");
 }
 
 async function main() {

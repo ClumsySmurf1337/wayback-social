@@ -37,10 +37,22 @@ EMBARGO_NOTE = ("Arquivo.pt (≥1 yr old, PT-weighted): results are at "
 
 # CDX pattern per network for the no-keyword mode. Only networks whose
 # post URLs embed the handle work here — same rule as Wayback CDX.
+# Generic URL-prefix index (verified live 2026-12-14): all 14.
 CDX_PATTERNS = {
     "x": "twitter.com/{id}/status/*",
+    "instagram": "instagram.com/{id}/*",
+    "facebook": "facebook.com/{id}/*",
+    "tiktok": "tiktok.com/@{id}/*",
+    "youtube": "youtube.com/@{id}/*",
+    "reddit": "reddit.com/user/{id}/*",
+    "linkedin": "linkedin.com/in/{id}/*",
+    "threads": "threads.com/@{id}/*",
     "bluesky": "bsky.app/profile/{id}/post/*",
     "mastodon": "{instance}/@{id}/*",
+    "pinterest": "pinterest.com/{id}/*",
+    "tumblr": "{id}.tumblr.com/*",
+    "twitch": "twitch.tv/{id}/*",
+    "medium": "medium.com/@{id}/*",
 }
 
 

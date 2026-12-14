@@ -164,6 +164,33 @@ window.turnstile = (function () {
     pg.close()
 
 
+@pytest.fixture()
+def signed_in_page(page):
+    """Page with a stubbed signed-in Clerk user (local runs only).
+
+    Stubs window.Clerk + the UI ctor before page scripts run, so
+    auth-ui.js initAuth resolves without network and the auth gate
+    (data-auth-required) opens. /api/link-licence etc. are not
+    mocked here — tests that need account data should page.route
+    them. Never use on live: a fake session proves nothing there.
+    """
+    assert not _is_live(), "signed_in_page is local-only"
+    page.add_init_script("""
+window.__internal_ClerkUICtor = function () {};
+window.Clerk = {
+  user: { id: "user_e2e", firstName: "E2E",
+          primaryEmailAddress: { emailAddress: "e2e@example.com" },
+          emailAddresses: [{ emailAddress: "e2e@example.com" }] },
+  session: { getToken: function () { return Promise.resolve("e2e-token"); } },
+  load: function () { return Promise.resolve(); },
+  addListener: function () {},
+  openSignIn: function () {}, openSignUp: function () {},
+  signOut: function () { window.Clerk.user = null; return Promise.resolve(); }
+};
+""")
+    return page
+
+
 def goto(page, path="", wait="#go"):
     """Go to base_url + path and wait for the app to render.
 

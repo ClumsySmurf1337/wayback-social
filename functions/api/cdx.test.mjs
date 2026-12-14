@@ -153,3 +153,13 @@ test("non-empty answer stored in edge cache; hit skips upstream", async () => {
     assert.equal(store.size, 0);
   } finally { delete globalThis.caches; }
 });
+
+test("credentialed answer is no-store + Vary, never public-cached", async () => {
+  stubFetch(() => jsonRes([HEADER, ROW]));
+  const anon = await call(J, FAST);
+  assert.match(anon.res.headers.get("cache-control"), /public/);
+  const cred = await call(J, FAST, { Authorization: "Bearer bogus" });
+  assert.equal(cred.res.headers.get("cache-control"), "no-store");
+  assert.match(cred.res.headers.get("vary") || "", /Authorization/);
+  assert.match(cred.res.headers.get("vary") || "", /x-broad-session/);
+});

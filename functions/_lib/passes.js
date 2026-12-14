@@ -206,7 +206,12 @@ export async function startTrial(db, { clerkUserId, email } = {}, nowSec) {
  * Stripe retries once migration 0007 lands). */
 export async function grantPass(db, { kind, clerkUserId, email, sessionId, paymentIntent } = {}, nowSec) {
   const k = normalizePassKind(kind);
-  if (!k || k === "trial") throw new Error(`grantPass: not a paid pass kind: ${kind}`);
+  // PAID kinds only: trial is account-started and admin_grant
+  // is admin-granted — a checkout metadata.kind naming either
+  // must never mint it (admin_grant is 100y Studio).
+  if (!k || !PAID_PASS_KINDS.includes(k)) {
+    throw new Error(`grantPass: not a paid pass kind: ${kind}`);
+  }
   if (sessionId) {
     let existing = null;
     try {
@@ -292,9 +297,9 @@ export async function grantAdminStudio(db, { clerkUserId, email } = {}, nowSec) 
   if (prior && passEntitlement(prior, nowSec)) return { granted: true, duplicate: true, pass: prior };
   if (prior) { // revive expired/revoked grant row
     const now = nowSeconds(nowSec);
-    await db.prepare("UPDATE passes SET status='active', starts_at=?, expires_at=?, tier='studio', reports_included=10000 WHERE id=?")
+    await db.prepare("UPDATE passes SET status='active', starts_at=?, expires_at=?, tier='studio', reports_included=10000, reports_used=0 WHERE id=?")
       .bind(now, now + PASS_DEFS.admin_grant.durationSeconds, prior.id).run();
-    return { granted: true, duplicate: false, pass: { ...prior, status: "active", tier: "studio", starts_at: now, expires_at: now + PASS_DEFS.admin_grant.durationSeconds, reports_included: 10000 } };
+    return { granted: true, duplicate: false, pass: { ...prior, status: "active", tier: "studio", starts_at: now, expires_at: now + PASS_DEFS.admin_grant.durationSeconds, reports_included: 10000, reports_used: 0 } };
   }
   const pass = await insertPass(db, { kind: "admin_grant", clerkUserId, email }, nowSec);
   return { granted: true, duplicate: false, pass };

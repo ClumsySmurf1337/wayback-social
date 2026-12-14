@@ -40,8 +40,8 @@ function isNoSuchTable(err) {
 export async function creditBalance(db, clerkUserId, email) {
   const row = await db.prepare(
     `SELECT COALESCE(SUM(delta), 0) AS balance FROM credit_ledger
-     WHERE clerk_user_id = ? OR (clerk_user_id IS NULL AND email = ?)`
-  ).bind(clerkUserId || null, email || "").first();
+     WHERE clerk_user_id = ? OR (clerk_user_id IS NULL AND lower(email) = lower(?))`
+  ).bind(clerkUserId || null, email || null).first();
   return (row && row.balance) || 0;
 }
 
@@ -53,7 +53,7 @@ export async function claimPendingCredits(db, clerkUserId, email) {
   if (!clerkUserId || !email) return 0;
   const res = await db.prepare(
     `UPDATE credit_ledger SET clerk_user_id = ?
-     WHERE clerk_user_id IS NULL AND email = ?`
+     WHERE clerk_user_id IS NULL AND lower(email) = lower(?)`
   ).bind(clerkUserId, email).run();
   return (res && res.meta && res.meta.changes) || 0;
 }
@@ -87,7 +87,7 @@ export async function findClerkUserIdByEmail(db, email) {
   if (!email) return null;
   try {
     const row = await db.prepare(
-      "SELECT clerk_user_id FROM users WHERE email = ?"
+      "SELECT clerk_user_id FROM users WHERE lower(email) = lower(?)"
     ).bind(email).first();
     return (row && row.clerk_user_id) || null;
   } catch (e) {
@@ -188,6 +188,17 @@ export async function reverseTopupByPaymentIntent(db, eventId, paymentIntent) {
   }
   const found = (rows && rows.results) || [];
   if (found.length === 0) return { reversed: 0, debited: 0, reason: "no top-up credit row for this payment_intent" };
+  // A dispute followed by a refund (or vice versa) fires this
+  // twice with different event ids — the ref idempotency above
+  // does not catch that pair, and the second call would debit
+  // another 500 out of unrelated credits. One reversal per
+  // payment intent, ever.
+  const prior = await db.prepare(
+    `SELECT id FROM credit_ledger
+     WHERE stripe_payment_intent = ? AND kind = 'refund' LIMIT 1`
+  ).bind(paymentIntent).first();
+  if (prior) return { reversed: 0, debited: 0, duplicate: true,
+    reason: "top-up already reversed for this payment_intent" };
   let debited = 0;
   for (const r of found) {
     const balance = await creditBalance(db, r.clerk_user_id, r.email);

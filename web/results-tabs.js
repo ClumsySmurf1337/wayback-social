@@ -136,13 +136,18 @@
   // --- locked stack ---
   function renderLocked(extra) {
     var box = $("locked-stack"); if (!box) return;
-    var n = lockedCount(lastTotal, lastShown, tier()) + (extra || 0);
-    if (!n) { box.hidden = true; box.innerHTML = ""; return; }
+    // `extra` (free Deleted tab) shows the card to advertise the
+    // check; it must not inflate the capture count — "+1 more
+    // captures" when nothing is locked is a made-up number.
+    var n = lockedCount(lastTotal, lastShown, tier());
+    if (!n && !extra) { box.hidden = true; box.innerHTML = ""; return; }
     box.hidden = false;
     box.innerHTML =
       '<div class="locked-stack"><div class="locked-rows" aria-hidden="true">' +
       "<div></div><div></div><div></div></div>" +
-      '<div class="locked-card"><p>+' + n + " more captures · Deleted-post check · All 14 networks</p>" +
+      '<div class="locked-card"><p>' +
+      (n ? "+" + n + " more captures · " : "") +
+      "Deleted-post check · All 14 networks</p>" +
       '<a class="btn btn-primary" href="pricing.html" style="text-decoration:none">Starter $9 once / 7-day free trial</a></div></div>';
   }
 

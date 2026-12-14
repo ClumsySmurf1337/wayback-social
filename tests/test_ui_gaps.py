@@ -78,5 +78,6 @@ def test_per_brand_assets_exist_and_are_referenced():
 def test_staging_brand_preview_is_staging_only():
     js = (WEB / "branding.js").read_text()
     assert "mountBrandPreview" in js and "brand-preview-select" in js
-    assert "isStagingHost" in js and "pages\\.dev" in js
+    assert "isStagingHost" in js and "deletedproof\\.pages\\.dev" in js
+    assert "persistBrandPreview" in js
     assert ".brand-preview" in (WEB / "site.css").read_text()
