@@ -322,6 +322,7 @@ tr.net-group td{background:var(--bg2);color:var(--muted);font-weight:700}
   background:var(--bg2);border-radius:var(--radius-s);padding:12px 16px;margin:0 0 18px;
   font-size:14px;color:var(--muted);line-height:1.6}
 .research-summary b,.limits-box b{color:var(--text)}
+.research-filter[hidden]{display:none}
 .research-filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 18px}
 .research-filter label{font-size:13px;color:var(--muted);margin:0}
 .research-filter select{width:auto;min-width:min(220px,100%)}

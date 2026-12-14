@@ -10,6 +10,9 @@
   // ?ab=paddle-stripe splits visitors 50/50 (stored per session).
   // Lemon Squeezy is closed (16 Nov 2026) — never a provider here.
   function activeProvider() {
+    // URL provider switching is a staging-only seller test: on
+    // production hosts ?checkout=/?ab= are ignored entirely.
+    if (hostClass(currentHostname()) !== "test") return cfg.CHECKOUT.provider;
     const q = new URLSearchParams(location.search);
     const want = q.get("checkout");
     if (want && cfg.CHECKOUT.links[want]) return want;
@@ -146,7 +149,7 @@
     ${p.regular ? `<p class="muted" style="font-size:13px;margin:6px 0 0"><b>Launch price.</b> ${cfg.LAUNCH_NOTE || ""} This pack: ${p.price} now, ${p.regular} after launch.</p>` : ""}
     <p class="muted">${p.blurb}</p><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
     <button class="btn" data-plan="${p.id}">${p.cta}</button></div>`).join("");
-    plansNote(`Checkout: <b>${PROVIDER_LABEL[prov] || prov}</b> · Sign in first — your plan lands on your account automatically. Secure checkout opens in a new tab. Seller test: add <code>?checkout=stripe</code> (or paddle / gumroad / email) or <code>?ab=paddle-stripe</code> to swap providers.`);
+    plansNote(`Secure checkout via <b>${PROVIDER_LABEL[prov] || prov}</b> · Sign in first — your plan lands on your account automatically. Secure checkout opens in a new tab.`);
     document.querySelectorAll("[data-plan]").forEach(b => b.onclick = () => {
       const p = cfg.PRICING.find(x => x.id === b.dataset.plan);
       if (!p.checkout) { showDlg("Free — you're already in", "No payment needed. The free search is on the homepage."); return; }

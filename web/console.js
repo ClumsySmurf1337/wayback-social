@@ -116,7 +116,7 @@ if (typeof window !== "undefined") {
 }
 function rowNet(i){ return lastRowsNet[i] || (sel ? sel.value : ""); }
 function rowSource(i){ return lastRowsSource[i] || "wayback"; }
-function showDlg(t,b){ $("dlgTitle").textContent=t; $("dlgBody").textContent=b; $("dlg").showModal(); }
+function showDlg(t,b){ $("dlgTitle").textContent=t; const el=$("dlgBody"); el.textContent=b; el.innerHTML=el.innerHTML.replace(/Pricing page/g,'<a href="/pricing.html">Pricing page</a>'); $("dlg").showModal(); }
 // --- Tier + licence (v1.5) -------------------------------------------
 // Caps come from licence.js (PLAN_CAPS mirrors pricing.yaml).
 //
@@ -234,8 +234,13 @@ async function searchBroad(id, limit, from, to){
 // before; modes.js fetchPatternTimed wraps fetchPattern the same way.
 async function search(){
   let net = sel.value, id=$("handle").value.trim().replace(/^@/,"");
+  const kwPanel=$("stab-keyword") && $("stab-keyword").getAttribute && $("stab-keyword").getAttribute("aria-selected")==="true" ? $("tab-keyword") : null;
+  if (kwPanel && kwPanel && !($("keyword") && $("keyword").value.trim())) {
+    $("status").textContent = "Enter a keyword to search post text (Pro), or switch to the Handle tab.";
+    try { $("keyword").focus(); } catch(e) {} return;
+  }
   if (!id && !($("post-url") && $("post-url").value.trim())) {
-    $("status").textContent = "Enter a handle to search (or paste a post URL).";
+    $("status").textContent = kwPanel && kwPanel ? "Keyword search also needs a handle — add one on the Handle tab, then search." : "Enter a handle to search (or paste a post URL).";
     $("handle").focus();
     return;
   }
@@ -261,7 +266,7 @@ async function search(){
   const keyword = (AQ && keywordEl && !keywordEl.disabled) ? keywordEl.value.trim() : "";
   if (keyword && !caps.keyword_search) {
     showDlg("Keyword search needs Pro",
-      "Keyword full-text search — searching inside archived post text for this handle — is a Pro feature. Searching without a keyword works on every plan.");
+      "Keyword full-text search — searching inside archived post text for this handle — is a Pro feature. Searching without a keyword works on every plan. See the Pricing page for Pro.");
     return;
   }
   // Single-post-URL mode (Track K item 2, web/url-mode.js): a pasted

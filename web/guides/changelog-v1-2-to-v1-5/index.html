@@ -33,7 +33,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"Changelog v1.2–v1.5","description":"What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks and full-text search.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/changelog-v1-2-to-v1-5/"}
 </script>
-<link rel="stylesheet" href="../../site.css?v=20261212f">
+<link rel="stylesheet" href="../../site.css?v=20261212g">
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -101,16 +101,15 @@
   </section>
 
   <section class="card">
-    <h2>Built, not yet live</h2>
-    <p>These are built and tested locally, but need human go-live steps before they work on the deployed site — so they are not promised as shipped:</p>
+    <h2>Since v1.5 — December 2026</h2>
     <ul>
-      <li><b>Sign-in (Clerk) + Turnstile bot check</b> — the app, keys, and database migration are human steps.</li>
-      <li><b>Paddle checkout → licence minting → email</b> — the webhook, Ed25519 minting, and Resend email are built; the Paddle account, products, and secrets are human steps, and the $1 sandbox purchase test is still to run.</li>
-      <li><b>Server-side evidence counting + Stripe billing portal (test mode)</b> — built; database migrations not yet applied live.</li>
-      <li><b>Per-subdomain branding + the guides on this page</b> — built locally, awaiting the batched push.</li>
+      <li><b>Accounts, not keys:</b> sign in and your plan follows your account automatically — subscriptions, one-time packs, passes and credits, no licence keys to paste.</li>
+      <li><b>All-networks search:</b> one handle checked across all 14 networks in a single run, with honest partial-results wording when part of the index doesn’t answer.</li>
+      <li><b>Five branded surfaces:</b> ArchiveCheck, DeletedProof, HandleHistory, PostTrace and PastProof, each with its own theme and sign-in.</li>
+      <li><b>Free tier today:</b> 10 captures per search, all 14 networks checked with results from 2, last 2 years, 1 batch target.</li>
     </ul>
     <div class="warnbox">
-      <p><b>Fresh-content note:</b> this changelog is a snapshot of 26–27 November 2026. The full, dated changelog lives in the repo (<code>CHANGELOG.md</code>); this page is updated when a release lands.</p>
+      <p><b>Fresh-content note:</b> v1.2–v1.5 above is the 26–27 November 2026 snapshot; the December section summarises what shipped after it.</p>
     </div>
   </section>
 
@@ -124,7 +123,7 @@
   </section>
 </main>
 <footer>ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.<br>Last updated 27 November 2026.</footer>
-<script src="../../config.js?v=20261212f"></script>
-<script src="../../analytics.js?v=20261212f"></script>
+<script src="../../config.js?v=20261212g"></script>
+<script src="../../analytics.js?v=20261212g"></script>
 </body>
 </html>

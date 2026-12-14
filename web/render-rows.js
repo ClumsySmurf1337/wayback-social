@@ -22,6 +22,15 @@
 function rowSourceLabel(src){
   return "ArchiveCheck";
 }
+function statusLabel(r){
+  if (r.live_verdict === "deleted") return "Deleted";
+  if (r.live_verdict === "live") return "Live";
+  const code = String(r[4] || "");
+  if (/^2/.test(code)) return "Archived · not checked live";
+  if (/^3/.test(code)) return "Archived redirect · not checked live";
+  if (/^[45]/.test(code)) return "Archived error response · not checked live";
+  return "Not checked live";
+}
 function snapLabelFor(src, ts, extra){
   return "Archived snapshot";
 }
@@ -53,7 +62,7 @@ function renderRows(rows, sources){
     tr.innerHTML=`<td>${dateCell}</td>
     <td><a href="${orig}" target="_blank" rel="noopener">${orig}</a></td>
     <td><a href="${snap}" target="_blank" rel="noopener">${snapLabel}</a></td>
-    <td>${r[4]||""} · ${r[3]||""}</td>
+    <td>${statusLabel(r)}</td>
     <td>${rowSourceLabel(src)}</td>`;
     tb.appendChild(tr);
   });
