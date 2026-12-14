@@ -33,23 +33,28 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"Changelog v1.2–v1.5","description":"What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks and full-text search.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/changelog-v1-2-to-v1-5/"}
 </script>
-<link rel="stylesheet" href="../../site.css?v=20261214n">
-<script src="../../branding.js?v=20261214n"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261214o">
+<link rel="stylesheet" href="../../site.css?v=20261214o">
+<script src="../../branding.js?v=20261214o"></script>
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/">Search</a>
-      <a href="/pricing.html">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/" aria-current="page">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/pricing.html">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link active" href="/guides/" aria-current="page">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>
 <header>
@@ -58,7 +63,7 @@
   <p><a href="../../index.html">← Back to search</a> · <a href="../../dashboard.html">My dashboard</a> · <a href="index.html">All guides</a></p>
 </header>
 <main id="main">
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>v1.5 — live crawling, more archives, web tiers, CDX proxy</h2>
     <ul>
       <li><b>Live crawling:</b> Bluesky and Mastodon public APIs, YouTube oEmbed and channel RSS, X/TikTok oEmbed existence checks — the live half of the deleted diff. Reddit live is dead without OAuth, and stays labelled archive-only.</li>
@@ -69,7 +74,7 @@
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>v1.4 — live checks, full-text search, evidence pack</h2>
     <ul>
       <li><b>Bluesky / Mastodon live checks</b> with feed-completeness verdicts, wired into the deleted diff.</li>
@@ -80,7 +85,7 @@
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>v1.3 — pricing v1.3, licence keys</h2>
     <ul>
       <li><b>Studio is a finite pack:</b> 10 evidence-pack reports, batch 200, 25,000 captures per search, 10,000 text fetches, 5 seats. No tier is sold as uncapped — a test enforces it.</li>
@@ -90,7 +95,7 @@
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>v1.2 — deleted diff, replay text, capped free tier</h2>
     <ul>
       <li><b>Deleted-only diff, two ways:</b> compare two exports, or check a handle's captures live — live / deleted / unknown, with unknown never counted as deleted.</li>
@@ -101,7 +106,7 @@
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Since v1.5 — December 2026</h2>
     <ul>
       <li><b>Accounts, not keys:</b> sign in and your plan follows your account automatically — subscriptions, one-time packs, passes and credits, no licence keys to paste.</li>
@@ -109,12 +114,12 @@
       <li><b>Five branded surfaces:</b> ArchiveCheck, DeletedProof, HandleHistory, PostTrace and PastProof, each with its own theme and sign-in.</li>
       <li><b>Free tier today:</b> 10 captures per search, all 14 networks checked with results from 2, last 2 years, 1 batch target.</li>
     </ul>
-    <div class="warnbox">
+    <div class="warnbox alert alert-warning">
       <p><b>Fresh-content note:</b> v1.2–v1.5 above is the 26–27 November 2026 snapshot; the December section summarises what shipped after it.</p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Related guides</h2>
     <ul>
       <li><a href="../find-deleted-tweets/index.html">How to find deleted tweets</a> — the search itself, step by step.</li>
@@ -124,7 +129,8 @@
   </section>
 </main>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Last updated 27 November 2026.<br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
-<script src="../../config.js?v=20261214n"></script>
-<script src="../../analytics.js?v=20261214n"></script>
+<script src="../../config.js?v=20261214o"></script>
+<script src="../../analytics.js?v=20261214o"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
 </body>
 </html>

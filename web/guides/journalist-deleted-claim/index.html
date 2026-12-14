@@ -33,23 +33,28 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"Journalist: tracking a deleted claim","description":"How a reporter traces a deleted claim through the archive: broad search, deleted diff, citations, verification — and getting comment before publishing.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/journalist-deleted-claim/"}
 </script>
-<link rel="stylesheet" href="../../site.css?v=20261214n">
-<script src="../../branding.js?v=20261214n"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261214o">
+<link rel="stylesheet" href="../../site.css?v=20261214o">
+<script src="../../branding.js?v=20261214o"></script>
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/">Search</a>
-      <a href="/pricing.html">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/" aria-current="page">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/pricing.html">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link active" href="/guides/" aria-current="page">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>
 <header>
@@ -58,12 +63,12 @@
   <p><a href="../../index.html">← Back to search</a> · <a href="../../dashboard.html">My dashboard</a> · <a href="index.html">All guides</a></p>
 </header>
 <main id="main">
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Illustrative example — not a real person</h2>
     <p><b>Every name, handle, and post in this case study is invented to show the workflow. No real person is depicted, and no real post is quoted.</b> The scenario: a fictional city councillor, "Councillor Dana Reyes" (@danareyes_city, fictional), is said to have promised a new riverside park in 2021, then deleted the post after the project was cancelled. A reporter wants to know whether the post existed, what it said, and when it vanished.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>The workflow</h2>
     <ol>
       <li><b>Broad search first.</b> On the <a href="../../index.html">console</a>, type the handle and tick <b>All networks</b> with a date range covering 2021. A public figure usually has captures on more than one network; the spread itself is evidence of a real history. Pro covers all 14 networks and 2,500 captures per search — a newsroom job, not a single-post lookup.</li>
@@ -75,12 +80,12 @@
     </ol>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>What the newsroom version costs</h2>
     <p>Pro is $19/mo, or $19 once at launch ($29 regular): all 14 networks, batch of 50 targets, keyword search over fetched text. Studio is $49 once at launch ($99 regular): batch of 200, 25,000 captures per search, 10 evidence-pack reports, 5 seats, commercial use. Compare with the tools that do the defensible-capture half of the job — Hunchly is $169 a year and cannot retrieve anything already deleted; Page Vault is $199–$349 per capture. This tool is the time-saving lead-finder: a $19 multi-network batch and deleted diff is a time saving, not a new capability — the free manual tools (public archives, Bellingcat's toolkit) do the same job, one network at a time. Competitor prices were checked September–November 2026 — re-check before you rely on them.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>What not to do</h2>
     <ul>
       <li><b>Don't publish a replay screenshot as a live post.</b> Label every archived image with its capture date.</li>
@@ -88,20 +93,20 @@
       <li><b>Don't skip the "unknown" verdicts.</b> A post marked unknown was login-walled or errored — it is not deleted, and reporting it as deleted is an error your correction will have to fix.</li>
       <li><b>Don't use the tool on private individuals the same way.</b> This workflow is for public figures and public claims. Checking a private person's deleted posts for a story needs a public-interest reason and an editor's sign-off — see <a href="../../trust.html">Trust &amp; safety</a>.</li>
     </ul>
-    <div class="warnbox">
+    <div class="warnbox alert alert-warning">
       <p><b>Triage, not court-ready.</b> If the claim ends up in a filing rather than a story, the evidence pack (Studio) preserves a dated, citable record with a SHA-256 manifest — but it carries no vendor affidavit and no chain-of-custody statement. See <a href="../evidence-pack-for-lawyers/index.html">Evidence pack for lawyers</a>.</p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Honest limits</h2>
-    <div class="limits">
+    <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>A citation proves a post existed on the archived date — not who wrote it, why it was deleted, or intent. Verify each snapshot yourself before relying on it. <a href="../../trust.html">Trust &amp; safety</a></p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Related guides</h2>
     <ul>
       <li><a href="../evidence-pack-for-lawyers/index.html">Evidence pack for lawyers</a> — the same workflow, for a filing.</li>
@@ -111,7 +116,8 @@
   </section>
 </main>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Last updated 27 November 2026.<br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
-<script src="../../config.js?v=20261214n"></script>
-<script src="../../analytics.js?v=20261214n"></script>
+<script src="../../config.js?v=20261214o"></script>
+<script src="../../analytics.js?v=20261214o"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
 </body>
 </html>

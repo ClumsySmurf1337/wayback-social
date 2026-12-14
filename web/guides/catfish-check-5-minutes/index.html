@@ -33,23 +33,28 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"Catfish check in 5 minutes","description":"Before you meet someone or send money, check what the archive holds on their handle: old posts, old bios, deleted posts — and what it can't prove.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/catfish-check-5-minutes/"}
 </script>
-<link rel="stylesheet" href="../../site.css?v=20261214n">
-<script src="../../branding.js?v=20261214n"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261214o">
+<link rel="stylesheet" href="../../site.css?v=20261214o">
+<script src="../../branding.js?v=20261214o"></script>
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/">Search</a>
-      <a href="/pricing.html">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/" aria-current="page">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/pricing.html">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link active" href="/guides/" aria-current="page">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>
 <header>
@@ -58,12 +63,12 @@
   <p><a href="../../index.html">← Back to search</a> · <a href="../../dashboard.html">My dashboard</a> · <a href="index.html">All guides</a></p>
 </header>
 <main id="main">
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>What this check is — and isn't</h2>
     <p>This is a <b>pre-meeting safety check</b>: you were given a handle, and you want to know whether the person behind it has a real, dated history — or whether the profile appeared yesterday with no past. It is not surveillance, not monitoring, and not a verdict. The tool gives you dated captures; you decide what they mean. There is no trust score and no "catfish probability" — a tool that declares someone a scammer from an archive hit is a defamation risk, and this one refuses to do it.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>The 5-minute check</h2>
     <ol>
       <li><b>Minute 0–1 — broad search.</b> On the <a href="../../index.html">search console</a>, type the handle, tick <b>All networks</b>, and search. Every plan checks all 14 networks; Free shows results from 2, Starter 7, Pro and Studio all 14. A real person usually has captures on more than one network, spread over years. A handle with zero captures anywhere is not proof of a fake — it may simply never have been archived — but it is a reason to slow down.</li>
@@ -74,7 +79,7 @@
     </ol>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>What the archive can't tell you</h2>
     <ul>
       <li><b>Phone, email, address, dating-app membership.</b> The archive holds public posts, not people-search records. Anyone selling you a "full background report" from an archive search is inventing it.</li>
@@ -82,25 +87,25 @@
       <li><b>Intent.</b> A deleted post proves a post existed and was removed. It does not prove why.</li>
       <li><b>Instagram and Facebook depth.</b> Both are login-walled and thin in the archive — a clean result there means "not captured", not "clean person". See <a href="../find-deleted-instagram-posts/index.html">the Instagram guide</a>.</li>
     </ul>
-    <div class="warnbox">
+    <div class="warnbox alert alert-warning">
       <p><b>If you feel unsafe, act on that first.</b> If someone is pressuring you for money, gifts, or personal details, or the conversation feels wrong, stop — and contact a local support helpline or a romance-scam prevention resource before anything else. An archive search is a tool, not a safety plan.</p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Why not just pay for a people search?</h2>
     <p>Social Catfish charges $5.73 for a 3-day trial, then $27.48 a month, for a people-search report built from live records. It has a dating-site index and a large reverse-image database that this tool does not — but it has no archived-post timeline and no deleted-post history, and the subscription auto-renews. This check is free, one-off, and shows you the one thing they can't: what the handle posted and deleted, with dates. For the full comparison, see <a href="../archivecheck-vs-social-catfish/index.html">ArchiveCheck vs Social Catfish</a>.</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Honest limits</h2>
-    <div class="limits">
+    <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>Check a profile you were given, before you meet or send money. Never monitor a partner, never stalk an ex, never look up anyone under 18, and never use results to harass or confront someone. <a href="../../trust.html">Trust &amp; safety</a></p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Related guides</h2>
     <ul>
       <li><a href="../find-deleted-tweets/index.html">How to find deleted tweets</a> — the network where the check works best.</li>
@@ -110,7 +115,8 @@
   </section>
 </main>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Last updated 27 November 2026.<br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
-<script src="../../config.js?v=20261214n"></script>
-<script src="../../analytics.js?v=20261214n"></script>
+<script src="../../config.js?v=20261214o"></script>
+<script src="../../analytics.js?v=20261214o"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
 </body>
 </html>

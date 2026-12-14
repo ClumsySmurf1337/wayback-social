@@ -1,0 +1,45 @@
+# Bootstrap 5.3.9 + TailAdmin — component choices (2026-12-14)
+
+John: patterns-only was not enough; use the actual elements.
+
+## Chosen: Bootstrap all the way, TailAdmin layout only
+- **Bootstrap 5.3.9 vendored** (`web/vendor/bootstrap/bootstrap.min.css`
+  + `bootstrap.bundle.min.js`, MIT licence alongside), loaded on every
+  page/guide before `site.css`. No CDN (CSP `style-src 'self'`).
+- Markup uses real Bootstrap: `navbar navbar-expand-lg` + toggler +
+  `collapse` (`data-bs-toggle/target`), `navbar-brand`, `nav-pills`
+  nav-links, `card shadow-sm`, `btn btn-primary/btn-outline-*`,
+  `badge rounded-pill`, `form-control/form-select/form-check-input/
+  form-label`, `table table-hover align-middle` in `table-responsive`,
+  `alert alert-info/warning`, `progress` + striped animated
+  `progress-bar`, `accordion` (homepage pricing/account, data-bs-parent),
+  `list-group` (guides), `pagination` (dashboard history), `btn-group`
+  (pricing period), grid `row g-3`/`col-md-6` (search form), utilities.
+- Theming via Bootstrap CSS variables (`--bs-body-bg/color`,
+  `--bs-primary`, `--bs-link-color`, card/navbar/nav-pills/form/table/
+  alert/accordion/list-group/pagination vars) mapped onto the 5 brand
+  token sets: apex light indigo; app navy/teal, verify ocean, osint
+  plum, legal graphite/amber (dark). One component set, five themes.
+- JS-generated markup converted too: pricing plan cards/badges/buttons,
+  auth signed-in badge/buttons, diff verdict badges, batch/modes tables,
+  packs download buttons.
+
+## TailAdmin where cleaner
+TailAdmin free React (MIT) is a React/Tailwind admin template; adopting
+its stack would mean a framework rewrite for a vanilla multi-brand site.
+Its clearly-cleaner piece is the **dashboard shell**: fixed left sidebar
+(wordmark, vertical nav-pills, sign-in, operator note) + content column
+on desktop; sticky topbar with Bootstrap collapse on mobile; KPI stat
+tiles on dashboard/sample. That layout is implemented with Bootstrap
+navbar/collapse components — no TailAdmin code/assets copied.
+
+## Per-component verdict
+| Component | Source | Why |
+|---|---|---|
+| Nav/sidebar shell | TailAdmin layout, Bootstrap navbar | admin feel + real collapse JS |
+| Cards/KPI tiles | TailAdmin density, Bootstrap card | clean, themed via vars |
+| Buttons/badges/forms/tables/alerts/progress/accordion/list-group/pagination/modal dialogs | Bootstrap 5.3.9 | complete, accessible, data-bs driven |
+| Pricing cards | Bootstrap card + badge + btn | consistent with forms/nav |
+
+Asset version `20261214o`. Screenshots: desktop+mobile, all main pages
++ all 5 brands (local Playwright, no horizontal overflow).

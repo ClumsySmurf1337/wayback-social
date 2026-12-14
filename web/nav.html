@@ -10,17 +10,21 @@
      Pages carrying the nav: index.html, pricing.html, research.html,
      dashboard.html, trust.html, guides/index.html + the 10 guide pages.
      Root-relative hrefs so the same block works at every depth. -->
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/" aria-current="page">Search</a>
-      <a href="/pricing.html">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link active" href="/" aria-current="page">Search</a>
+          <a class="nav-link" href="/pricing.html">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link" href="/guides/">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>

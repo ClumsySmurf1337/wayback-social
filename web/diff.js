@@ -85,9 +85,9 @@ function dedupePosts(rows, net, id) {
 
 /* --- Browser wiring (needs batch.js + console.js globals) ------------ */
 function verdictCell(v) {
-  if (v === "deleted") return '<span class="pill poor">deleted</span>';
-  if (v === "live") return '<span class="pill good">live</span>';
-  return '<span class="pill">unknown</span>';
+  if (v === "deleted") return '<span class="badge rounded-pill pill poor">deleted</span>';
+  if (v === "live") return '<span class="badge rounded-pill pill good">live</span>';
+  return '<span class="badge rounded-pill pill">unknown</span>';
 }
 
 function renderDiff(posts, skipped, onlyDeleted) {

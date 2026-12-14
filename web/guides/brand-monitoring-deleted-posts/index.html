@@ -33,23 +33,28 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"Brand monitoring: deleted posts","description":"Deleted announcements, scrubbed slogans, pre-rebrand history: what a brand's deleted posts mean, and how to check them quarterly.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/brand-monitoring-deleted-posts/"}
 </script>
-<link rel="stylesheet" href="../../site.css?v=20261214n">
-<script src="../../branding.js?v=20261214n"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261214o">
+<link rel="stylesheet" href="../../site.css?v=20261214o">
+<script src="../../branding.js?v=20261214o"></script>
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/">Search</a>
-      <a href="/pricing.html">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/" aria-current="page">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/pricing.html">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link active" href="/guides/" aria-current="page">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>
 <header>
@@ -58,13 +63,13 @@
   <p><a href="../../index.html">← Back to search</a> · <a href="../../dashboard.html">My dashboard</a> · <a href="index.html">All guides</a></p>
 </header>
 <main id="main">
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>What deleted brand posts tell you</h2>
     <p>Brands delete posts for ordinary reasons — a typo, a wrong date, a campaign that ended — and for interesting ones: a retracted claim, a price that changed, a slogan that aged badly, a spokesperson who left, a product that was quietly dropped. The archive is the only place that record survives. A deleted announcement is not a scandal on its own; it is a dated fact to check against what the brand says now.</p>
     <p>Useful questions the archive answers: What did this account promise in 2021–23 that is now deleted? What did the handle say before the rebrand — and was the old name's history wiped with it? Which influencer posts for this brand vanished after the campaign ended?</p>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>The quarterly check</h2>
     <ol>
       <li><b>List the handles.</b> Your brand, your competitors, your key influencers — one line each, <code>NETWORK @handle</code>. Keep the list in a file and re-run it every quarter; the point is the change between runs, not a single snapshot.</li>
@@ -75,15 +80,15 @@
     </ol>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Historical check vs real-time listening</h2>
     <p>Brand24 ($199 a month, annual billing) and Awario (€29 a month, annual) listen in real time — mentions as they happen, sentiment, reach. They cannot recover a deleted post from 2022, and they cannot show you a handle's pre-rebrand history. This tool is the opposite: no real-time listening, no alerts, no monitoring — a historical check, run when you choose, for a one-time price. Pro is $19/mo, or $19 once at launch ($29 regular); Studio is $49 once at launch ($99 regular). For a solo marketer, a $19 historical add-on is 1.2% of a year of Brand24 — cheap as an add-on, useless as a replacement. Competitor prices were checked September–November 2026 — re-check before you rely on them.</p>
-    <div class="warnbox">
+    <div class="warnbox alert alert-warning">
       <p><b>Don't build monitoring on this tool.</b> There are no alerts and no watchlists by design — ongoing monitoring of an account is surveillance, and this tool refuses it. If you need to know the moment a competitor posts, buy a listening tool. If you need to know what they posted and deleted last year, run the quarterly check.</p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>What the archive is thin on, for brands</h2>
     <ul>
       <li><b>Instagram and Facebook:</b> login-walled and patchy — a brand's deleted Instagram post is the hardest thing in this tool to find. Check single post URLs (see <a href="../find-deleted-instagram-posts/index.html">the Instagram guide</a>).</li>
@@ -92,15 +97,15 @@
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Honest limits</h2>
-    <div class="limits">
+    <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>A deleted announcement proves a post existed on the archived date — not why it was removed, and not that the brand did anything wrong. Verify each snapshot yourself. <a href="../../trust.html">Trust &amp; safety</a></p>
     </div>
   </section>
 
-  <section class="card">
+  <section class="card shadow-sm">
     <h2>Related guides</h2>
     <ul>
       <li><a href="../find-deleted-tweets/index.html">How to find deleted tweets</a> — the search itself, step by step.</li>
@@ -110,7 +115,8 @@
   </section>
 </main>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Last updated 27 November 2026.<br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
-<script src="../../config.js?v=20261214n"></script>
-<script src="../../analytics.js?v=20261214n"></script>
+<script src="../../config.js?v=20261214o"></script>
+<script src="../../analytics.js?v=20261214o"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
 </body>
 </html>

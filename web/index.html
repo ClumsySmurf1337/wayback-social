@@ -33,92 +33,97 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ArchiveCheck","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Windows, macOS, Linux","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"9","priceCurrency":"USD","name":"Starter"},{"@type":"Offer","price":"19","priceCurrency":"USD","name":"Pro Pack"},{"@type":"Offer","price":"49","priceCurrency":"USD","name":"Studio"},{"@type":"Offer","price":"59","priceCurrency":"USD","name":"All-in Bundle"},{"@type":"Offer","price":"15","priceCurrency":"USD","name":"Text-fetch top-up (500 credits)"}],"description":"Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+."}
 </script>
-<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261214n">
-<link rel="stylesheet" href="site.css?v=20261214n">
-<script src="branding.js?v=20261214n"></script>
+<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261214o">
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261214o">
+<link rel="stylesheet" href="site.css?v=20261214o">
+<script src="branding.js?v=20261214o"></script>
 </head>
 <body data-brand-page="full">
 <a class="skip-link" href="#main">Skip to main content</a>
-<nav class="topnav" aria-label="Site">
-  <div class="topnav-inner">
-    <a class="nav-wordmark" href="/">Archive<span>Check</span></a>
-    <div class="nav-links">
-      <a href="/" aria-current="page">Search</a>
-      <a href="/pricing.html">Pricing</a>
-      <a href="/research.html">Research tools</a>
-      <a href="/guides/">Guides</a>
-      <a href="/trust.html">Trust &amp; safety</a>
-      <a href="/dashboard.html">Dashboard</a>
+<nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
+  <div class="container-fluid topnav-inner">
+    <a class="nav-wordmark navbar-brand" href="/">Archive<span>Check</span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      <div class="nav-links navbar-nav nav-pills">
+          <a class="nav-link active" href="/" aria-current="page">Search</a>
+          <a class="nav-link" href="/pricing.html">Pricing</a>
+          <a class="nav-link" href="/research.html">Research tools</a>
+          <a class="nav-link" href="/guides/">Guides</a>
+          <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
+          <a class="nav-link" href="/dashboard.html">Dashboard</a>
+      </div>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
-    <a class="nav-signin" href="/dashboard.html">Sign in</a>
   </div>
 </nav>
 <header>
   <h1>Archive<span>Check</span></h1>
   <p class="sub">Check the archive before you trust the profile.</p>
   <p class="muted">Archived posts from 14 networks, merged into one dated list — including deleted ones.</p>
-  <div class="meta-row"><span class="pill" id="tier-badge">Free plan — 10 captures per search</span><a href="sample.html">Sample report</a><a href="pricing.html">Upgrade</a><span id="auth-area"><span class="muted">Sign-in loading…</span></span></div>
+  <div class="meta-row"><span class="badge rounded-pill pill" id="tier-badge">Free plan — 10 captures per search</span><a href="sample.html">Sample report</a><a href="pricing.html">Upgrade</a><span id="auth-area"><span class="muted">Sign-in loading…</span></span></div>
 </header>
 <main id="main">
-  <section class="card" id="search">
+  <section class="card shadow-sm" id="search">
     <h2 id="search-hero">Search the archive</h2>
-    <div class="search-tabs" role="tablist" aria-label="Search type">
+    <div class="search-tabs nav nav-pills" role="tablist" aria-label="Search type">
       <button type="button" role="tab" id="stab-handle" aria-selected="true" data-search-tab="handle" aria-controls="tab-handle" tabindex="0">Handle</button>
       <button type="button" role="tab" id="stab-url" aria-selected="false" data-search-tab="url" aria-controls="tab-url" tabindex="-1">Post URL</button>
-      <button type="button" role="tab" id="stab-keyword" aria-selected="false" data-search-tab="keyword" aria-controls="tab-keyword" tabindex="-1">Keyword<span class="pro-badge">Pro</span></button>
+      <button type="button" role="tab" id="stab-keyword" aria-selected="false" data-search-tab="keyword" aria-controls="tab-keyword" tabindex="-1">Keyword<span class="badge text-bg-warning pro-badge">Pro</span></button>
     </div>
     <div id="tab-handle" role="tabpanel" aria-labelledby="stab-handle" tabindex="0">
-      <div class="row">
-        <div><label for="network">Network</label><select id="network"></select></div>
-        <div><label for="handle">Handle / username (no @)</label><input id="handle" placeholder="e.g. jack"></div>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="network">Network</label><select class="form-select" id="network"></select></div>
+        <div class="col-md-6"><label class="form-label" for="handle">Handle / username (no @)</label><input class="form-control" id="handle" placeholder="e.g. jack"></div>
       </div>
-      <p><label class="check-row"><input type="checkbox" id="broad"><span> All networks — checks all 14 networks (Free shows results from 2 · Starter: 7 · Pro / Studio: all)</span></label></p>
+      <p><label class="check-row form-check"><input class="form-check-input" type="checkbox" id="broad"><span> All networks — checks all 14 networks (Free shows results from 2 · Starter: 7 · Pro / Studio: all)</span></label></p>
     </div>
     <div id="tab-url" role="tabpanel" aria-labelledby="stab-url" tabindex="0" hidden>
-      <div><label for="post-url">Single post URL — check one post, any network</label><input id="post-url" placeholder="https://x.com/jack/status/20" autocomplete="off"></div>
+      <div><label class="form-label" for="post-url">Single post URL — check one post, any network</label><input class="form-control" id="post-url" placeholder="https://x.com/jack/status/20" autocomplete="off"></div>
       <p class="muted">The network is detected from the link. Works on every plan; only the captures-per-search limit applies (Free: 10).</p>
     </div>
     <div id="tab-keyword" role="tabpanel" aria-labelledby="stab-keyword" tabindex="0" hidden>
-      <div><label for="keyword">Keyword — full-text search (Pro)</label><input id="keyword" placeholder="e.g. twttr"></div>
+      <div><label class="form-label" for="keyword">Keyword — full-text search (Pro)</label><input class="form-control" id="keyword" placeholder="e.g. twttr"></div>
       <p class="muted">Search post text across the ArchiveCheck index. Keyword full-text search needs Pro; pick a network and handle on the Handle tab too.</p>
     </div>
     <div class="row">
-      <div><label for="from">From date</label><div class="date-wrap"><input id="from" placeholder="20240101" inputmode="numeric"><button type="button" class="btn2 date-clear" id="from-clear" title="Clear the From date" aria-label="Clear the From date">×</button></div></div>
-      <div><label for="to">To date</label><div class="date-wrap"><input id="to" placeholder="20261231" inputmode="numeric"><button type="button" class="btn2 date-clear" id="to-clear" title="Clear the To date" aria-label="Clear the To date">×</button></div></div>
+      <div class="col-md-6"><label class="form-label" for="from">From date</label><div class="date-wrap"><input class="form-control" id="from" placeholder="20240101" inputmode="numeric"><button type="button" class="btn btn-outline-secondary btn2 date-clear" id="from-clear" title="Clear the From date" aria-label="Clear the From date">×</button></div></div>
+      <div class="col-md-6"><label class="form-label" for="to">To date</label><div class="date-wrap"><input class="form-control" id="to" placeholder="20261231" inputmode="numeric"><button type="button" class="btn btn-outline-secondary btn2 date-clear" id="to-clear" title="Clear the To date" aria-label="Clear the To date">×</button></div></div>
     </div>
     <p class="muted" id="date-note">Free: last 2 years · 🔒 All-time range: Starter+</p>
     <details class="advanced">
       <summary>Advanced — limit</summary>
       <div class="row">
-        <div><label id="limit-label" for="limit">Limit (Free: up to 10)</label><input id="limit" type="number" value="10" min="1" max="1000"></div>
+        <div><label class="form-label" id="limit-label" for="limit">Limit (Free: up to 10)</label><input class="form-control" id="limit" type="number" value="10" min="1" max="1000"></div>
       </div>
       <p class="muted">All-network search checks all 14 networks on every plan; Free shows results from 2 networks, Starter 7, Pro / Studio all 14.</p>
     </details>
-    <p><button class="btn" id="go" class="btn-block">Search archive</button></p>
+    <p><button class="btn btn-primary" id="go" class="btn-block">Search archive</button></p>
     <p class="muted">Free, no account · single network usually 20–120s · all networks usually a few minutes, slow networks time out at 90s each · the person searched is never notified</p>
     <div id="turnstile-widget"></div>
     <div id="job-progress" hidden>
-      <div id="job-bar" role="progressbar" aria-label="Search progress" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="job-fill"></div></div>
+      <div class="progress" id="job-bar" role="progressbar" aria-label="Search progress" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="job-fill" class="progress-bar progress-bar-striped progress-bar-animated"></div></div>
       <p id="job-text"></p>
-      <button type="button" class="btn2" id="job-pause">Pause</button>
-      <button type="button" class="btn2" id="job-stop">Stop</button>
-      <button type="button" class="btn2" id="job-resume">Resume</button>
+      <button type="button" class="btn btn-outline-secondary btn2" id="job-pause">Pause</button>
+      <button type="button" class="btn btn-outline-secondary btn2" id="job-stop">Stop</button>
+      <button type="button" class="btn btn-outline-secondary btn2" id="job-resume">Resume</button>
     </div>
     <p id="status" class="muted" aria-live="polite"></p>
     <p id="notice"></p>
-    <div id="fail-actions" hidden><button class="btn2" id="retry">Retry search</button><button class="btn2" id="sample">Load a verified sample instead</button></div>
+    <div id="fail-actions" hidden><button class="btn btn-outline-secondary btn2" id="retry">Retry search</button><button class="btn btn-outline-secondary btn2" id="sample">Load a verified sample instead</button></div>
     <div class="stats" id="stats"></div>
     <div id="search-skeleton" class="skeleton" hidden aria-hidden="true"><div></div><div></div><div></div></div>
-    <div class="results-tabs" id="results-tabs" role="tablist" aria-label="Results" hidden></div>
+    <div class="results-tabs nav nav-pills" id="results-tabs" role="tablist" aria-label="Results" hidden></div>
     <div class="facet-chips" id="facet-chips" aria-label="Filter shown captures" hidden></div>
     <div id="locked-stack" hidden></div>
     <div id="broad-results"></div>
-    <div class="table-wrap"><table id="results" hidden><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Archived snapshot</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead><tbody></tbody></table></div>
-    <p id="actions" hidden><button class="btn2" id="csv">Download CSV</button> <button class="btn2" id="json">Download JSON</button> <button class="btn2 evidence-pack-btn">Evidence pack (Studio)</button></p>
+    <div class="table-wrap table-responsive"><table class="table table-hover align-middle" id="results" hidden><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Archived snapshot</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead><tbody></tbody></table></div>
+    <p id="actions" hidden><button class="btn btn-outline-secondary btn2" id="csv">Download CSV</button> <button class="btn btn-outline-secondary btn2" id="json">Download JSON</button> <button class="btn btn-outline-secondary btn2 evidence-pack-btn">Evidence pack (Studio)</button></p>
   </section>
 
 
-  <section class="card" aria-label="How it works">
+  <section class="card shadow-sm" aria-label="How it works">
     <div class="steps">
       <div class="step"><b><span>1.</span> Search a handle — or paste one post URL</b><p>Pick a network and a handle, or paste a full post URL to check that one post. No account needed.</p></div>
       <div class="step"><b><span>2.</span> The index is checked, results merged</b><p>Our index runs every check together; the same capture found twice shows once. Plan limits apply to the merged list.</p></div>
@@ -126,51 +131,57 @@
     </div>
   </section>
 
-  <section class="card" id="pricing-teaser">
-    <h2>Pricing — free search, subscriptions from $9/mo</h2>
-    <p class="muted">Real results free: 10 captures per search, all 14 networks checked with results shown from 2, CSV export — no account needed. Subscribe from $9/mo (Starter $9, Pro $19, Studio $49; annual $90/$190/$490), or buy a one-time pack from $9 (Bundle $59) — same caps either way. No $1 trial that renews. Cheaper than the rivals: Social Catfish is $27.48/mo, Spokeo $19.95/mo, Hunchly $169/yr. <a href="pricing.html">See all pricing</a>.</p>
-  </section>
-
-  <section class="card" id="account">
-    <h2>Your plan follows you</h2>
-    <p class="muted">Sign in, pick a plan, and it lands on your account automatically — higher caps, more networks, exports, deleted-diff, keyword search and Studio evidence packs, on every device. No keys to paste. Free search needs no account.</p>
-    <p><a href="pricing.html">See pricing</a> · <a href="dashboard.html">My dashboard</a></p>
-  </section>
+  <div class="accordion shadow-sm" id="homeAccordion">
+    <div class="accordion-item" id="pricing-teaser">
+      <h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#accPricing" aria-expanded="true" aria-controls="accPricing">Pricing — free search, subscriptions from $9/mo</button></h2>
+      <div id="accPricing" class="accordion-collapse collapse show" data-bs-parent="#homeAccordion"><div class="accordion-body">
+        <p class="muted">Real results free: 10 captures per search, all 14 networks checked with results shown from 2, CSV export — no account needed. Subscribe from $9/mo (Starter $9, Pro $19, Studio $49; annual $90/$190/$490), or buy a one-time pack from $9 (Bundle $59) — same limits either way. No $1 trial that renews. <a href="pricing.html">See all pricing</a>.</p>
+      </div></div>
+    </div>
+    <div class="accordion-item" id="account">
+      <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accAccount" aria-expanded="false" aria-controls="accAccount">Your plan follows you</button></h2>
+      <div id="accAccount" class="accordion-collapse collapse" data-bs-parent="#homeAccordion"><div class="accordion-body">
+        <p class="muted">Sign in, pick a plan, and it lands on your account automatically — higher limits, more networks, exports, deleted-diff, keyword search and Studio evidence packs, on every device. No keys to paste. Free search needs no account.</p>
+        <p><a class="btn btn-primary" href="pricing.html">See pricing</a> <a class="btn btn-outline-secondary" href="dashboard.html">My dashboard</a></p>
+      </div></div>
+    </div>
+  </div>
 </main>
 <nav class="footernav"><a href="sample.html">Sample report</a> · <a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a> · <a href="dashboard.html">My dashboard</a></nav>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
 
-<dialog id="dlg"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></dialog>
-<dialog id="auth-modal"><div id="auth-mount"></div><p><button class="btn2" onclick="document.getElementById('auth-modal').close()">Close</button></p></dialog>
+<dialog id="dlg" class="modal-dialog modal-content shadow"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn btn-primary" onclick="document.getElementById('dlg').close()">Close</button></dialog>
+<dialog id="auth-modal" class="modal-dialog modal-content shadow"><div id="auth-mount"></div><p><button class="btn btn-outline-secondary btn2" onclick="document.getElementById('auth-modal').close()">Close</button></p></dialog>
 
-<script src="config.js?v=20261214n"></script>
-<script src="runtime-config.js?v=20261214n"></script>
-<script src="analytics.js?v=20261214n"></script>
-<script src="licence.js?v=20261214n"></script>
-<script src="state.js?v=20261214n"></script>
-<script src="vendor/flatpickr/flatpickr.min.js?v=20261214n"></script>
-<script src="search-job.js?v=20261214n"></script>
-<script src="turnstile.js?v=20261214n"></script>
-<script src="auth.js?v=20261214n"></script>
-<script src="auth-ui.js?v=20261214n"></script>
-<script src="api-auth.js?v=20261214n"></script>
-<script src="url-alias.js?v=20261214n"></script>
-<script src="url-mode.js?v=20261214n"></script>
-<script src="console-fetch.js?v=20261214n"></script>
-<script src="console.js?v=20261214n"></script>
-<script src="render-rows.js?v=20261214n"></script>
-<script src="results-tabs.js?v=20261214n"></script>
-<script src="datepickers.js?v=20261214n"></script>
-<script src="presets-ui.js?v=20261214n"></script>
-<script src="modes.js?v=20261214n"></script>
-<script src="arquivo-parse.js?v=20261214n"></script>
-<script src="arquivo.js?v=20261214n"></script>
-<script src="ghostarchive.js?v=20261214n"></script>
-<script src="commoncrawl.js?v=20261214n"></script>
-<script src="live-check.js?v=20261214n"></script>
-<script src="evidence-usage.js?v=20261214n"></script>
-<script src="citations.js?v=20261214n"></script>
-<script src="zip-store.js?v=20261214n"></script>
-<script src="evidence-pack.js?v=20261214n"></script>
+<script src="config.js?v=20261214o"></script>
+<script src="runtime-config.js?v=20261214o"></script>
+<script src="analytics.js?v=20261214o"></script>
+<script src="licence.js?v=20261214o"></script>
+<script src="state.js?v=20261214o"></script>
+<script src="vendor/flatpickr/flatpickr.min.js?v=20261214o"></script>
+<script src="search-job.js?v=20261214o"></script>
+<script src="turnstile.js?v=20261214o"></script>
+<script src="auth.js?v=20261214o"></script>
+<script src="auth-ui.js?v=20261214o"></script>
+<script src="api-auth.js?v=20261214o"></script>
+<script src="url-alias.js?v=20261214o"></script>
+<script src="url-mode.js?v=20261214o"></script>
+<script src="console-fetch.js?v=20261214o"></script>
+<script src="console.js?v=20261214o"></script>
+<script src="render-rows.js?v=20261214o"></script>
+<script src="results-tabs.js?v=20261214o"></script>
+<script src="datepickers.js?v=20261214o"></script>
+<script src="presets-ui.js?v=20261214o"></script>
+<script src="modes.js?v=20261214o"></script>
+<script src="arquivo-parse.js?v=20261214o"></script>
+<script src="arquivo.js?v=20261214o"></script>
+<script src="ghostarchive.js?v=20261214o"></script>
+<script src="commoncrawl.js?v=20261214o"></script>
+<script src="live-check.js?v=20261214o"></script>
+<script src="evidence-usage.js?v=20261214o"></script>
+<script src="citations.js?v=20261214o"></script>
+<script src="zip-store.js?v=20261214o"></script>
+<script src="evidence-pack.js?v=20261214o"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
 </body>
 </html>

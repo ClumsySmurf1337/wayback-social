@@ -430,3 +430,118 @@ tbody tr:hover{background:var(--card2)}
 footer{border-top:1px solid var(--line);margin-top:24px}
 .footernav{border-top:1px solid var(--line);margin-top:24px}
 .footernav+footer{border-top:0;margin-top:0}
+
+/* === Bootstrap 5.3.9 + TailAdmin shell (2026-12-14, John) ===
+ * Real Bootstrap CSS/JS vendored (web/vendor/bootstrap, MIT) and
+ * loaded before this file on every page; markup uses navbar,
+ * collapse, nav-pills, card, btn, badge, form-control/select/check,
+ * table, alert, progress, accordion, list-group, pagination.
+ * TailAdmin free React (MIT) layout: fixed sidebar + content column
+ * on desktop, topbar with collapse on mobile, KPI stat cards.
+ * Bootstrap variables mapped onto the 5 brand token sets so every
+ * host (apex light; app/verify/osint/legal dark) themes coherently. */
+:root,body{
+  --bs-body-bg:var(--brand-bg);--bs-body-color:var(--brand-text);
+  --bs-body-font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --bs-body-font-size:15.5px;--bs-border-color:var(--line);
+  --bs-border-radius:12px;--bs-border-radius-sm:8px;--bs-border-radius-lg:16px;
+  --bs-primary:var(--brand-accent);--bs-primary-rgb:69,76,208;
+  --bs-link-color:var(--brand-accent);--bs-link-hover-color:var(--accent-hover);
+  --bs-secondary-color:var(--brand-muted);--bs-tertiary-bg:var(--card2);
+  --bs-card-bg:var(--brand-surface);--bs-card-border-color:var(--line);
+  --bs-navbar-color:var(--brand-muted);--bs-navbar-hover-color:var(--brand-text);
+  --bs-navbar-active-color:var(--brand-ink);--bs-navbar-brand-color:var(--brand-text);
+  --bs-nav-pills-link-active-bg:var(--brand-accent);--bs-nav-pills-link-active-color:var(--brand-ink);
+  --bs-form-control-bg:var(--brand-surface);--bs-body-bg-rgb:245,246,250;
+}
+body{background:var(--brand-bg);color:var(--brand-text)}
+header,main,.footernav,footer{max-width:1240px}
+.card{--bs-card-bg:var(--brand-surface);--bs-card-color:var(--brand-text);
+  background:var(--brand-surface);color:var(--brand-text);border:1px solid var(--line);
+  border-radius:16px;padding:24px}
+.btn-primary{--bs-btn-bg:var(--brand-accent);--bs-btn-border-color:var(--brand-accent);
+  --bs-btn-color:var(--brand-ink);--bs-btn-hover-bg:var(--accent-hover);
+  --bs-btn-hover-border-color:var(--accent-hover);--bs-btn-hover-color:var(--brand-ink);
+  --bs-btn-active-bg:var(--accent-hover);--bs-btn-active-color:var(--brand-ink)}
+.btn-outline-primary{--bs-btn-color:var(--brand-accent);--bs-btn-border-color:var(--brand-accent);
+  --bs-btn-hover-bg:var(--brand-accent);--bs-btn-hover-border-color:var(--brand-accent);
+  --bs-btn-hover-color:var(--brand-ink);--bs-btn-active-bg:var(--brand-accent);--bs-btn-active-color:var(--brand-ink)}
+.btn-outline-secondary{--bs-btn-color:var(--brand-text);--bs-btn-border-color:var(--line-strong);
+  --bs-btn-hover-bg:var(--card2);--bs-btn-hover-border-color:var(--brand-accent);--bs-btn-hover-color:var(--brand-text)}
+.form-control,.form-select{background-color:var(--brand-surface);color:var(--brand-text);
+  border-color:var(--line-strong);border-radius:10px;min-height:44px}
+.form-control:focus,.form-select:focus{background-color:var(--brand-surface);color:var(--brand-text);
+  border-color:var(--brand-accent);box-shadow:0 0 0 .25rem var(--ring)}
+.form-check-input{border-color:var(--line-strong)}
+.form-check-input:checked{background-color:var(--brand-accent);border-color:var(--brand-accent)}
+.table{--bs-table-bg:transparent;--bs-table-color:var(--brand-text);
+  --bs-table-hover-bg:var(--card2);--bs-table-hover-color:var(--brand-text);
+  --bs-table-border-color:var(--line);color:var(--brand-text)}
+.badge.pill{background:var(--accent-soft);color:var(--brand-text);border:1px solid var(--line-strong);
+  font-size:12.5px;padding:6px 12px}
+.alert{border-radius:12px}
+.alert-info{--bs-alert-bg:var(--accent-soft);--bs-alert-color:var(--brand-text);--bs-alert-border-color:var(--line-strong)}
+.alert-warning{--bs-alert-bg:color-mix(in srgb,var(--warn) 14%,var(--brand-surface));
+  --bs-alert-color:var(--brand-text);--bs-alert-border-color:var(--warn)}
+.progress{height:10px;background:var(--card2);border:1px solid var(--line)}
+.progress-bar{background-color:var(--brand-accent)}
+.accordion{--bs-accordion-bg:var(--brand-surface);--bs-accordion-color:var(--brand-text);
+  --bs-accordion-border-color:var(--line);--bs-accordion-btn-bg:var(--brand-surface);
+  --bs-accordion-btn-color:var(--brand-text);--bs-accordion-active-bg:var(--accent-soft);
+  --bs-accordion-active-color:var(--brand-text);--bs-accordion-btn-focus-box-shadow:0 0 0 .25rem var(--ring)}
+.list-group{--bs-list-group-bg:var(--brand-surface);--bs-list-group-color:var(--brand-text);
+  --bs-list-group-border-color:var(--line);--bs-list-group-action-hover-bg:var(--card2);
+  --bs-list-group-action-hover-color:var(--brand-text)}
+.pagination{--bs-pagination-bg:var(--brand-surface);--bs-pagination-color:var(--brand-accent);
+  --bs-pagination-border-color:var(--line);--bs-pagination-hover-bg:var(--card2);
+  --bs-pagination-hover-color:var(--brand-text);--bs-pagination-active-bg:var(--brand-accent);
+  --bs-pagination-active-border-color:var(--brand-accent);--bs-pagination-active-color:var(--brand-ink)}
+dialog{border-radius:16px}
+.stats>div{border-radius:16px;padding:18px}
+.plan{border-radius:16px;box-shadow:var(--shadow-sm)}
+/* TailAdmin shell: sidebar desktop / topbar mobile */
+.sidebar-note{display:none;color:var(--muted);font-size:12.5px;line-height:1.6;margin:18px 4px 0}
+@media(min-width:992px){
+  body{padding-left:264px}
+  .app-shell-nav{position:fixed;inset:0 auto 0 0;width:264px;z-index:1040;
+    background:var(--brand-surface);border-right:1px solid var(--line);
+    align-items:flex-start;padding:22px 16px;overflow-y:auto}
+  .app-shell-nav .topnav-inner{flex-direction:column;align-items:stretch;padding:0;min-height:0}
+  .app-shell-nav .navbar-brand{font-size:22px;margin:2px 8px 22px}
+  .app-shell-nav .navbar-collapse{flex-direction:column;align-items:stretch;width:100%}
+  .app-shell-nav .navbar-nav{flex-direction:column;gap:4px;width:100%}
+  .app-shell-nav .nav-link{padding:11px 14px;border-radius:10px;font-size:15px;font-weight:550;
+    color:var(--muted);display:flex;align-items:center;min-height:44px}
+  .app-shell-nav .nav-link:hover{background:var(--card2);color:var(--text)}
+  .app-shell-nav .nav-link.active{background:var(--brand-accent);color:var(--brand-ink)}
+  .app-shell-nav .nav-signin{margin:18px 0 0;justify-content:center;min-height:44px}
+  .sidebar-note{display:block}
+  header{padding-top:36px}
+}
+@media(max-width:991.98px){
+  .app-shell-nav{position:sticky;top:0;z-index:1040;background:var(--brand-surface);
+    border-bottom:1px solid var(--line);padding:6px 0}
+  .app-shell-nav .topnav-inner{padding:0 16px;flex-wrap:wrap;min-height:52px}
+  .app-shell-nav .navbar-brand{font-size:19px;margin-right:auto}
+  .navbar-toggler{border-color:var(--line-strong);color:var(--text);min-height:44px;padding:8px 12px}
+  .navbar-toggler:focus{box-shadow:0 0 0 .25rem var(--ring)}
+  body[data-brand="app"] .navbar-toggler-icon,body[data-brand="verify"] .navbar-toggler-icon,
+  body[data-brand="osint"] .navbar-toggler-icon,body[data-brand="legal"] .navbar-toggler-icon{filter:invert(1)}
+  .app-shell-nav .navbar-collapse{flex-basis:100%;padding:10px 0 14px}
+  .app-shell-nav .navbar-nav{gap:2px}
+  .app-shell-nav .nav-link{padding:11px 14px;border-radius:10px;color:var(--muted);min-height:44px}
+  .app-shell-nav .nav-link.active{background:var(--brand-accent);color:var(--brand-ink)}
+  .app-shell-nav .nav-signin{margin-top:12px;justify-content:center;width:100%;min-height:44px}
+  .nav-links{order:3}
+}
+.btn-outline-primary,.btn-outline-secondary{background-color:transparent}
+.btn-outline-primary:hover,.btn-outline-primary:active{background-color:var(--brand-accent)}
+.search-tabs,.results-tabs{flex-wrap:nowrap}
+.row{--bs-gutter-x:1rem}
+@media(min-width:992px){.footernav,footer{margin-left:auto;margin-right:auto}}
+.stats>div{transition:transform .18s ease,box-shadow .18s ease}
+.stats>div:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.card{transition:box-shadow .18s ease}
+.sparkline{width:100%;max-width:420px;height:auto;display:block}
+#evidence-progress{margin:6px 0 12px}
+@media(prefers-reduced-motion:reduce){.stats>div:hover{transform:none}}
