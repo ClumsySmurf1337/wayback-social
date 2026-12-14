@@ -196,7 +196,7 @@ async function served(host, path, html, extra = {}) {
       }),
   };
   const res = await onRequest(ctx);
-  return { status: res.status, text: await res.text() };
+  return { status: res.status, text: await res.text(), location: res.headers.get("location") };
 }
 
 const STATIC_CANONICAL_INDEX = canonicalOf(INDEX_HTML);
@@ -204,6 +204,7 @@ const STATIC_CANONICAL_DASH = canonicalOf(DASHBOARD_HTML);
 const STATIC_OG_URL = metaContent(INDEX_HTML, "og:url");
 
 for (const [host, key] of HOSTS) {
+  if (host === "deletedproof.pages.dev") continue; // 301 alias, tested below
   const brand = serverBrands.BRANDS[key];
   // URL parsing strips the default port and lowercases, exactly like
   // the middleware's `new URL(request.url).hostname` does — so the
@@ -431,8 +432,15 @@ check("static 404 <title> is the apex brand", titleOf(NOT_FOUND_HTML), "Page not
   check("staging preview og:image", metaContent(prev.text, "og:image"), serverBrands.BRANDS.legal.ogImage);
   const prodPrev = await served("deletedproof.northforgelabs.dev", "/?brand=legal", INDEX_HTML);
   check("prod ignores preview", titleOf(prodPrev.text), serverBrands.BRANDS.apex.seoTitle);
-  const prodPagesPrev = await served("deletedproof.pages.dev", "/?brand=legal", INDEX_HTML);
-  check("prod pages.dev ignores preview", titleOf(prodPagesPrev.text), serverBrands.BRANDS.apex.seoTitle);
+  const prodPagesPrev = await served("deletedproof.pages.dev", "/dashboard?brand=legal", INDEX_HTML);
+  check("prod pages.dev alias 301", prodPagesPrev.status, 301);
+  check("prod pages.dev alias to canonical", prodPagesPrev.location,
+    "https://deletedproof.northforgelabs.dev/dashboard?brand=legal");
+  const aliasApi = await served("deletedproof.pages.dev", "/api/config", '{"ok":true}',
+    { contentType: "application/json" });
+  check("prod pages.dev /api not redirected", aliasApi.status, 200);
+  const previewHost = await served("develop.deletedproof.pages.dev", "/", INDEX_HTML);
+  check("preview pages.dev not redirected", previewHost.status, 200);
 }
 console.log(`\n${passed}/${passed + failed} checks passed.`);
 if (failed) {

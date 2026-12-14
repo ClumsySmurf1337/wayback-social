@@ -24,6 +24,26 @@
    * when auth is not configured at all. null = use the core state. */
   var uiState = null;
 
+  /* Production Pages alias (deletedproof.pages.dev): Clerk prod
+   * is bound to the canonical domain and cannot load here.
+   * Middleware 301s page loads to canonical; this client guard
+   * covers cached HTML / middleware bypass — no error banner,
+   * sign-in buttons redirect to the same page on canonical. */
+  function isProdAlias() {
+    try { return window.location.hostname === "deletedproof.pages.dev"; }
+    catch (e) { return false; }
+  }
+  function canonicalUrl() {
+    try {
+      return "https://deletedproof.northforgelabs.dev" +
+        (window.location.pathname || "/") + (window.location.search || "");
+    } catch (e) { return "https://deletedproof.northforgelabs.dev/dashboard.html"; }
+  }
+  function goCanonical() {
+    try { window.location.href = canonicalUrl(); } catch (e) {}
+    return true;
+  }
+
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
@@ -49,9 +69,24 @@
     if (st.user) return "signed-in";
     return st.status === "signed-out" ? "signed-out" : "loading";
   }
+  var prevAuthState = null;
   function applyAuthGate() {
     if (typeof document === "undefined" || !document.querySelectorAll) return;
     var state = authUiState();
+    try {
+      var path = window.location.pathname || "/";
+      var gated = /^\/(dashboard|research)(\.html)?$/.test(path);
+      if (gated && state === "signed-out" && !isProdAlias()) {
+        window.location.replace("/");
+        return;
+      }
+      if (prevAuthState === "signed-out" && state === "signed-in" &&
+          (path === "/" || path === "/index.html")) {
+        window.location.href = "/dashboard.html";
+        return;
+      }
+      if (state === "signed-in" || state === "signed-out") prevAuthState = state;
+    } catch (e) {}
     try {
       document.documentElement.setAttribute("data-auth-state", state);
     } catch (e) {}
@@ -80,7 +115,13 @@
     var user = A._state().user;
     if (user) { nav.textContent = "My account"; nav.setAttribute("href", "/dashboard.html"); }
     else if (A._state().status === "signed-out" || uiState === "unconfigured") {
-      nav.textContent = "Sign in"; nav.setAttribute("href", "/dashboard.html");
+      nav.textContent = "Sign in";
+      nav.setAttribute("href", isProdAlias() ? canonicalUrl() : "/dashboard.html");
+      nav.onclick = function (ev) {
+        if (isProdAlias()) return; // follow canonical href
+        if (ev && ev.preventDefault) ev.preventDefault();
+        openSignIn();
+      };
     }
     // While loading, keep the hint-based label from branding.js;
     // site.css keeps it invisible when the hint is unknown.
@@ -93,7 +134,13 @@
     if (!area) return;
     var st = uiState || A._state().status;
     if (st === "unconfigured") {
-      area.innerHTML = '<span class="muted">Sign-in coming soon — free search works without an account.</span>';
+      if (isProdAlias()) {
+        area.innerHTML =
+          '<a class="btn btn-sm btn-outline-secondary" href="' + canonicalUrl() + '">Sign in</a> ' +
+          '<a class="btn btn-sm btn-outline-secondary" href="' + canonicalUrl() + '">Sign up</a>';
+      } else {
+        area.innerHTML = '<span class="muted">Sign-in coming soon — free search works without an account.</span>';
+      }
       return;
     }
     if (st === "loading") {
@@ -243,6 +290,12 @@
   }
 
   async function initAuth(cfg) {
+    if (isProdAlias()) {
+      uiState = "unconfigured";
+      if (A._setStatus) A._setStatus("signed-out");
+      renderAuth();
+      return;
+    }
     var rc = await runtimeConfig();
     var key = (rc && rc.clerk && rc.clerk.publishable_key) ||
       (rc && rc.clerkStaticFallbackBlocked ? null : A.resolvePublishableKey(cfg));
@@ -265,7 +318,8 @@
       uiState = "unconfigured";
       if (A._setStatus) A._setStatus("unconfigured");
       var area = document.getElementById("auth-area");
-      if (area) area.textContent = "Sign-in couldn't load — free search still works. Refresh to retry.";
+      if (area && !isProdAlias()) area.textContent = "Sign-in couldn't load — free search still works. Refresh to retry.";
+      if (isProdAlias()) renderAuth();
       applyAuthGate();
     }
   }
@@ -285,16 +339,38 @@
   }
   function openAuthModal(which) {
     if (typeof document === "undefined") return false;
+    if (isProdAlias()) return goCanonical();
     var clerk = A._getClerk();
     if (!clerk) { authError("sign-in service not loaded"); return false; }
-    var opener = which === "signup" ? clerk.openSignUp : clerk.openSignIn;
-    if (typeof opener === "function") {
-      try { opener.call(clerk); return true; }
-      catch (e) { authError(e && e.message ? e.message : "sign-in failed"); return false; }
-    }
+    /* Mount into our own <dialog> first: Clerk's openSignIn
+     * portal rendered a dim overlay with no visible card on the
+     * dashboard (z-index under the app shell, 2026-12-14 browser
+     * proof). A native top-layer dialog always shows. Create it
+     * on pages that don't ship one. */
     var dlg = document.getElementById("auth-modal");
     var mount = document.getElementById("auth-mount");
-    if (!dlg || !mount) { authError("sign-in panel missing on this page"); return false; }
+    if ((!dlg || !mount) && document.createElement && document.body) {
+      dlg = document.createElement("dialog");
+      dlg.id = "auth-modal";
+      dlg.className = "app-dialog shadow";
+      mount = document.createElement("div");
+      mount.id = "auth-mount";
+      var closeBtn = document.createElement("button");
+      closeBtn.className = "btn btn-outline-secondary btn2";
+      closeBtn.textContent = "Close";
+      closeBtn.onclick = function () { if (dlg.close) dlg.close(); };
+      dlg.appendChild(mount);
+      dlg.appendChild(closeBtn);
+      document.body.appendChild(dlg);
+    }
+    if (!dlg || !mount) {
+      var opener = which === "signup" ? clerk.openSignUp : clerk.openSignIn;
+      if (typeof opener === "function") {
+        try { opener.call(clerk); return true; }
+        catch (e) { authError(e && e.message ? e.message : "sign-in failed"); return false; }
+      }
+      authError("sign-in panel missing on this page"); return false;
+    }
     mount.innerHTML = "";
     try {
       if (which === "signup" && clerk.mountSignUp) clerk.mountSignUp(mount);
@@ -306,7 +382,12 @@
   }
   function openSignIn() { return openAuthModal("signin"); }
   function openSignUp() { return openAuthModal("signup"); }
-  async function signOut() { await A.signOut(); }
+  var coreSignOut = A.signOut;
+  async function signOut() {
+    await coreSignOut();
+    prevAuthState = "signed-out";
+    try { window.location.href = "/"; } catch (e) { renderAuth(); }
+  }
 
   /* Re-render on auth change, and re-apply the tier caps. */
   A._onChange(function () {
@@ -321,6 +402,8 @@
   A.renderAuth = renderAuth;
   A.applyAuthGate = applyAuthGate;
   A._clerkOptions = clerkOptions;
+  A._isProdAlias = isProdAlias;
+  A._canonicalUrl = canonicalUrl;
 
   if (typeof document !== "undefined") {
     var boot = function () {

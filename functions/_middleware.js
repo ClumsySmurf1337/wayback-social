@@ -211,6 +211,20 @@ function isProductionHost(hostname) {
 }
 
 export async function onRequest(context) {
+  const reqUrl = new URL(context.request.url);
+  // Production Pages alias: Clerk prod is bound to the canonical
+  // domain, so sign-in cannot load on deletedproof.pages.dev
+  // (John screenshot 2026-12-14: "Sign-in couldn't load", dead
+  // button). Redirect page loads to canonical, preserving path
+  // + query. Preview hosts (develop.*.pages.dev, dev Clerk) and
+  // /api/* are untouched.
+  if (reqUrl.hostname === "deletedproof.pages.dev" &&
+      (context.request.method === "GET" || context.request.method === "HEAD") &&
+      !reqUrl.pathname.startsWith("/api/")) {
+    reqUrl.hostname = "deletedproof.northforgelabs.dev";
+    reqUrl.protocol = "https:";
+    return Response.redirect(reqUrl.toString(), 301);
+  }
   const response = await context.next();
   const url = new URL(context.request.url);
   if (context.request.method !== "GET") return response;
