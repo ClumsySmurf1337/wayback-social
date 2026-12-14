@@ -33,11 +33,11 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ArchiveCheck","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Windows, macOS, Linux","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"9","priceCurrency":"USD","name":"Starter"},{"@type":"Offer","price":"19","priceCurrency":"USD","name":"Pro Pack"},{"@type":"Offer","price":"49","priceCurrency":"USD","name":"Studio"},{"@type":"Offer","price":"59","priceCurrency":"USD","name":"All-in Bundle"},{"@type":"Offer","price":"15","priceCurrency":"USD","name":"Text-fetch top-up (500 credits)"}],"description":"Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+."}
 </script>
-<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261214q">
-<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261214q">
-<link rel="stylesheet" href="site.css?v=20261214q">
+<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261214r">
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261214r">
+<link rel="stylesheet" href="site.css?v=20261214r">
 <script src="auth-hint.js?v=20261214r"></script>
-<script src="branding.js?v=20261214q"></script>
+<script src="branding.js?v=20261214r"></script>
 </head>
 <body data-brand-page="full">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -63,7 +63,7 @@
   <h1>What did they post — and what did they delete?</h1>
   <p class="sub">Check the archive before you trust the profile.</p>
   <p class="muted">Archived posts from 14 networks, merged into one dated list — including deleted ones.</p>
-  <div class="meta-row"><span class="badge text-bg-light border" id="tier-badge">Free plan · 10 captures/search · 2 networks shown</span><a class="btn btn-sm btn-outline-secondary" href="sample.html">Sample report</a><a class="btn btn-sm btn-outline-primary" href="pricing.html">Upgrade</a><span id="auth-area"><span class="muted">Sign-in loading…</span></span></div>
+  <div class="meta-row"><span class="badge text-bg-light border" id="tier-badge">Free plan · 10 captures/search · 2 networks shown</span><a class="btn btn-sm btn-outline-secondary" href="sample.html">Sample report</a><a class="btn btn-sm btn-outline-primary" href="pricing.html">Upgrade</a><span id="auth-area"><span class="placeholder-glow" aria-hidden="true"><span class="placeholder auth-skeleton-pill"></span></span><span class="visually-hidden">Checking your sign-in…</span></span></div>
 </header>
 <main id="main">
   <section class="card shadow-sm" id="search">
@@ -151,38 +151,38 @@
 <nav class="footernav"><a href="sample.html">Sample report</a> · <a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a> · <a href="dashboard.html">My dashboard</a></nav>
 <footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
 
-<dialog id="dlg" class="modal-dialog modal-content shadow"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn btn-primary" onclick="document.getElementById('dlg').close()">Close</button></dialog>
-<dialog id="auth-modal" class="modal-dialog modal-content shadow"><div id="auth-mount"></div><p><button class="btn btn-outline-secondary btn2" onclick="document.getElementById('auth-modal').close()">Close</button></p></dialog>
+<dialog id="dlg" class="app-dialog shadow"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn btn-primary" onclick="document.getElementById('dlg').close()">Close</button></dialog>
+<dialog id="auth-modal" class="app-dialog shadow"><div id="auth-mount"></div><p><button class="btn btn-outline-secondary btn2" onclick="document.getElementById('auth-modal').close()">Close</button></p></dialog>
 
-<script src="config.js?v=20261214q"></script>
-<script src="runtime-config.js?v=20261214q"></script>
-<script src="analytics.js?v=20261214q"></script>
-<script src="licence.js?v=20261214q"></script>
-<script src="state.js?v=20261214q"></script>
-<script src="vendor/flatpickr/flatpickr.min.js?v=20261214q"></script>
-<script src="search-job.js?v=20261214q"></script>
-<script src="turnstile.js?v=20261214q"></script>
-<script src="auth.js?v=20261214q"></script>
-<script src="auth-ui.js?v=20261214q"></script>
-<script src="api-auth.js?v=20261214q"></script>
-<script src="url-alias.js?v=20261214q"></script>
-<script src="url-mode.js?v=20261214q"></script>
-<script src="console-fetch.js?v=20261214q"></script>
-<script src="console.js?v=20261214q"></script>
-<script src="render-rows.js?v=20261214q"></script>
-<script src="results-tabs.js?v=20261214q"></script>
-<script src="datepickers.js?v=20261214q"></script>
-<script src="presets-ui.js?v=20261214q"></script>
-<script src="modes.js?v=20261214q"></script>
-<script src="arquivo-parse.js?v=20261214q"></script>
-<script src="arquivo.js?v=20261214q"></script>
-<script src="ghostarchive.js?v=20261214q"></script>
-<script src="commoncrawl.js?v=20261214q"></script>
-<script src="live-check.js?v=20261214q"></script>
-<script src="evidence-usage.js?v=20261214q"></script>
-<script src="citations.js?v=20261214q"></script>
-<script src="zip-store.js?v=20261214q"></script>
-<script src="evidence-pack.js?v=20261214q"></script>
-<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261214q"></script>
+<script src="config.js?v=20261214r"></script>
+<script src="runtime-config.js?v=20261214r"></script>
+<script src="analytics.js?v=20261214r"></script>
+<script src="licence.js?v=20261214r"></script>
+<script src="state.js?v=20261214r"></script>
+<script src="vendor/flatpickr/flatpickr.min.js?v=20261214r"></script>
+<script src="search-job.js?v=20261214r"></script>
+<script src="turnstile.js?v=20261214r"></script>
+<script src="auth.js?v=20261214r"></script>
+<script src="auth-ui.js?v=20261214r"></script>
+<script src="api-auth.js?v=20261214r"></script>
+<script src="url-alias.js?v=20261214r"></script>
+<script src="url-mode.js?v=20261214r"></script>
+<script src="console-fetch.js?v=20261214r"></script>
+<script src="console.js?v=20261214r"></script>
+<script src="render-rows.js?v=20261214r"></script>
+<script src="results-tabs.js?v=20261214r"></script>
+<script src="datepickers.js?v=20261214r"></script>
+<script src="presets-ui.js?v=20261214r"></script>
+<script src="modes.js?v=20261214r"></script>
+<script src="arquivo-parse.js?v=20261214r"></script>
+<script src="arquivo.js?v=20261214r"></script>
+<script src="ghostarchive.js?v=20261214r"></script>
+<script src="commoncrawl.js?v=20261214r"></script>
+<script src="live-check.js?v=20261214r"></script>
+<script src="evidence-usage.js?v=20261214r"></script>
+<script src="citations.js?v=20261214r"></script>
+<script src="zip-store.js?v=20261214r"></script>
+<script src="evidence-pack.js?v=20261214r"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261214r"></script>
 </body>
 </html>

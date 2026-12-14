@@ -611,3 +611,47 @@ dialog:not([open]){display:none!important}
 body{display:flex;flex-direction:column;min-height:100vh}main{flex:1}
 
 .page-head{text-align:left}
+
+/* --- No login flash (2026-12-14) ---
+   auth-hint.js stamps data-auth-hint before first paint; auth-ui.js
+   stamps data-auth-state once Clerk confirms. Guest/sign-in UI is
+   visible ONLY in a confirmed signed-out (or unconfigured) state;
+   account UI only signed-in; Bootstrap placeholder skeletons fill
+   the gap. This kills the 1-second login screen on dashboard swap. */
+[data-auth-guest]{display:none!important}
+html[data-auth-state="signed-out"] [data-auth-guest],
+html[data-auth-state="unconfigured"] [data-auth-guest]{display:revert!important}
+html[data-auth-state="signed-out"] ul[data-auth-guest],
+html[data-auth-state="unconfigured"] ul[data-auth-guest]{display:block!important}
+[data-auth-loading]{display:none!important}
+html:not([data-auth-state]) [data-auth-loading],
+html[data-auth-state="loading"] [data-auth-loading]{display:block!important}
+html:not([data-auth-state="signed-in"]) [data-auth-required]{display:none!important}
+/* Nav button: invisible (space kept, no shift) until we know which
+   label is true — hint known, or Clerk confirmed. */
+html[data-auth-hint="unknown"]:not([data-auth-state="signed-in"]):not([data-auth-state="signed-out"]):not([data-auth-state="unconfigured"]) .nav-signin{visibility:hidden}
+.auth-skeleton-pill{display:inline-block;width:92px;height:31px;border-radius:8px;vertical-align:middle}
+.btn-skeleton{display:inline-block;width:96px;height:38px;border-radius:8px}
+.placeholder{background-color:var(--muted);opacity:.35;border-radius:6px}
+@media (prefers-reduced-motion:reduce){.placeholder-glow .placeholder{animation:none}}
+
+/* --- Bootstrap/TailAdmin element pass (audit 2026-12-14) --- */
+:root[data-brand="app"],body[data-brand="app"]{--bs-primary-rgb:83,218,203}
+:root[data-brand="verify"],body[data-brand="verify"]{--bs-primary-rgb:145,197,255}
+:root[data-brand="osint"],body[data-brand="osint"]{--bs-primary-rgb:209,173,255}
+:root[data-brand="legal"],body[data-brand="legal"]{--bs-primary-rgb:227,182,108}
+.plan .badge{align-self:flex-start}
+.period-toggle button{min-width:0}
+dialog.app-dialog{width:min(440px,calc(100vw - 32px));padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text)}
+dialog.app-dialog::backdrop{background:rgba(10,14,24,.45)}
+.table-responsive .table{min-width:640px}
+.table-responsive #results{min-width:0}
+.card>p:last-child{margin-bottom:0}
+.field-action{display:flex;align-items:flex-end}
+.field-action .btn{width:100%}
+@media(min-width:992px){
+  .app-shell-nav .nav-signin{margin-top:auto}
+  .app-shell-nav .nav-link.active{background:color-mix(in srgb,var(--brand-accent) 16%,transparent);color:var(--brand-accent)}
+}
+header,main,.footernav,footer{min-width:0;width:100%}
+.table-responsive{overflow-x:auto;max-width:100%}

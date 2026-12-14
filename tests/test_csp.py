@@ -115,7 +115,7 @@ def test_js_css_never_stale():
 # prod browser profiles kept serving stale JS/CSS despite max-age=0
 # headers (2026-12-12: pre-UI branding.js, then pre-parallel
 # modes.js/search-job.js), so ALL JS/CSS refs carry a version query.
-ASSET_VERSION = "20261214q"
+ASSET_VERSION = "20261214r"
 
 
 def test_core_asset_refs_are_versioned():

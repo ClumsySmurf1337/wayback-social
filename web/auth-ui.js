@@ -325,6 +325,7 @@
   if (typeof document !== "undefined") {
     var boot = function () {
       var cfg = (typeof window !== "undefined" && window.WAYBACK_SOCIAL_CONFIG) || {};
+      renderAuth(); // stamp loading state + skeleton before any await
       initAuth(cfg);
     };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

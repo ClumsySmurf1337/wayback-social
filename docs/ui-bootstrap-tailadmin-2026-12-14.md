@@ -41,7 +41,7 @@ navbar/collapse components — no TailAdmin code/assets copied.
 | Buttons/badges/forms/tables/alerts/progress/accordion/list-group/pagination/modal dialogs | Bootstrap 5.3.9 | complete, accessible, data-bs driven |
 | Pricing cards | Bootstrap card + badge + btn | consistent with forms/nav |
 
-Asset version `20261214q`. Screenshots: desktop+mobile, all main pages
+Asset version `20261214r`. Screenshots: desktop+mobile, all main pages
 + all 5 brands (local Playwright, no horizontal overflow).
 
 ## Bootstrap 6.0.0-alpha.2 evaluated — staying on 5.3.9 stable
@@ -50,7 +50,7 @@ risk, demos are starter/Sass/ESM/color-modes/icons/bundler templates).
 Production money/auth site: pin stable 5.3.9 vendored exact; revisit 6
 at beta/stable, demos as templates then. No alpha in prod.
 
-## Demo-grade element pass (asset 20261214q, John screenshot)
+## Demo-grade element pass (asset 20261214r, John screenshot)
 Element-by-element vs Bootstrap 5.3.9 demos / Bootstrap 6 alpha demos /
 TailAdmin: toggler 40px right (was huge, left), hero once (h1 = brand
 hero line, nav keeps wordmark, card = "Search the archive"), meta-row
@@ -59,3 +59,21 @@ compact, proper form-check (box left, label wraps beside), Bootstrap
 grid restored (.row legacy override removed), type 15px/h1 26-34px,
 spacing rhythm 8/12/16/20, pricing toggle equal segments. Screenshots
 mobile+desktop all pages + 5 brands, zero overflow (local).
+
+## No login flash + element pass (asset 20261214r)
+Dashboard/research flashed the sign-in screen for ~1s on swap:
+guest sections shipped visible and applyAuthGate showed them while
+Clerk was still loading; dashboard shipped static Sign in buttons.
+Fix: `web/auth-hint.js` stamps last-known hint pre-paint, auth-ui
+stamps confirmed `data-auth-state`, guest UI only on confirmed
+signed-out, account UI only signed-in, Bootstrap placeholder-glow
+skeletons in between, nav button invisible until label is known.
+Element pass from audit: `data-bs-theme` dark for dark brands +
+per-brand `--bs-primary-rgb`, native dialog (not modal classes),
+research Bootstrap grid columns, pricing badge/toggle, table scroll
+containment, TailAdmin sidebar active tint + sign-in pinned bottom.
+Screenshots `docs/ui-screenshots-20261214r/` (28, zero overflow);
+local dashboard shot shows guest card only because Clerk is
+unreachable in dev (unconfigured = confirmed state, not a flash) —
+loading-state proof: hint=in, state=loading, skeleton shown, no
+Sign in button visible, nav "My account".
