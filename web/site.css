@@ -324,7 +324,7 @@ tr.net-group td{background:var(--bg2);color:var(--muted);font-weight:700}
 .badge{display:inline-block;background:var(--accent);color:var(--ink);font-size:11px;
   padding:3px 8px;border-radius:99px;font-weight:700}
 .strike{color:var(--muted);text-decoration:line-through;font-size:18px;margin-right:6px}
-.period-toggle{display:inline-flex;border:1px solid var(--line-strong);border-radius:99px;
+.period-toggle{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:99px;
   overflow:hidden;margin:8px 0 18px;background:var(--bg2);max-width:100%}
 .period-toggle button{border:0;background:transparent;color:var(--text);
   padding:10px 18px;font-size:15px;font-weight:600;border-radius:0;min-height:44px}
@@ -347,6 +347,7 @@ tr.net-group td{background:var(--bg2);color:var(--muted);font-weight:700}
 .research-filter label{font-size:13px;color:var(--muted);margin:0}
 .research-filter select{width:auto;min-width:min(220px,100%)}
 .narrow header,.narrow main,.narrow footer{max-width:760px}
+.warnbox{border-left:4px solid var(--warn);background:var(--bg2);border-radius:var(--radius-s);padding:12px 16px;margin:14px 0}
 .limits{border-left:4px solid var(--brand);background:var(--bg2);
   border-radius:var(--radius-s);padding:12px 16px;margin:14px 0}
 .limits p{margin:6px 0}
