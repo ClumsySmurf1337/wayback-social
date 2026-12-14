@@ -43,3 +43,9 @@ navbar/collapse components — no TailAdmin code/assets copied.
 
 Asset version `20261214o`. Screenshots: desktop+mobile, all main pages
 + all 5 brands (local Playwright, no horizontal overflow).
+
+## Bootstrap 6.0.0-alpha.2 evaluated — staying on 5.3.9 stable
+npm: `latest` = 5.3.9, `next` = 6.0.0-alpha.2 (alpha, API/class churn
+risk, demos are starter/Sass/ESM/color-modes/icons/bundler templates).
+Production money/auth site: pin stable 5.3.9 vendored exact; revisit 6
+at beta/stable, demos as templates then. No alpha in prod.
