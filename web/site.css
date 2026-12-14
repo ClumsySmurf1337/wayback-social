@@ -689,3 +689,6 @@ header,main,.footernav,footer{min-width:0;width:100%}
 .footer-links a{color:var(--muted);text-decoration:none;font-size:13.5px;min-height:32px;display:inline-flex;align-items:center}
 .footer-links a:hover{color:var(--brand-accent)}
 .page-note{font-size:13px}
+/* Quiet chrome (Linear/Stripe 2026): 1px borders over shadows */
+.card{box-shadow:none}
+.stats .kpi{box-shadow:none}
