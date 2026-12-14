@@ -47,12 +47,11 @@
 // _lib/turnstile.js is the follow-up). When TURNSTILE_SECRET_KEY is
 // not set, the proxy is open — that is the state until the human
 // step in docs/clerk-auth.md §6.
-import { resolveTier, clampLimit, clampFromDate, corsHeaders } from "../_lib/tier.js";
+import { resolveTier, clampLimit, clampFromDate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
+import { verifyTurnstile } from "../_lib/turnstile.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 
-const TURNSTILE_VERIFY_URL =
-  "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 const GHOSTARCHIVE_SEARCH = "https://ghostarchive.org/search";
 const FETCH_TIMEOUT_MS = 120_000;
@@ -71,38 +70,13 @@ const ROW_RE = /href="\/archive\/([A-Za-z0-9]+)">[^<]*<\/a>\s*<\/td>\s*<td>\s*([
 
 const ALLOWED = new Set(["url", "from", "to", "limit", "output"]);
 
-async function verifyTurnstile(env, request) {
-  if (env && env.TURNSTILE_DISABLED === "1") return null; // switched off (2026-12-11)
-  if (!env || !env.TURNSTILE_SECRET_KEY) return null; // not configured — open
-  const reqUrl = new URL(request.url);
-  const token = reqUrl.searchParams.get("cf-turnstile-response");
-  if (!token) {
-    return { ok: false, error: "bot check required — run the search from the site" };
-  }
-  const idem = reqUrl.searchParams.get("cf-turnstile-idem") || undefined;
-  const form = new URLSearchParams();
-  form.set("secret", env.TURNSTILE_SECRET_KEY);
-  form.set("response", token);
-  if (idem) form.set("idempotency_key", idem);
-  let res;
-  try {
-    res = await fetch(TURNSTILE_VERIFY_URL, { method: "POST", body: form });
-  } catch (e) {
-    return { ok: false, error: "bot check could not be verified — try again" };
-  }
-  let data = {};
-  try { data = await res.json(); } catch (e) {}
-  if (!data.success) {
-    return { ok: false, error: "bot check failed — are you human? Try again." };
-  }
-  return null;
-}
 
 function jsonError(request, message, status, extra, headers) {
   return new Response(JSON.stringify({ error: message, ...(extra || {}) }), {
     status,
     headers: {
       "content-type": "application/json",
+      "cache-control": "no-store",
       ...corsHeaders(request),
       ...(headers || {}),
     },
@@ -236,7 +210,8 @@ export async function onRequest(context) {
   headers.set("content-type", "application/json");
   headers.set("x-archivecheck-tier", tierInfo.tier);
   for (const [k,v] of Object.entries(broadHeaders(gate))) headers.set(k,v);
-  headers.set("cache-control", rows.length && !lockedCount ? "public, max-age=300" : "no-store");
+  headers.set("cache-control", searchCacheControl(request, rows.length && !lockedCount));
+  appendSearchVary(headers);
   return new Response(JSON.stringify([CDX_HEADER, ...rows]), {
     status: 200,
     headers,
