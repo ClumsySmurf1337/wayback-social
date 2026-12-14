@@ -158,24 +158,24 @@ test("proxy: 502 then success — one retry, rows returned", async () => {
   assert.equal(body.length, 3);
 });
 
-test("proxy: hang, hang, success — two retries, rows returned", async () => {
-  stubFetch({ script: ["hang", "hang", { status: 200, body: JSONL }] });
+test("proxy: hang, success — one retry, rows returned", async () => {
+  stubFetch({ script: ["hang", { status: 200, body: JSONL }] });
   const { status, body } = await call(
     "https://example.com/api/commoncrawl?url=example.com");
   assert.equal(status, 200);
   assert.equal(body.length, 3);
 }, { timeout: 60000 });
 
-test("proxy: three hangs -> honest 504, never fake rows", async () => {
-  stubFetch({ script: ["hang", "hang", "hang"] });
+test("proxy: two hangs -> honest 504, never fake rows", async () => {
+  stubFetch({ script: ["hang", "hang"] });
   const { status, body } = await call(
     "https://example.com/api/commoncrawl?url=example.com");
   assert.equal(status, 504);
   assert.ok(body.error.includes("didn't answer in time"));
 }, { timeout: 60000 });
 
-test("proxy: three 502s -> honest 502 with the last status", async () => {
-  stubFetch({ script: [{ status: 502 }, { status: 503 }, { status: 502 }] });
+test("proxy: two 502s -> honest 502 with the last status", async () => {
+  stubFetch({ script: [{ status: 503 }, { status: 502 }] });
   const { status, body } = await call(
     "https://example.com/api/commoncrawl?url=example.com");
   assert.equal(status, 502);

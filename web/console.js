@@ -327,6 +327,17 @@ async function search(){
     postUrl = parsed.url; urlNet = parsed.net;
     net = urlNet; id = postUrl;
   }
+  // Handle validation (injection) + Bluesky bare-handle normalize.
+  if (!postUrl && !kwPanel && window.WS_HANDLE) {
+    const vnet = net === "__all" ? "x" : net;
+    const verr = window.WS_HANDLE.validateHandle(vnet, id);
+    if (verr) { $("status").textContent = verr + " No search was run."; return; }
+    if (net !== "__all") id = window.WS_HANDLE.archiveId(net, id);
+  }
+  if (kwPanel && id && window.WS_HANDLE) {
+    const verr2 = window.WS_HANDLE.validateHandle("x", id);
+    if (verr2) { $("status").textContent = verr2 + " No search was run."; return; }
+  }
   if (!await ensureSearchToken()) return; // bot check first (no-op when unconfigured)
   // Stale results tabs/facets from the previous search never
   // carry into this one (results-tabs.js owns that DOM).
@@ -398,6 +409,8 @@ async function search(){
   // timestamps stay separate captures. If that script failed to
   // load, the exact (timestamp, URL) key is the fallback.
   function addRow(r, src){
+    if (!postUrl && !keyword && window.WS_HANDLE &&
+        !window.WS_HANDLE.rowMatchesHandle(net, id, r[2])) return false;
     const alias = window.WS_URL_ALIAS;
     const k = alias ? alias.dedupKey(r[1], r[2]) : r[1]+"|"+r[2];
     if (seen.has(k)) return false;

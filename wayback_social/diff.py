@@ -92,7 +92,8 @@ def classify_live(url: str, network_id: str = "",
         return {"live_verdict": "unknown", "live_http_status": "",
                 "live_final_url": url, "live_checked_at": checked_at,
                 "live_error": str(exc)[:120]}
-    if status in (404, 410):
+    wall = network_id in ("instagram","facebook","tiktok","linkedin","threads","pinterest")
+    if status in (404, 410) and not wall:
         verdict = "deleted"
     elif status == 200 and not _is_login_url(final):
         verdict = "live"

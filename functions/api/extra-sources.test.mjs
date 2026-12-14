@@ -19,7 +19,7 @@ test("memgator timemap -> deduped sorted CDX rows, range filtered", () => {
 });
 test("live rows bluesky + mastodon", () => {
   const b = bskyRows({ feed: [{ post: {
-    uri: "at://did:plc:x/app.bsky.feed.post/abc123",
+    uri: "at://did:plc:x/app.bsky.feed.post/abc123", author:{handle:"bsky.app"},
     record: { createdAt: "2026-12-01T10:00:00Z" } } }] }, "bsky.app");
   assert.equal(b[0][2], "https://bsky.app/profile/bsky.app/post/abc123");
   assert.equal(b[0][1], "20261201100000");

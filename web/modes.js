@@ -131,13 +131,14 @@ function broadJobOpts(onProgress, onState) {
   // primary check; a job-level retry would double the deadline.
   return { concurrency: BROAD_CONCURRENCY, retry: false, onProgress, onState };
 }
-async function checkNetwork(net, id, limit, from, to, signal, timeoutMs, broadSession){
+async function checkNetwork(net, rawId, limit, from, to, signal, timeoutMs, broadSession){
+  const id = (typeof window!=="undefined" && window.WS_HANDLE) ? window.WS_HANDLE.archiveId(net, rawId) : rawId;
   const budget = typeof timeoutMs === "number" ? timeoutMs : FETCH_TIMEOUT_MS;
   const start = Date.now();
   const deadline = start + budget;
   const remaining = () => Math.max(1, deadline - Date.now());
   let count = 0, failedPatterns = 0, answered = false;
-  const samples = [], sampleSources = [], seen = new Set();
+  const samples = [], sampleSources = [], seen = new Set(), seenPosts = new Set(); let lockedPosts = 0;
   // Dedup like single search (console.js addRow): the same capture
   // under twitter.com and x.com, or in two sources, is one capture.
   // Without this, parallel patterns double-count.
@@ -146,16 +147,17 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs, broadSe
     // Server-locked: count only, no rows sent. Cap at limit —
     // per-pattern locked counts otherwise double-count past the
     // cap (YouTube showed 20 at limit 10, 2026-12-14 benchmark).
-    if (rows.lockedCount) count = Math.min(limit, count + rows.lockedCount);
+    if (rows.lockedCount) { count = Math.min(limit, count + rows.lockedCount); lockedPosts += rows.lockedCount; }
     for (const r of rows) {
+      if (typeof window !== "undefined" && window.WS_HANDLE &&
+          !window.WS_HANDLE.rowMatchesHandle(net, id, r[2])) continue;
       const alias = (typeof window !== "undefined") && window.WS_URL_ALIAS;
       const k = alias ? alias.dedupKey(r[1], r[2]) : r[1] + "|" + r[2];
       if (seen.has(k)) continue;
       seen.add(k);
+      seenPosts.add(String(r[2]||"").toLowerCase().replace(/^https?:\/\/(www\.|m\.|mobile\.)?/,"").replace(/\/$/,""));
       if (count < limit) count += 1;
-      if (samples.length < SAMPLES_PER_NETWORK) {
-        samples.push(r); sampleSources.push(source);
-      }
+      samples.push(r); sampleSources.push(source);
     }
   };
   // Fallback sources covering this network, specialist first:
@@ -274,7 +276,8 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs, broadSe
   // would be a guess — report didn't-answer instead. (Broad X
   // showed 0 while single found 9 exactly this way.)
   const incomplete = fallbackAttempted && fallbacksAnswered < fallbacksTried;
-  return { net, count, samples, sampleSources,
+  const order = samples.map((r,i)=>i).sort((a,b)=>String(samples[b][1]||"").localeCompare(String(samples[a][1]||""))).slice(0, SAMPLES_PER_NETWORK);
+  return { net, count, postCount: seenPosts.size, samples: order.map(i=>samples[i]), sampleSources: order.map(i=>sampleSources[i]),
     failed: count === 0 && failedPatterns > 0 &&
       (!answered || (incomplete && !primaryAnswered)),
     failedPatterns };
@@ -366,7 +369,7 @@ async function searchBroad(id, limit, from, to){
             `<td><a href="${safeBroadHref(snap)}" target="_blank" rel="noopener">Archived snapshot</a></td>` +
             `<td>${escBroad(r[4] || "")} · ${escBroad(r[3] || "")}</td></tr>`;
         }).join("");
-        return `<h3>${NETWORKS[p.net].name} — ${p.count} capture${p.count === 1 ? "" : "s"}${p.count > SAMPLES_PER_NETWORK ? ` (showing ${p.samples.length})` : ""}</h3>` +
+        return `<h3>${NETWORKS[p.net].name} — ${p.count} capture${p.count === 1 ? "" : "s"}${p.postCount ? ` of ${p.postCount} unique post${p.postCount===1?"":"s"}` : ""}${p.count > SAMPLES_PER_NETWORK ? ` (showing newest ${p.samples.length})` : ""}</h3>` +
           `<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Archived snapshot</th><th scope="col">Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
       }).join("") ||
       (locked.length
