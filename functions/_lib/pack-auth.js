@@ -15,7 +15,7 @@ import { bearerToken, verifyClerkSession } from "./clerk-session.js";
 
 export async function resolvePackOwner(env, request, bodyKey) {
   if (!env.DB) return { error: "pack ledger unavailable", status: 503 };
-  let hash = null, tier = null, via = null;
+  let hash = null, tier = null, via = null, admin = false, session = null;
   const key = typeof bodyKey === "string" ? bodyKey.trim()
     : (request.headers.get("x-licence-key") || "").trim();
   if (key) {
@@ -26,7 +26,6 @@ export async function resolvePackOwner(env, request, bodyKey) {
     if (!check.valid) return { error: check.reason, status: 400, valid: false, tier: null };
     hash = await keyHash(key); tier = check.tier; via = "key";
   } else if (bearerToken(request)) {
-    let session;
     try {
       session = await verifyClerkSession(env, bearerToken(request));
     } catch (e) {
@@ -42,6 +41,11 @@ export async function resolvePackOwner(env, request, bodyKey) {
     ).bind(session.userId).first();
     if (user && user.licence_key_hash) {
       hash = user.licence_key_hash; tier = user.tier; via = "account";
+      try {
+        await claimPasses(env.DB, { clerkUserId: session.userId, email: session.email });
+        const pass = await activePass(env.DB, { clerkUserId: session.userId, email: session.email });
+        if (pass) { tier = maxTier(tier || "free", pass.tier); admin = pass.kind === "admin_grant"; }
+      } catch (e) { /* missing pass table: licence tier stands */ }
     } else {
       // No licence: an entitled subscription or live pass is the
       // plan (cloud-saved packs are sold with subscriptions).
@@ -58,7 +62,7 @@ export async function resolvePackOwner(env, request, bodyKey) {
           clerkUserId: session.userId, email: session.email });
         const pass = await activePass(env.DB, {
           clerkUserId: session.userId, email: session.email });
-        if (pass) entitled = maxTier(entitled, pass.tier);
+        if (pass) { entitled = maxTier(entitled, pass.tier); admin = pass.kind === "admin_grant"; }
       } catch (e) { /* missing tables: no entitlement */ }
       if (entitled === "free") {
         return { error: "no plan linked to this account yet — cloud packs follow your plan",
@@ -66,7 +70,7 @@ export async function resolvePackOwner(env, request, bodyKey) {
       }
       hash = await keyHash("account:" + session.userId);
       tier = entitled; via = "account";
-      return { hash, tier, via };
+      return { hash, tier, via, admin };
     }
   } else {
     return { error: "sign in first — no session token or key sent", status: 401 };
@@ -74,7 +78,7 @@ export async function resolvePackOwner(env, request, bodyKey) {
   const row = await env.DB.prepare(
     "SELECT status, email, tier FROM licences WHERE key_hash = ?").bind(hash).first();
   if (row) {
-    tier = row.tier || tier;
+    tier = admin ? "studio" : (row.tier || tier);
     if (row.status === "suspended" ||
         (await suspensionForKey(env.DB, hash, row.email)).suspended) {
       return { error: SUSPENDED_ERROR, status: 403, valid: false, tier };
@@ -83,5 +87,5 @@ export async function resolvePackOwner(env, request, bodyKey) {
       return { error: `licence ${row.status}`, status: 403, valid: false, tier, licence_status: row.status };
     }
   }
-  return { hash, tier, via };
+  return { hash, tier, via, admin };
 }

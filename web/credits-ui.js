@@ -97,6 +97,13 @@
 
   function render(el, balance, note) {
     if (!el) return;
+    try {
+      var A = (typeof window !== "undefined" && window.WS_AUTH) || null;
+      if (A && A.pass && A.pass() && A.pass().kind === "admin_grant") {
+        el.innerHTML = "<b>Admin access</b> <span class=\"muted\">— text fetches not capped, no credits needed.</span>";
+        return;
+      }
+    } catch (e) {}
     el.innerHTML =
       "<b>" + esc(balance) + "</b> text-fetch credits" +
       " <span class=\"muted\">— never expire. 1 credit = 1 post text fetched past your plan's included cap.</span>" +

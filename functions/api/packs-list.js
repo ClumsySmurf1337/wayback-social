@@ -57,6 +57,8 @@ async function listPacks(env, owner) {
   return json({
     ok: true, tier: owner.tier, via: owner.via, packs,
     quota: { used: usedThisMonth,
-             included: PACK_QUOTA_MONTHLY[owner.tier] ?? PACK_QUOTA_MONTHLY.free },
+             included: owner.admin ? null
+               : (PACK_QUOTA_MONTHLY[owner.tier] ?? PACK_QUOTA_MONTHLY.free),
+             unlimited: !!owner.admin },
   });
 }

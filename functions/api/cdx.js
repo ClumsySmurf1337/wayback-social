@@ -268,9 +268,8 @@ export async function onRequest(context) {
   }
   return jsonError(request,
     lastStatus === 504
-      ? "Wayback CDX didn't answer in time — try again"
-      : "Wayback CDX didn't answer: " +
-        (lastError && lastError.message ? lastError.message : "fetch failed"),
+      ? "The ArchiveCheck index didn't answer in time — try again"
+      : "The ArchiveCheck index didn't answer — try again",
     lastStatus, null, { "x-cdx-attempts": String(attempts) });
 }
 

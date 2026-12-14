@@ -56,9 +56,9 @@ export async function ensurePackTable(db) {
     PRIMARY KEY (key_hash, sha256))`).run();
 }
 
-export async function claimPackQuota(db, { hash, sha256, objectKey, size, tier }) {
+export async function claimPackQuota(db, { hash, sha256, objectKey, size, tier, admin }) {
   await ensurePackTable(db);
-  const quota = PACK_QUOTA_MONTHLY[tier] ?? PACK_QUOTA_MONTHLY.free;
+  const quota = admin ? null : (PACK_QUOTA_MONTHLY[tier] ?? PACK_QUOTA_MONTHLY.free);
   const now = new Date();
   const monthStart = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) / 1000);
   const existing = await db.prepare(
@@ -68,14 +68,14 @@ export async function claimPackQuota(db, { hash, sha256, objectKey, size, tier }
     "SELECT COUNT(*) AS n FROM pack_uploads WHERE key_hash = ? AND created_at >= ?")
     .bind(hash, monthStart).first();
   const used = countRow?.n || 0;
-  if (existing) return { ok: true, used, quota, duplicate: true };
-  if (used >= quota) return { ok: false, used, quota, duplicate: false };
+  if (existing) return { ok: true, used, quota, unlimited: !!admin, duplicate: true };
+  if (quota != null && used >= quota) return { ok: false, used, quota, duplicate: false };
   const ins = await db.prepare(
     `INSERT OR IGNORE INTO pack_uploads
      (key_hash, sha256, object_key, size, tier, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
     .bind(hash, sha256, objectKey, size, tier, Math.floor(Date.now() / 1000)).run();
   const duplicate = !ins.meta || ins.meta.changes === 0;
-  return { ok: true, used: duplicate ? used : used + 1, quota, duplicate };
+  return { ok: true, used: duplicate ? used : used + 1, quota, unlimited: !!admin, duplicate };
 }
 
 async function verifyLicence(env, key) {
@@ -122,7 +122,7 @@ async function verifyAuth(env, request, key) {
       ...(owner.linked === false ? { linked: false } : {}) },
       owner.status || 401) };
   }
-  return { tier: owner.tier, status: "active", hash: owner.hash, via: owner.via };
+  return { tier: owner.tier, status: "active", hash: owner.hash, via: owner.via, admin: !!owner.admin };
 }
 
 function validateSizeSha(size, sha256) {
@@ -137,7 +137,7 @@ async function claimQuota(env, auth, sha256, objectKey, size) {
   if (!env.DB) return { quotaInfo: null };
   try {
     const quotaInfo = await claimPackQuota(env.DB, {
-      hash: auth.hash, sha256, objectKey, size, tier: auth.tier });
+      hash: auth.hash, sha256, objectKey, size, tier: auth.tier, admin: auth.admin });
     if (!quotaInfo.ok) return { response: json({
       error: `monthly pack upload quota used up (${quotaInfo.used}/${quotaInfo.quota} for ${auth.tier})`,
       valid: true, tier: auth.tier, status: auth.status, quota: quotaInfo }, 403) };

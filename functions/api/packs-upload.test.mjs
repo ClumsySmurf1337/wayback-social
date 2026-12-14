@@ -1,123 +1,57 @@
-/* Node test for functions/api/packs-upload.js — no dependencies, no browser.
- *
- * Run:  node functions/api/packs-upload.test.mjs
- * Exit 0 = the presigned-upload endpoint behaves: licence verification
- * (DP2 via _lib/dp2.js, DP1 rejected as demo-only), size/sha validation,
- * free-vs-paid object prefix + retention, fail-closed 503 without R2
- * credentials, and a SigV4 signature that verifies against an
- * INDEPENDENT recomputation (node createHmac — not the implementation's
- * WebCrypto path), so a signing bug fails here instead of at R2.
- *
- * The test mints its own throwaway Ed25519 keypair at runtime — no
- * secrets, no D1, no network. R2 env values are fake; nothing is
- * uploaded anywhere (the URL is verified, never fetched).
- */
+/* Node test: packs upload/download via PACKS R2 binding (mock).
+ * Run: node functions/api/packs-upload.test.mjs
+ * Throwaway Ed25519 keypair; mock D1 + mock R2; no network/secrets. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHash, createHmac, generateKeyPairSync } from "node:crypto";
+import { createHash, generateKeyPairSync } from "node:crypto";
 import { mintKey } from "../_lib/dp2.js";
-import { onRequest, presignPut, MAX_PACK_BYTES, URL_TTL_SECONDS } from "./packs-upload.js";
+import { onRequest, MAX_PACK_BYTES, claimPackQuota } from "./packs-upload.js";
 
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const PRIVATE_PEM = privateKey.export({ type: "pkcs8", format: "pem" });
 const PUBLIC_B64 = publicKey.export({ type: "spki", format: "der" }).toString("base64");
-
-const R2 = {
-  R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-  R2_ACCESS_KEY_ID: "test-access-key",
-  R2_SECRET_ACCESS_KEY: "test-secret-key",
-  PACKS_BUCKET: "deletedproof-packs",
-};
 const SHA = "a".repeat(64);
-const BASE_ENV = { LICENCE_ED25519_PUBLIC_KEY: PUBLIC_B64, ...R2 };
-
-function req(method, body) {
-  return {
-    method,
-    json: async () => {
-      if (body === undefined) throw new Error("bad json");
-      return body;
-    },
-  };
+function mockPacks() {
+  const objects = new Map();
+  return { objects,
+    put: async (k, buf, opts) => { objects.set(k, { buf: Buffer.from(buf), opts }); },
+    get: async (k) => { const o = objects.get(k); if (!o) return null;
+      return { body: o.buf, size: o.buf.length }; } };
 }
-
+const BASE_ENV = { LICENCE_ED25519_PUBLIC_KEY: PUBLIC_B64, PACKS: mockPacks() };
+function req(method, body, headers = {}, raw = null) {
+  return { method, headers: new Headers(headers),
+    json: async () => { if (body === undefined) throw new Error("bad json"); return body; },
+    arrayBuffer: async () => raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) };
+}
 async function call(body, env = BASE_ENV, method = "POST") {
   const res = await onRequest({ request: req(method, body), env });
   return { status: res.status, body: JSON.parse(await res.text()) };
 }
-
+async function put(key, bytes, env, sha = createHash("sha256").update(bytes).digest("hex")) {
+  const res = await onRequest({ env, request: req("PUT", null,
+    { "x-licence-key": key, "x-pack-sha256": sha, "x-pack-size": String(bytes.length) }, bytes) });
+  return { status: res.status, body: JSON.parse(await res.text()) };
+}
 function studioKey() { return mintKey("studio", PRIVATE_PEM); }
 function freeKey() { return mintKey("free", PRIVATE_PEM); }
 
-/** Independent SigV4 (node createHmac) — recompute the signature for a URL. */
-function independentSignature(url) {
-  const u = new URL(url);
-  const amzdate = u.searchParams.get("X-Amz-Date");
-  const stamp = amzdate.slice(0, 8);
-  const host = u.host;
-  const bucket = "deletedproof-packs";
-  const objectKey = u.pathname.slice(1 + bucket.length + 1);
-  const credential = `${R2.R2_ACCESS_KEY_ID}/${stamp}/auto/s3/aws4_request`;
-  const params = new URLSearchParams({
-    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
-    "X-Amz-Credential": credential,
-    "X-Amz-Date": amzdate,
-    "X-Amz-Expires": String(URL_TTL_SECONDS),
-    "X-Amz-SignedHeaders": "content-length;content-type;host",
-  });
-  const size = url.includes("size=") ? null : null;
-  const canonical = ["PUT", `/${bucket}/${objectKey}`, params.toString(),
-    `content-length:${independentSignature.size}\ncontent-type:application/zip\nhost:${host}`,
-    "", "content-length;content-type;host", "UNSIGNED-PAYLOAD"].join("\n");
-  const scope = `${stamp}/auto/s3/aws4_request`;
-  const sts = ["AWS4-HMAC-SHA256", amzdate, scope,
-    createHash("sha256").update(canonical).digest("hex")].join("\n");
-  const h = (k, d) => createHmac("sha256", k).update(d).digest();
-  const kSigning = h(h(h(h(`AWS4${R2.R2_SECRET_ACCESS_KEY}`, stamp), "auto"), "s3"), "aws4_request");
-  return { signature: createHmac("sha256", kSigning).update(sts).digest("hex"), amzdate };
-}
 
-test("happy path: studio key gets a presigned PUT URL, paid prefix, 365-day retention", async () => {
+test("happy path: studio key gets same-origin PUT target, paid prefix, 365-day retention", async () => {
   const { status, body } = await call({ key: studioKey(), size: 3_000_000, sha256: SHA });
   assert.equal(status, 200);
   assert.equal(body.valid, true);
   assert.equal(body.tier, "studio");
   assert.equal(body.retention_days, 365);
-  assert.equal(body.expires_in, 900);
   assert.equal(body.method, "PUT");
   assert.equal(body.content_type, "application/zip");
   assert.match(body.object_key, /^packs\/paid\/[0-9a-f]{8}\/a{64}\.zip$/);
-  assert.equal(body.bucket, "deletedproof-packs");
   assert.equal(body.size, 3_000_000);
-  const u = new URL(body.upload_url);
-  assert.equal(u.host, `${R2.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`);
-  assert.equal(u.searchParams.get("X-Amz-Algorithm"), "AWS4-HMAC-SHA256");
-  assert.equal(u.searchParams.get("X-Amz-Expires"), "900");
-  assert.equal(u.searchParams.get("X-Amz-SignedHeaders"), "content-length;content-type;host");
+  assert.equal(body.upload_url, "/api/packs-upload");
+  assert.equal(body.required_headers["x-pack-sha256"], SHA);
 });
 
-test("presigned signature verifies against an independent SigV4 recomputation", async () => {
-  independentSignature.size = 1024;
-  const { body } = await call({ key: studioKey(), size: 1024, sha256: SHA });
-  const u = new URL(body.upload_url);
-  const { signature } = independentSignature(body.upload_url);
-  assert.equal(u.searchParams.get("X-Amz-Signature"), signature);
-  assert.match(signature, /^[0-9a-f]{64}$/);
-});
 
-test("presignPut with a fixed date is byte-identical to the independent computation", async () => {
-  const now = new Date("2026-11-26T12:00:00Z");
-  const objectKey = "packs/paid/deadbeef/" + "b".repeat(64) + ".zip";
-  independentSignature.size = 2048;
-  const url = await presignPut({
-    accountId: R2.R2_ACCOUNT_ID, accessKey: R2.R2_ACCESS_KEY_ID,
-    secretKey: R2.R2_SECRET_ACCESS_KEY, bucket: R2.PACKS_BUCKET, objectKey, now,
-    size: 2048,
-  });
-  const { signature } = independentSignature(url);
-  assert.equal(new URL(url).searchParams.get("X-Amz-Signature"), signature);
-  assert.ok(url.includes("X-Amz-Date=20261126T120000Z"));
-});
 
 test("free tier goes to packs/free/ with 30-day retention", async () => {
   const { status, body } = await call({ key: freeKey(), size: 1024, sha256: SHA });
@@ -200,13 +134,21 @@ test("missing key / missing JSON / non-POST", async () => {
   assert.equal(get.status, 405);
 });
 
-test("missing R2 credentials fail closed with 503 (licence still verified)", async () => {
-  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, ...noR2 } = BASE_ENV;
-  const { status, body } = await call(
-    { key: studioKey(), size: 1024, sha256: SHA }, noR2);
-  assert.equal(status, 503);
-  assert.equal(body.valid, true); // key was fine; the service is not configured
-  assert.match(body.error, /R2 not configured/);
+test("missing PACKS binding fails closed 503, no keys needed otherwise", async () => {
+  const { PACKS, ...noPacks } = BASE_ENV;
+  const { status, body } = await call({ key: studioKey(), size: 1024, sha256: SHA }, noPacks);
+  assert.equal(status, 503); assert.equal(body.valid, true);
+  assert.match(body.error, /pack storage not configured/);
+});
+test("PUT stores bytes via binding; sha/size mismatch rejected", async () => {
+  const env = { ...BASE_ENV, PACKS: mockPacks() };
+  const bytes = Buffer.from("PK\x03\x04 fake zip bytes");
+  const ok = await put(studioKey(), bytes, env);
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.match(ok.body.object_key, /^packs\/paid\/[0-9a-f]{8}\//);
+  assert.deepEqual(env.PACKS.objects.get(ok.body.object_key).buf, bytes);
+  const badSha = await put(studioKey(), bytes, env, "b".repeat(64));
+  assert.equal(badSha.status, 400); assert.match(badSha.body.error, /sha256 mismatch/);
 });
 
 test("name is sanitised, defaults to evidence-pack.zip", async () => {
@@ -241,7 +183,7 @@ function mockPackDb() {
       throw new Error("mock run: " + sql);
     } }; } }; } };
 }
-test("per-licence monthly quota enforced; same pack re-presign is free", async () => {
+test("per-licence monthly quota enforced; same pack again is free", async () => {
   const db = mockPackDb(); const env = { ...BASE_ENV, DB: db };
   const key = freeKey(); // free quota 5
   for (let i = 0; i < 5; i++) {
@@ -253,15 +195,27 @@ test("per-licence monthly quota enforced; same pack re-presign is free", async (
   const again = await call({ key, size: 10, sha256: "0".repeat(64) }, env);
   assert.equal(again.status, 200); assert.equal(again.body.quota.duplicate, true);
 });
-test("download presign only for own pack", async () => {
-  const db = mockPackDb(); const env = { ...BASE_ENV, DB: db };
+test("download streams own pack via binding only", async () => {
+  const db = mockPackDb(); const env = { ...BASE_ENV, DB: db, PACKS: mockPacks() };
   const key = studioKey();
-  await call({ key, size: 10, sha256: SHA }, env);
-  const dl = async (k, sha) => { const res = await downloadRequest({ request: req("POST", { key: k, sha256: sha }), env });
-    return { status: res.status, body: JSON.parse(await res.text()) }; };
-  const ok = await dl(key, SHA);
-  assert.equal(ok.status, 200); assert.match(ok.body.download_url, /^https:\/\//);
-  assert.equal(ok.body.expires_in, 900);
-  const other = await dl(studioKey(), SHA);
+  const bytes = Buffer.from("zip-bytes-for-download");
+  const sha = createHash("sha256").update(bytes).digest("hex");
+  const up = await put(key, bytes, env, sha);
+  assert.equal(up.status, 200, JSON.stringify(up.body));
+  const dl = (k, s2) => downloadRequest({ request: req("POST", { key: k, sha256: s2 }), env });
+  const ok = await dl(key, sha);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get("content-type"), "application/zip");
+  assert.deepEqual(Buffer.from(await ok.arrayBuffer()), bytes);
+  const other = await dl(studioKey(), sha);
   assert.equal(other.status, 404);
+});
+
+test("admin pack quota is unlimited", async () => {
+  const db = mockPackDb();
+  for (let i = 0; i < 6; i++) {
+    const r = await claimPackQuota(db, { hash: "adminhash", sha256: String(i).repeat(64),
+      objectKey: "packs/paid/admin/" + i + ".zip", size: 10, tier: "studio", admin: true });
+    assert.equal(r.ok, true); assert.equal(r.quota, null); assert.equal(r.unlimited, true);
+  }
 });

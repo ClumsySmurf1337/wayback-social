@@ -182,7 +182,8 @@ export async function onRequest(context) {
     const q = params.get("q");
     handle = (params.get("handle") || "").replace(/^@/, "");
     if (!q) return jsonError(request, "missing ?q=", 400);
-    if (!handle) return jsonError(request, "missing ?handle=", 400);
+    // Handle is an OPTIONAL filter: keyword search needs no
+    // network and no handle (John, 2026-12-14).
     target = new URL(ARQUIVO_TEXTSEARCH);
     target.searchParams.set("q", q);
     target.searchParams.set("maxItems", String(limit));
@@ -208,12 +209,12 @@ export async function onRequest(context) {
     res = await fetchUpstream(target.toString());
   } catch (e) {
     if (e && e.name === "AbortError") {
-      return jsonError(request, "Arquivo.pt didn't answer in time — try again", 504);
+      return jsonError(request, "The ArchiveCheck index didn't answer in time — try again", 504);
     }
-    return jsonError(request, "Arquivo.pt didn't answer: " + (e && e.message ? e.message : "fetch failed"), 502);
+    return jsonError(request, "The ArchiveCheck index didn't answer — try again", 502);
   }
   if (!res.ok) {
-    return jsonError(request, "Arquivo.pt answered HTTP " + res.status, res.status);
+    return jsonError(request, "The ArchiveCheck index answered HTTP " + res.status, res.status);
   }
   let rows = [];
   try {
@@ -237,13 +238,13 @@ export async function onRequest(context) {
         // URL match, not authorship: a match proves the URL
         // contains the handle, not that the handle wrote it.
         const url = String(item.originalURL || "").toLowerCase();
-        if (!url.includes(needle)) continue;
+        if (needle && !url.includes(needle)) continue;
         const arr = keywordItemToArray(item);
         if (arr && inRange(arr[1], from, to)) rows.push(arr);
       }
     }
   } catch (e) {
-    return jsonError(request, "Arquivo.pt answered with an unexpected format", 502);
+    return jsonError(request, "The ArchiveCheck index answered with an unexpected format", 502);
   }
   rows.sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
   rows = rows.slice(0, limit);
