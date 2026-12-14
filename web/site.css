@@ -545,3 +545,62 @@ dialog{border-radius:16px}
 .sparkline{width:100%;max-width:420px;height:auto;display:block}
 #evidence-progress{margin:6px 0 12px}
 @media(prefers-reduced-motion:reduce){.stats>div:hover{transform:none}}
+
+/* === Demo-grade element pass (2026-12-14, John screenshot) ===
+ * Reviewed vs Bootstrap 5.3.9 docs/demos (navbar, navs-pills, buttons,
+ * forms/checks, cards), Bootstrap 6 alpha install/demos (alpha: tokens/
+ * color-modes only, not prod), TailAdmin free React (sidebar/header/KPI
+ * density: 14px text, 16-24px card padding, 8px radius, quiet borders).
+ * Fixes legacy CSS fighting Bootstrap: global button padding made the
+ * toggler huge, .row grid overrode Bootstrap grid, labels/buttons 16px. */
+body{font-size:15px;line-height:1.55}
+header{padding-top:24px} main{padding-top:12px}
+header,main,.footernav,footer{max-width:1080px}
+h1{font-size:clamp(26px,3.4vw,34px);line-height:1.18;margin-bottom:6px}
+h2{font-size:18px} h3{font-size:15.5px}
+.sub{font-size:15px;line-height:1.55;margin-bottom:6px}
+.muted{font-size:13.5px}
+.card{padding:20px;border-radius:12px;margin:12px 0}
+button{padding:8px 16px;min-height:40px;font-size:14.5px}
+.btn{font-size:14.5px;padding:8px 16px;min-height:40px}
+.btn-sm{font-size:13.5px;padding:6px 12px;min-height:36px}
+label,.form-label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
+input,select,textarea{font-size:15px;padding:9px 12px}
+.form-control,.form-select{min-height:42px;border-radius:8px}
+.row{display:flex;flex-wrap:wrap} /* Bootstrap grid, not legacy CSS grid */
+.row>*{min-width:0}
+.meta-row{gap:8px;margin:10px 0 2px}
+.meta-row .badge{font-size:12.5px;font-weight:600;padding:7px 10px;border-radius:8px;
+  background:var(--accent-soft)!important;color:var(--text)!important}
+#auth-area{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* Navbar: brand left, small toggler right (Bootstrap demo proportions) */
+@media(max-width:991.98px){
+  .app-shell-nav{padding:0}
+  .app-shell-nav .topnav-inner{min-height:56px;padding:0 16px;align-items:center}
+  .app-shell-nav .navbar-brand{order:1;font-size:18px;margin:0 auto 0 0;padding:0}
+  .navbar-toggler{order:2;width:40px;height:40px;min-height:40px;padding:8px;
+    display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
+  .navbar-toggler-icon{width:20px;height:20px}
+  .app-shell-nav .navbar-collapse{order:3}
+  .app-shell-nav .nav-link{font-size:14.5px;padding:10px 12px;min-height:42px}
+  header{padding-top:20px}
+  header,main,.footernav,footer{padding-left:16px;padding-right:16px}
+  .card{padding:16px}
+}
+/* Search tabs: Bootstrap nav-pills density, full-width on mobile */
+.search-tabs,.results-tabs{display:flex;width:100%;padding:4px;border-radius:10px;margin-bottom:16px}
+.search-tabs button,.results-tabs button{flex:1;padding:8px 10px;font-size:14px;min-height:38px;border-radius:7px;white-space:nowrap}
+.pro-badge{font-size:10.5px;padding:2px 6px;margin-left:5px;vertical-align:1px}
+/* Proper Bootstrap form-check: box left, label wraps beside it */
+.form-check{display:flex;align-items:flex-start;gap:10px;padding-left:0;margin:0}
+.form-check .form-check-input{float:none;margin:2px 0 0;width:18px;height:18px;flex:0 0 auto}
+.form-check-label{font-size:14px;font-weight:400;line-height:1.45;margin:0;cursor:pointer}
+#go{padding:12px;font-size:15.5px}
+.stats b{font-size:24px}
+.price{font-size:28px}
+.accordion-button{font-size:15px;padding:14px 16px;min-height:44px}
+.btn-outline-secondary{color:var(--text)}
+.btn-outline-primary{color:var(--brand-accent)}
+.form-check .form-check-input{padding:0;appearance:auto}
+.period-toggle{display:flex;width:100%;max-width:520px;border-radius:10px}
+.period-toggle button{flex:1;padding:9px 6px;font-size:13.5px;min-height:40px;white-space:nowrap}

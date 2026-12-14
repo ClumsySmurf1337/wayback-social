@@ -285,7 +285,7 @@ export async function onRequest(context) {
   rewriter.on("[data-brand-footer]", new SetText(brand.footer));
   if (isIndex) {
     rewriter
-      .on("h1", new SetText(brand.wordmarkHtml, true))
+      .on("h1", new SetText(brand.hero))
       .on(".sub", new SetText(brand.tagline));
   }
   return rewriter.transform(response);

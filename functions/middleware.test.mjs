@@ -227,7 +227,7 @@ for (const [host, key] of HOSTS) {
     check(`${host} / JSON-LD description`, ld.description, brand.metaDescription);
     check(`${host} / JSON-LD offers kept`, Array.isArray(ld.offers) && ld.offers.length >= 4, true);
   }
-  check(`${host} / h1 wordmark`, h1Of(index.text), brand.wordmarkHtml);
+  check(`${host} / h1 hero`, h1Of(index.text), brand.hero);
   check(`${host} / .sub tagline`, subOf(index.text), brand.tagline);
   check(`${host} / footer brand line`, footerOf(index.text).includes(brand.footer), true);
   check(`${host} / footer operator+legal`, footerOf(index.text).includes("Operated by Northforge Labs LLC") && footerOf(index.text).includes("/terms.html") && footerOf(index.text).includes("/privacy.html"), true);

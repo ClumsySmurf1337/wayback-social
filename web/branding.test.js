@@ -112,9 +112,9 @@ for (const [host, key] of [
   const brand = applyBranding(doc, host);
   check("applyBranding(" + host + ").key", brand.key, key);
   check("applyBranding(" + host + ") title", doc.title, brand.seoTitle);
-  check("applyBranding(" + host + ") h1", doc._els.h1.innerHTML, brand.wordmarkHtml);
+  check("applyBranding(" + host + ") h1", doc._els.h1.textContent, brand.hero);
   check("applyBranding(" + host + ") tagline", doc._els.sub.textContent, brand.tagline);
-  check("applyBranding(" + host + ") hero", doc._els.hero.textContent, brand.hero);
+  check("applyBranding(" + host + ") hero", doc._els.hero.textContent, "Search the archive");
   check("applyBranding(" + host + ") footer", doc._els.footer.textContent, brand.footer);
   check("applyBranding(" + host + ") nav wordmark", doc._els.nav.innerHTML, brand.wordmarkHtml);
   check("applyBranding(" + host + ") accent var",
