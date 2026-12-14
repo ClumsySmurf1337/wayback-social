@@ -1,6 +1,6 @@
 /* Dashboard cloud-pack listing. Account-first: asks
  * /api/packs-list with the Clerk session token; downloads via
- * POST /api/packs-download {sha256} (15-min presigned URL).
+ * POST /api/packs-download {sha256} (ZIP streamed via R2 binding).
  * Honest states: signed out, no plan linked, R2 not configured
  * (503), empty list — never invented packs. Pure helpers exported
  * for packs-ui.test.js. */
@@ -36,7 +36,7 @@
       return;
     }
     say("Uploads this month: " + data.quota.used + " of " + data.quota.included +
-      ". Download links last 15 minutes.");
+      ".");
     data.packs.forEach(function (p) {
       var row = document.createElement("p");
       row.textContent = packLine(p) + " ";
@@ -57,11 +57,17 @@
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         body: JSON.stringify({ sha256: sha256 }),
       });
-    }).then(function (res) { return res.json().then(function (d) { return { ok: res.ok, d: d }; }); })
-      .then(function (r) {
-        if (r.ok && r.d.download_url) { window.location.href = r.d.download_url; }
-        else say("Download unavailable: " + (r.d.error || "unknown error"));
-      }).catch(function () { say("Download unavailable — network error."); })
+    }).then(function (res) {
+        if (!res.ok) return res.json().then(function (d) {
+          throw new Error(d.error || "unknown error"); });
+        return res.blob();
+      }).then(function (blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "evidence-pack-" + sha256.slice(0, 8) + ".zip";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      }).catch(function (e) { say("Download unavailable: " + (e && e.message ? e.message : "network error")); })
       .then(function () { btn.disabled = false; btn.textContent = "Download"; });
   }
   function load() {
