@@ -266,7 +266,7 @@ def test_cdx_proxy_function(tmp_path):
     # (server-side caps/rate limiting), and tier.js imports
     # verify-key.js, dp2.js, clerk-session.js — copy the whole chain.
     for lib in ("turnstile.js", "tier.js", "rate-limit.js",
-                "verify-key.js", "dp2.js", "clerk-session.js",
+                "verify-key.js", "dp2.js", "clerk-session.js", "broad-gate.js", "broad-gate.js",
                 "subscription.js", "suspension.js", "credits.js",
                 "stripe-tier.js", "passes.js"):
         (lib_dir / lib).write_text(

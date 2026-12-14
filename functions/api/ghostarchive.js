@@ -49,6 +49,7 @@
 // step in docs/clerk-auth.md §6.
 import { resolveTier, clampLimit, clampFromDate, corsHeaders } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
+import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 
 const TURNSTILE_VERIFY_URL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -225,13 +226,17 @@ export async function onRequest(context) {
   } catch (e) {
     return jsonError(request, "Ghostarchive answered with an unreadable page", 502);
   }
-  const rows = parseSearchPage(html, from, to).slice(0, limit);
+  let rows = parseSearchPage(html, from, to).slice(0, limit);
+  const gate = await broadGate(context.env, request, rows.length);
+  const lockedCount = gate.lockedCount; rows = rows.slice(0, gate.allowRows);
   const headers = new Headers();
   for (const [k, v] of Object.entries(corsHeaders(request))) {
     headers.set(k, v);
   }
   headers.set("content-type", "application/json");
-  headers.set("cache-control", rows.length ? "public, max-age=300" : "no-store");
+  headers.set("x-archivecheck-tier", tierInfo.tier);
+  for (const [k,v] of Object.entries(broadHeaders(gate))) headers.set(k,v);
+  headers.set("cache-control", rows.length && !lockedCount ? "public, max-age=300" : "no-store");
   return new Response(JSON.stringify([CDX_HEADER, ...rows]), {
     status: 200,
     headers,

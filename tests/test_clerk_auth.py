@@ -153,7 +153,7 @@ def _copy_function_to_mjs(tmp_path, name):
     api_dir.mkdir(exist_ok=True)
     lib_dir.mkdir(exist_ok=True)
     for lib in ("dp2.js", "verify-key.js", "turnstile.js", "suspension.js",
-                "tier.js", "rate-limit.js", "clerk-session.js",
+                "tier.js", "rate-limit.js", "clerk-session.js", "broad-gate.js",
                 "subscription.js", "credits.js", "stripe-tier.js",
                 "passes.js"):
         lib_src = ROOT / "functions" / "_lib" / lib
@@ -175,13 +175,20 @@ import {{ mintKey }} from {json.dumps(str(dp2))};
 import crypto from "node:crypto";
 const SECRET = "test-licence-secret";
 const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const jwt = b64url({{alg:"none",typ:"JWT"}}) + "." + b64url({{sid:"sess_123",sub:"user_123"}}) + ".sig";
+const rsa = crypto.generateKeyPairSync("rsa", {{modulusLength: 2048}});
+const jwtHead = b64url({{alg:"RS256",typ:"JWT",kid:"test-key-1"}});
+const jwtBody = b64url({{sid:"sess_123",sub:"user_123",iss:"https://clerk.northforgelabs.dev",exp:Math.floor(Date.now()/1000)+3600}});
+const jwt = jwtHead + "." + jwtBody + "." +
+  crypto.sign("RSA-SHA256", Buffer.from(jwtHead + "." + jwtBody), rsa.privateKey).toString("base64url");
+const jwks = {{keys: [{{...rsa.publicKey.export({{format:"jwk"}}), kid:"test-key-1", alg:"RS256", use:"sig"}}]}};
 const rows = new Map();
 const db = {{ prepare: (sql) => ({{ bind: (...a) => ({{
   first: async () => rows.get(a[0]) || null,
   run: async () => {{ rows.set(a[0], {{tier: a[3], email: a[1]}}); return {{success:true}}; }},
 }})}})}};
 globalThis.fetch = async (url) => {{
+  if (String(url).includes("/.well-known/jwks.json"))
+    return {{ ok: true, json: async () => jwks }};
   if (String(url).includes("/v1/sessions/sess_123"))
     return {{ ok: true, json: async () => ({{status:"active", user_id:"user_123"}}) }};
   if (String(url).includes("/v1/users/user_123"))

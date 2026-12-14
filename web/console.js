@@ -142,6 +142,10 @@ function isDemoKey(){
   } catch(e){ return false; }
 }
 function currentTier(){
+  // Server-resolved tier wins once known (api-auth fetchServerTier /
+  // proxy x-archivecheck-tier): localStorage is forgeable display state.
+  try { const st = window.WS_API_AUTH && window.WS_API_AUTH.serverTier();
+    if (st) return st; } catch(e){}
   // A signed-in account's linked licence counts too (auth.js) — the
   // higher of licence-key tier and linked-account tier gates paid
   // features. Signed out, this is just the licence-key tier.
@@ -243,6 +247,9 @@ async function search(){
     $("status").textContent = kwPanel && kwPanel ? "Keyword search also needs a handle — add one on the Handle tab, then search." : "Enter a handle to search (or paste a post URL).";
     $("handle").focus();
     return;
+  }
+  if (window.WS_API_AUTH && window.WS_API_AUTH.fetchServerTier) {
+    await window.WS_API_AUTH.fetchServerTier(false); // server tier, not localStorage
   }
   const caps = currentCaps();
   const limit = Math.min(parseInt($("limit").value)||20, caps.archive_limit); // tier cap

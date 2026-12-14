@@ -33,7 +33,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"Changelog v1.2–v1.5","description":"What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks and full-text search.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/guides/changelog-v1-2-to-v1-5/"}
 </script>
-<link rel="stylesheet" href="../../site.css?v=20261214h">
+<link rel="stylesheet" href="../../site.css?v=20261214i">
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -84,7 +84,7 @@
     <ul>
       <li><b>Studio is a finite pack:</b> 10 evidence-pack reports, batch 200, 25,000 captures per search, 10,000 text fetches, 5 seats. No tier is sold as uncapped — a test enforces it.</li>
       <li><b>Launch vs regular pricing:</b> launch Starter $9 / Pro $19 / Studio $49 / Bundle $59; regular $19 / $29 / $99 / $147. Bundle math corrected — the v1.2 total was wrong ($137); the real regular total is $147, so the $59 launch bundle is 60% off.</li>
-      <li><b>Licence keys (v1):</b> offline-verifiable keys unlock tier caps in the tool. Production minting is Ed25519 via the Paddle webhook (built, awaiting the go-live steps).</li>
+      <li><b>Licence keys (v1):</b> offline-verifiable keys unlock tier caps in the tool. Production minting is Ed25519 via the Stripe webhook (live; account-first sign-in has since replaced key pasting).</li>
       <li><b>Single source of truth:</b> pricing.yaml regenerates the caps in the tool and the prices on the site — they can no longer drift apart.</li>
     </ul>
   </section>
@@ -95,7 +95,7 @@
       <li><b>Deleted-only diff, two ways:</b> compare two exports, or check a handle's captures live — live / deleted / unknown, with unknown never counted as deleted.</li>
       <li><b>Replay text fetch:</b> post text pulled from the archived replay, after oEmbed and snapshot meta.</li>
       <li><b>Archive fallback links</b> on every result.</li>
-      <li><b>Capped free tier:</b> free 25 captures, 3 networks, 3 batch targets, text for 5 posts; caps printed on every run.</li>
+      <li><b>Capped free tier (v1.2, since tightened):</b> then free 25 captures, 3 networks, 3 batch targets, text for 5 posts. Today: 10 captures, all 14 checked with results from 2, 1 batch target.</li>
       <li><b>SEO + Cloudflare hosting:</b> title/meta/OG/JSON-LD, robots.txt, sitemap, the SEO check (12/12), and the Pages deployment.</li>
     </ul>
   </section>
@@ -123,7 +123,7 @@
   </section>
 </main>
 <footer>ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.<br>Last updated 27 November 2026.</footer>
-<script src="../../config.js?v=20261214h"></script>
-<script src="../../analytics.js?v=20261214h"></script>
+<script src="../../config.js?v=20261214i"></script>
+<script src="../../analytics.js?v=20261214i"></script>
 </body>
 </html>

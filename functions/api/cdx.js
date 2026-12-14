@@ -28,13 +28,14 @@
 import { verifyTurnstile } from "../_lib/turnstile.js";
 import { resolveTier, clampLimit, clampFromDate, corsHeaders } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
+import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 
 // Params forwarded to the CDX API. cf-turnstile-* and licence_key
 // are consumed server-side and never forwarded.
-const ALLOWED = new Set([
-  "url", "output", "limit", "from", "to", "collapse", "matchtype",
-  "showResumeKey", "resumptionKey", "filter", "fl",
-]);
+// Client uses only url/output/limit/from/to. Resume-key paging,
+// filter/collapse/matchtype/fl are stripped: they let a caller
+// page past the per-search cap or reshape the query (P1 2026-12-14).
+const ALLOWED = new Set(["url", "output", "limit", "from", "to"]);
 
 const FETCH_TIMEOUT_MS = 120_000;
 const MAX_ATTEMPTS = 3;        // transient errors
@@ -79,8 +80,8 @@ export function sliceCdxRows(data, limit) {
     if (Array.isArray(r) && r.length >= 7) {
       if (kept >= limit) continue;
       kept += 1;
-    }
-    out.push(r);
+      out.push(r);
+    } // resume-key tail rows are dropped, never forwarded
   }
   return out;
 }
@@ -129,12 +130,15 @@ export async function onRequest(context) {
   target.searchParams.set("limit", String(limit));
   target.searchParams.set("from",
     clampFromDate(tierInfo.tier, target.searchParams.get("from") || ""));
-  const wantJson = (target.searchParams.get("output") || "") === "json";
+  target.searchParams.set("output", "json"); // only JSON is proxied
+  const wantJson = true;
 
-  const respond = (body, status, rows, attempts, cacheState) => {
+  const respond = (body, status, rows, attempts, cacheState, gate) => {
     const headers = new Headers(corsHeaders(request));
     headers.set("content-type", "application/json");
-    headers.set("cache-control", rows > 0
+    headers.set("x-archivecheck-tier", tierInfo.tier);
+    for (const [k, v] of Object.entries(broadHeaders(gate))) headers.set(k, v);
+    headers.set("cache-control", rows > 0 && !(gate && gate.lockedCount)
       ? `public, max-age=${CACHE_TTL_S}` : "no-store");
     headers.set("x-cdx-rows", String(rows));
     headers.set("x-cdx-attempts", String(attempts));
@@ -153,9 +157,13 @@ export async function onRequest(context) {
       const hit = await cache.match(cacheKey);
       if (hit) {
         const body = await hit.text();
-        let rows = -1;
-        try { rows = cdxRowCount(JSON.parse(body)); } catch (e) { /* refetch */ }
-        if (rows > 0) return respond(body, 200, rows, 0, "hit");
+        let parsed = null, rows = -1;
+        try { parsed = JSON.parse(body); rows = cdxRowCount(parsed); } catch (e) { /* refetch */ }
+        if (rows > 0) {
+          const gate = await broadGate(env, request, rows);
+          const out = gate.allowRows < rows ? sliceCdxRows(parsed, gate.allowRows) : parsed;
+          return respond(JSON.stringify(out), 200, gate.allowRows, 0, "hit", gate);
+        }
       }
     } catch (e) { /* cache is an optimisation, never a dependency */ }
   }
@@ -253,7 +261,10 @@ export async function onRequest(context) {
         else await put;
       } catch (e) { /* optimisation only */ }
     }
-    return respond(body, 200, cdxRowCount(sliced), attempts, "miss");
+    const gate = await broadGate(env, request, cdxRowCount(sliced));
+    const outBody = gate.allowRows < cdxRowCount(sliced)
+      ? JSON.stringify(sliceCdxRows(sliced, gate.allowRows)) : body;
+    return respond(outBody, 200, gate.allowRows, attempts, "miss", gate);
   }
   return jsonError(request,
     lastStatus === 504

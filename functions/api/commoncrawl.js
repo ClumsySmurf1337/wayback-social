@@ -51,6 +51,7 @@
 // the state until the human step in docs/clerk-auth.md §6.
 import { resolveTier, clampLimit, clampFromDate, corsHeaders } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
+import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 
 const TURNSTILE_VERIFY_URL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -241,8 +242,10 @@ export async function onRequest(context) {
       if (attempt === MAX_ATTEMPTS - 1) break;
       continue;
     }
-    const rows = parseIndexJsonl(text, crawl, from, to).slice(0, limit);
-    return okResponse(request, rows);
+    let rows = parseIndexJsonl(text, crawl, from, to).slice(0, limit);
+    const gate = await broadGate(context.env, request, rows.length);
+    rows = rows.slice(0, gate.allowRows);
+    return okResponse(request, rows, gate, tierInfo.tier);
   }
   if (sawTimeout) {
     return jsonError(request, "Common Crawl index didn't answer in time — try again", 504);
@@ -252,13 +255,15 @@ export async function onRequest(context) {
     lastStatus >= 500 ? lastStatus : 502);
 }
 
-function okResponse(request, rows) {
+function okResponse(request, rows, gate, tier) {
   const headers = new Headers();
   for (const [k, v] of Object.entries(corsHeaders(request))) {
     headers.set(k, v);
   }
   headers.set("content-type", "application/json");
-  headers.set("cache-control", rows.length ? "public, max-age=300" : "no-store");
+  if (tier) headers.set("x-archivecheck-tier", tier);
+  for (const [k,v] of Object.entries(broadHeaders(gate))) headers.set(k,v);
+  headers.set("cache-control", rows.length && !(gate && gate.lockedCount) ? "public, max-age=300" : "no-store");
   return new Response(JSON.stringify([CDX_HEADER, ...rows]), {
     status: 200,
     headers,

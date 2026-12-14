@@ -71,11 +71,10 @@ async function ensureSearchToken(){
 // or on abort — the caller counts failures instead of silently
 // skipping them (a 504 from a slow archive used to look exactly like
 // "no captures found").
-async function fetchPattern(pat, id, limit, from, to, signal){
+async function fetchPattern(pat, id, limit, from, to, signal, broad){
   const url = cdxUrl();
   url.searchParams.set("url", pat.replace("{id}",id));
   url.searchParams.set("output","json"); url.searchParams.set("limit",String(limit));
-  url.searchParams.set("showResumeKey","true");
   if(from) url.searchParams.set("from",from); if(to) url.searchParams.set("to",to);
   // Credential headers (web/api-auth.js) ride on PROXY requests
   // only — the proxy resolves the tier from them for caps/rate
@@ -84,7 +83,7 @@ async function fetchPattern(pat, id, limit, from, to, signal){
   const usingProxy = cdxBase() === cfg.CDX_PROXY;
   const opts = signal ? {signal} : {};
   if (usingProxy && window.WS_API_AUTH) {
-    opts.headers = await window.WS_API_AUTH.credentialHeaders();
+    opts.headers = await window.WS_API_AUTH.credentialHeaders(window.WS_API_AUTH.broadHeaders(broad));
   }
   const res = await fetch(url.toString(), opts);
   if(!res.ok) {
@@ -95,7 +94,9 @@ async function fetchPattern(pat, id, limit, from, to, signal){
   }
   const data = await res.json();
   if (!Array.isArray(data)) throw new Error("archive answered with an unexpected format");
-  return data.slice(1).filter(r => r.length >= 7);
+  const rows = data.slice(1).filter(r => r.length >= 7);
+  if (usingProxy && window.WS_API_AUTH) window.WS_API_AUTH.noteLocked(res, rows);
+  return rows;
 }
 // One CDX pattern fetch for single search, WITH a timeout — the same
 // fetchPatternTimed broad search uses (modes.js, loaded after this

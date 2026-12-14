@@ -7,6 +7,7 @@
  * 409, webhook grant/refuse, tier max with pass all behave.
  */
 import test from "node:test";
+import { makeClerkToken, isJwksUrl, jwksResponse } from "./clerk-jwt-harness.mjs";
 import assert from "node:assert/strict";
 import {
   PASS_DEFS, PassesTableMissing, activePass, grantPass,
@@ -22,13 +23,10 @@ import {
 const NOW = 1_800_000_000;
 const DAY = 86400;
 
-function clerkToken(userId = "user_1") {
-  const payload = Buffer.from(JSON.stringify({ sid: "sess_1", sub: userId }))
-    .toString("base64url");
-  return "h." + payload + ".s";
-}
+const clerkToken = (userId = "user_1") => makeClerkToken({ sub: userId });
 function stubClerk({ userId = "user_1", email = "a@example.com" } = {}) {
   globalThis.fetch = async (url) => {
+    if (isJwksUrl(url)) return jwksResponse();
     if (String(url).includes("/sessions/")) {
       return { ok: true, json: async () => ({ status: "active", user_id: userId }) };
     }

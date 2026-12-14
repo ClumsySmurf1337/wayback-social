@@ -22,13 +22,16 @@ export async function onRequest(context) {
   try { body = await request.json(); } catch {
     return json({ error: "invalid JSON" }, 400);
   }
+  // Auth first: unauthenticated callers learn nothing about
+  // pack existence or request-shape expectations.
+  const owner = await resolvePackOwner(env, request, body?.key);
+  if (owner.error) return json(owner, owner.status);
   const sha256 = typeof body?.sha256 === "string"
     ? body.sha256.trim().toLowerCase() : "";
   if (!/^[0-9a-f]{64}$/.test(sha256)) {
     return json({ error: "sha256 must be 64 lowercase hex chars" }, 400);
   }
-  const owner = await resolvePackOwner(env, request, body?.key);
-  if (owner.error) return json(owner, owner.status);
+  if (!env.DB) return json({ error: "pack storage not configured — download unavailable" }, 503);
   await ensurePackTable(env.DB);
   const pack = await env.DB.prepare(
     "SELECT object_key, size, created_at FROM pack_uploads WHERE key_hash = ? AND sha256 = ?")
