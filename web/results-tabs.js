@@ -107,6 +107,7 @@
     });
     // A hidden field must not steer the search: clear the inputs
     // of the tabs not selected (console.js reads all three).
+    var st = $("status"); if (st) st.textContent = "";
     if (name !== "url" && $("post-url")) $("post-url").value = "";
     if (name !== "keyword" && $("keyword")) $("keyword").value = "";
   }

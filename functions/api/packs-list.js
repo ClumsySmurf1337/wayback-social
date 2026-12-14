@@ -35,6 +35,15 @@ export async function onRequest(context) {
   if (request.method !== "GET") return json({ error: "GET only" }, 405);
   const owner = await resolvePackOwner(env, request, null);
   if (owner.error) return json(owner, owner.status);
+  if (!env.DB) return json({ error: "pack storage unavailable" }, 503);
+  try {
+    return await listPacks(env, owner);
+  } catch {
+    return json({ error: "pack list unavailable" }, 503);
+  }
+}
+
+async function listPacks(env, owner) {
   await ensurePackTable(env.DB);
   const rows = await env.DB.prepare(
     `SELECT sha256, size, tier, created_at FROM pack_uploads

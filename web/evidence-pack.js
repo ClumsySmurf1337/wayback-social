@@ -200,11 +200,11 @@ async function onEvidenceClick(ev) {
   if (EV) {
     const res = EV.logReport(localStorage, licenceKey(), caps.evidence_reports);
     if (!res.ok) {
-      showDlg("Evidence pack unavailable", res.reason + " See pricing for the Studio pack (10 reports included) and the top-up for extra reports.");
+      showDlg("Evidence pack unavailable", res.reason + " See the Pricing page for Studio (10 reports) and extra-report options.");
       return;
     }
   } else if (caps.evidence_reports <= 0) {
-    showDlg("Evidence packs are a Studio feature", "Your tier includes 0 reports. Studio ($49 launch) includes 10 evidence-pack reports — see Pricing below.");
+    showDlg("Evidence packs are a Studio feature", "Your tier includes 0 reports. Studio includes 10 evidence-pack reports per month while subscribed (10 total on the one-time pack) — see the Pricing page.");
     return;
   }
   const meta = (window.WS_OSINT && window.WS_OSINT.meta) || {};
