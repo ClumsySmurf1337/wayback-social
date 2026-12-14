@@ -61,7 +61,7 @@
   }
 
   var clerk = null;
-  var state = { status: "unconfigured", user: null };
+  var state = { status: "loading", user: null }; // unknown until Clerk reports — never flash "Not signed in"
   var changeListeners = []; // auth-ui.js + dashboard both listen
 
   function higherTier(a, b) {
@@ -109,11 +109,15 @@
     var sub = subscription();
     if (!sub || !sub.tier) return null;
     var status = String(sub.status || "").toLowerCase();
-    if (status === "active" || status === "trialing" || status === "past_due") return sub.tier;
-    if (status === "canceled" && sub.current_period_end) {
-      var end = typeof sub.current_period_end === "number"
-        ? sub.current_period_end * 1000 : Date.parse(sub.current_period_end);
-      if (end && end > Date.now()) return sub.tier;
+    if (status === "active" || status === "trialing") return sub.tier;
+    // past_due entitles only inside the grace window (server rule:
+    // later of period end / grace_until) — a stale cache must not
+    // keep paid caps forever after a failed payment.
+    if (status === "past_due" || status === "canceled" || status === "cancelled") {
+      var ends = [sub.current_period_end, status === "past_due" ? sub.grace_until : null]
+        .map(function (v) { return typeof v === "number" ? v * 1000 : Date.parse(v); })
+        .filter(function (v) { return v && !isNaN(v); });
+      if (ends.length && Math.max.apply(null, ends) > Date.now()) return sub.tier;
     }
     return null;
   }
@@ -134,6 +138,9 @@
     var end = typeof p.expires_at === "number"
       ? p.expires_at * 1000 : Date.parse(p.expires_at);
     if (!end || end <= Date.now()) return null;
+    var start = typeof p.starts_at === "number"
+      ? p.starts_at * 1000 : Date.parse(p.starts_at);
+    if (start && start > Date.now()) return null;
     return p.tier;
   }
   function clearAccountCache() {
@@ -188,6 +195,7 @@
       emailAddresses: (u.emailAddresses || []).map(function (e) { return { emailAddress: e.emailAddress }; }),
     } : null;
     state.status = state.user ? "signed-in" : "signed-out";
+    try { getStore().set("ws_auth_hint", state.user ? "1" : "0"); } catch (e) {}
     if (state.user) {
       var uid = state.user.id;
       fetchLinkedTier().then(function () {
@@ -203,6 +211,7 @@
     try { if (clerk && clerk.signOut) await clerk.signOut(); } catch (e) {}
     state.user = null;
     state.status = "signed-out";
+    try { getStore().set("ws_auth_hint", "0"); } catch (e) {}
     clearAccountCache();
     notifyChange();
   }
@@ -289,6 +298,7 @@
   function _onChange(fn) { if (typeof fn === "function") changeListeners.push(fn); }
   function _state() { return { status: state.status, user: state.user }; }
   function _syncUser() { syncUserFromClerk(); }
+  function _setStatus(s) { if (!state.user) { state.status = s; notifyChange(); } }
 
   return {
     PLACEHOLDER: PLACEHOLDER, TIER_RANK: TIER_RANK,
@@ -300,6 +310,6 @@
     signOut: signOut, getSessionToken: getSessionToken,
     fetchLinkedTier: fetchLinkedTier, linkLicence: linkLicence,
     _setStore: _setStore, _setFetch: _setFetch, _setClerk: _setClerk,
-    _getClerk: _getClerk, _onChange: _onChange, _state: _state, _syncUser: _syncUser,
+    _getClerk: _getClerk, _onChange: _onChange, _state: _state, _syncUser: _syncUser, _setStatus: _setStatus,
   };
 });

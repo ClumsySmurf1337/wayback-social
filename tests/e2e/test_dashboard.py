@@ -14,7 +14,7 @@ from test_licence import mint, verify_on_page
 
 def goto_dashboard(page, path="/dashboard.html"):
     page.goto(BASE_URL + path, wait_until="domcontentloaded")
-    require_feature(page, "#tier-badge", "Dashboard (v1.5)")
+    page.wait_for_selector("#tier-badge", state="attached", timeout=15_000)  # hidden signed-out (auth gate)
     return page
 
 
@@ -123,7 +123,7 @@ def test_dashboard_bad_licence_rejected(page):
         "document.getElementById('licence-status').innerText.includes('Invalid key')",
         timeout=15_000,
     )
-    assert "Free tier" in page.locator("#tier-badge").inner_text()
+    assert "Free plan" in page.locator("#tier-badge").inner_text()
 
 
 def test_no_console_errors_on_dashboard(page, dev_server):
@@ -146,7 +146,7 @@ def test_no_console_errors_on_dashboard(page, dev_server):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"http://127.0.0.1:{DEV_PORT}/dashboard.html",
               wait_until="domcontentloaded")
-    require_feature(page, "#tier-badge", "Dashboard (v1.5)")
+    page.wait_for_selector("#tier-badge", state="attached", timeout=15_000)  # hidden signed-out (auth gate)
     assert not errors, f"console/page errors on dashboard: {errors}"
 
 
@@ -165,3 +165,20 @@ def test_no_third_party_trackers(page):
         "google-analytics", "googletagmanager", "hotjar", "segment",
         "mixpanel", "plausible", "clarity.ms", "facebook.net"))]
     assert not third, f"third-party trackers loaded: {third}"
+
+
+def test_dashboard_signed_in_shows_account(signed_in_page):
+    # Signed-in fixture (stubbed Clerk): auth gate opens, account
+    # card shows the user; account APIs mocked at the route layer.
+    signed_in_page.route("**/api/link-licence", lambda r: r.fulfill(
+        status=200, content_type="application/json",
+        body='{"linked": true, "tier": "pro", "email": "e2e@example.com"}'))
+    signed_in_page.route("**/api/trial", lambda r: r.fulfill(
+        status=200, content_type="application/json",
+        body='{"trial_available": false}'))
+    goto_dashboard(signed_in_page)
+    signed_in_page.wait_for_function(
+        "document.getElementById('account-status').innerText.includes('Signed in')",
+        timeout=15_000)
+    assert signed_in_page.locator("#tier-badge").is_visible()
+    assert signed_in_page.locator("#billing-card").is_visible()

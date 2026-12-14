@@ -73,7 +73,7 @@
     "canonical": "https://deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — ArchiveCheck",
     "favicon": "/favicon-apex.svg",
-    "footer": "ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
+    "footer": "ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "What did they post — and what did they delete?",
     "jsonLdName": "ArchiveCheck",
     "key": "apex",
@@ -335,9 +335,31 @@
       if (sub) sub.textContent = brand.tagline;
       var hero = doc.getElementById && doc.getElementById("search-hero");
       if (hero) hero.textContent = brand.hero;
+    }
+    // Footer brand line on EVERY page (not just the homepage):
+    // subdomains showed the apex footer — and the dashboard a stale
+    // "Local-first" line — because only fullPage swapped it
+    // (2026-12-14). Only the [data-brand-footer] span is swapped,
+    // so operator/Terms/Privacy links and page extras survive.
+    var footSpan = doc.querySelector && doc.querySelector("[data-brand-footer]");
+    if (footSpan) footSpan.textContent = brand.footer;
+    else if (fullPage) {
       var foot = doc.querySelector && doc.querySelector("footer");
       if (foot) foot.textContent = brand.footer;
     }
+    // Nav sign-in label from the last known auth state (auth.js
+    // writes ws_auth_hint on sync/sign-out): pages without Clerk
+    // (trust, guides, sample) must not say "Sign in" to a signed-in
+    // user. auth-ui.js corrects it live where Clerk loads.
+    try {
+      var navSignin = doc.querySelector && doc.querySelector(".nav-signin");
+      var hint = (typeof localStorage !== "undefined") &&
+        localStorage.getItem("ws_auth_hint");
+      if (navSignin && hint === "1") {
+        navSignin.textContent = "My account";
+        if (navSignin.setAttribute) navSignin.setAttribute("href", "/dashboard.html");
+      }
+    } catch (e) { /* hint is cosmetic only */ }
 
     // Nav wordmark — every page that carries the nav (web/nav.html).
     var navWord = doc.querySelector && doc.querySelector(".nav-wordmark");

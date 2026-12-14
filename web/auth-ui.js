@@ -52,8 +52,19 @@
     });
   }
 
+  function renderNavSignin() {
+    var nav = document.querySelector && document.querySelector(".nav-signin");
+    if (!nav) return;
+    var user = A._state().user;
+    if (user) { nav.textContent = "My account"; nav.setAttribute("href", "/dashboard.html"); }
+    else if (A._state().status === "signed-out" || uiState === "unconfigured") {
+      nav.textContent = "Sign in"; nav.setAttribute("href", "/dashboard.html");
+    }
+    // While loading, keep the hint-based label from branding.js.
+  }
   function renderAuth() {
     applyAuthGate();
+    if (typeof document !== "undefined") renderNavSignin();
     if (typeof document === "undefined") return;
     var area = document.getElementById("auth-area");
     if (!area) return;
@@ -212,7 +223,7 @@
     var rc = await runtimeConfig();
     var key = (rc && rc.clerk && rc.clerk.publishable_key) ||
       (rc && rc.clerkStaticFallbackBlocked ? null : A.resolvePublishableKey(cfg));
-    if (!key) { uiState = "unconfigured"; renderAuth(); return; }
+    if (!key) { uiState = "unconfigured"; if (A._setStatus) A._setStatus("unconfigured"); renderAuth(); return; }
     uiState = "loading";
     renderAuth();
     try {
@@ -229,6 +240,7 @@
       renderAuth();
     } catch (e) {
       uiState = "unconfigured";
+      if (A._setStatus) A._setStatus("unconfigured");
       var area = document.getElementById("auth-area");
       if (area) area.textContent = "Sign-in failed to load (" + e.message + ") — free search still works.";
     }

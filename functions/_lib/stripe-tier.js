@@ -27,7 +27,7 @@ const PRICE_TO_TIER_FALLBACK = {};
 
 /** Seats for a tier: Studio is the 5-seat pack, the rest are 1. */
 export function tierSeats(tier) {
-  return tier === "studio" ? 5 : 1;
+  return tier === "studio" || tier === "bundle" ? 5 : 1;
 }
 
 function priceMap(env) {

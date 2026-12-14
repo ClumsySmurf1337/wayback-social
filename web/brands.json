@@ -5,7 +5,7 @@
    "accent": "#454cd0",
    "canonical": "https://deletedproof.northforgelabs.dev/",
    "dashboardTitle": "Dashboard — ArchiveCheck",
-   "footer": "ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
+   "footer": "ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
    "hero": "What did they post — and what did they delete?",
    "jsonLdName": "ArchiveCheck",
    "key": "apex",

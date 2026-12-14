@@ -42,6 +42,8 @@
 
   var state = {
     serverUsed: null, // null = no server count (local-only)
+    serverIncluded: null,
+    serverPass: null, // {reports_used, reports_included} from account path
     serverNote: "",
     lastLocal: 0,
   };
@@ -51,7 +53,37 @@
     try { return localStorage.getItem("ws_licence") || ""; } catch (e) { return ""; }
   }
   function getTier() {
+    // Account-first: a Studio subscription / linked plan counts
+    // even with no licence key stored on this device.
+    try {
+      if (window.WS_AUTH && window.WS_AUTH.effectiveTier) {
+        return window.WS_AUTH.effectiveTier();
+      }
+    } catch (e) {}
     try { return localStorage.getItem("ws_licence_tier") || "free"; } catch (e) { return "free"; }
+  }
+  // Live pass with reports included (Sample/Taster/Week Pro = 1),
+  // from the auth cache; null when no live pass / trial (0 reports).
+  function livePass() {
+    try {
+      var A = window.WS_AUTH;
+      if (!A || !A.pass || !A.passTier || !A.passTier()) return null;
+      var pass = A.pass();
+      return pass && pass.reports_included > 0 ? pass : null;
+    } catch (e) { return null; }
+  }
+  // Account allowance (pass + sub + linked licence) beats the key
+  // path when signed in with any account entitlement; a stored
+  // unlinked key still uses the key path.
+  function preferAccount() {
+    try {
+      var A = window.WS_AUTH;
+      if (!A || !A.isSignedIn || !A.isSignedIn()) return false;
+      if (!licenceKey()) return true;
+      return !!(livePass() ||
+        (A.subscriptionTier && A.subscriptionTier()) ||
+        (A.linkedTier && A.linkedTier()));
+    } catch (e) { return false; }
   }
   function localUsed() {
     var EV = window.WS_EVIDENCE;
@@ -80,9 +112,12 @@
 
   async function refreshServerUsage() {
     var key = licenceKey();
-    var auth = key ? null : await bearerHeaders();
+    var auth = await bearerHeaders();
+    var useAccount = !!auth && preferAccount();
     if (!key && !auth) {
       state.serverUsed = null;
+      state.serverIncluded = null;
+      state.serverPass = null;
       state.serverNote = "";
       applyServerUsage();
       return;
@@ -91,19 +126,23 @@
     try {
       // Licence-key path, or account path (pass/subscription
       // allowance) when signed in without a stored key.
-      res = key
-        ? await fetch("/api/evidence-usage?key=" + encodeURIComponent(key) +
-            "&local_used=" + localUsed())
-        : await fetch("/api/evidence-usage", { headers: auth });
+      res = useAccount || !key
+        ? await fetch("/api/evidence-usage", { headers: auth })
+        : await fetch("/api/evidence-usage?key=" + encodeURIComponent(key) +
+            "&local_used=" + localUsed());
       data = await res.json().catch(function () { return {}; });
     } catch (e) {
       state.serverUsed = null;
+      state.serverIncluded = null;
+      state.serverPass = null;
       state.serverNote = "";
       applyServerUsage();
       return;
     }
     if (!res.ok) {
       state.serverUsed = null;
+      state.serverIncluded = null;
+      state.serverPass = null;
       state.serverNote = res.status === 404
         ? "No server usage record for this account yet — counting on this device."
         : "";
@@ -112,11 +151,18 @@
     }
     if (data.source === "server") {
       state.serverUsed = data.used;
+      state.serverIncluded = typeof data.included === "number" ? data.included : null;
+      state.serverPass = data.pass && data.pass.reports_included > 0
+        ? { reports_used: data.pass.reports_used || 0,
+            reports_included: data.pass.reports_included }
+        : null;
       state.serverNote = "";
     } else {
       // source "local": the server could not verify / has no D1 —
       // it echoed our local count back. Keep counting locally.
       state.serverUsed = null;
+      state.serverIncluded = null;
+      state.serverPass = null;
       state.serverNote = data.note || "";
     }
     applyServerUsage();
@@ -128,20 +174,36 @@
   // is visible instead of silently overwriting this device's.
   function applyServerUsage() {
     var local = localUsed();
-    var included = planIncluded();
-    var shown = state.serverUsed == null ? local : Math.max(local, state.serverUsed);
+    var plan = planIncluded();
+    var pass = state.serverPass || livePass();
+    // Pass-only holder (Starter/Pro caps include 0 reports, the
+    // pass includes 1): the tile shows the pass quota, plainly
+    // labelled — never 0/0 while a report is left.
+    var passOnly = plan === 0 && !!pass;
+    var included, shown, label;
+    if (passOnly) {
+      included = pass.reports_included;
+      shown = pass.reports_used || 0;
+      label = "evidence reports used (pass)";
+    } else {
+      included = state.serverIncluded != null
+        ? Math.max(plan, state.serverIncluded) : plan;
+      shown = state.serverUsed == null ? local : Math.max(local, state.serverUsed);
+      label = "evidence-pack reports used";
+    }
     var stats = document.querySelectorAll("#usage div");
     for (var i = 0; i < stats.length; i++) {
-      if (stats[i].textContent.indexOf("evidence-pack reports used") !== -1) {
-        stats[i].innerHTML = "<b>" + shown + " / " + included + "</b>evidence-pack reports used" +
-          (state.serverUsed != null && state.serverUsed !== local
+      if (stats[i].textContent.indexOf("evidence-pack reports used") !== -1 ||
+          stats[i].textContent.indexOf("evidence reports used (pass)") !== -1) {
+        stats[i].innerHTML = "<b>" + shown + " / " + included + "</b>" + label +
+          (!passOnly && state.serverUsed != null && state.serverUsed !== local
             ? " (server: " + state.serverUsed + " · this device: " + local + ")"
             : "");
       }
     }
     var noteEl = $("usage-server-note");
     if (!noteEl) return;
-    if (state.serverUsed != null && state.serverUsed !== local) {
+    if (!passOnly && state.serverUsed != null && state.serverUsed !== local) {
       noteEl.textContent = "Server count: " + state.serverUsed + " · this device: " + local +
         ". Showing the higher of the two — a pack logged on another device counts too.";
     } else if (state.serverNote) {
@@ -157,7 +219,8 @@
   // when the tier includes 0 reports.
   async function syncLogToServer() {
     var key = licenceKey();
-    var auth = key ? null : await bearerHeaders();
+    var auth = await bearerHeaders();
+    var useAccount = !!auth && preferAccount();
     if (!key && !auth) return;
     var idem = (window.crypto && window.crypto.randomUUID)
       ? window.crypto.randomUUID()
@@ -168,17 +231,58 @@
       var res = await fetch("/api/evidence-usage", {
         method: "POST",
         headers: headers,
-        body: JSON.stringify(key
-          ? { key: key, idempotency_key: idem }
-          : { idempotency_key: idem }),
+        body: JSON.stringify(useAccount || !key
+          ? { idempotency_key: idem }
+          : { key: key, idempotency_key: idem }),
       });
       var data = await res.json().catch(function () { return {}; });
-      if (res.ok && data.source === "server") state.serverUsed = data.used;
+      if (res.ok && data.source === "server") {
+        state.serverUsed = data.used;
+        if (typeof data.included === "number") state.serverIncluded = data.included;
+        if (data.pass && data.pass.reports_included > 0) {
+          state.serverPass = { reports_used: data.pass.reports_used || 0,
+            reports_included: data.pass.reports_included };
+        }
+      }
       // A 403 (server says used up / tier 0) does not undo the
       // local log — the refresh below shows the server count and
       // the note explains the disagreement.
     } catch (e) { /* server sync is best effort — the local log already happened */ }
     refreshServerUsage();
+  }
+
+  // Log one report against the account allowance (pass first,
+  // then Studio sub month, then linked licence) — the path for
+  // pass holders, whose tier caps include 0 reports so the local
+  // log would block them. Returns {ok, error?, used, included}.
+  async function logAccountReport() {
+    var auth = await bearerHeaders();
+    if (!auth) return { ok: false, error: "Sign in first — pass reports live on your account." };
+    var idem = (window.crypto && window.crypto.randomUUID)
+      ? window.crypto.randomUUID()
+      : ("dash-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+    try {
+      var res = await fetch("/api/evidence-usage", {
+        method: "POST",
+        headers: { "content-type": "application/json",
+          Authorization: auth.Authorization },
+        body: JSON.stringify({ idempotency_key: idem }),
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (data && data.source === "server") {
+        state.serverUsed = data.used;
+        if (typeof data.included === "number") state.serverIncluded = data.included;
+        if (data.pass && data.pass.reports_included > 0) {
+          state.serverPass = { reports_used: data.pass.reports_used || 0,
+            reports_included: data.pass.reports_included };
+        }
+      }
+      applyServerUsage();
+      if (!res.ok) return { ok: false, error: data.error || "Server refused the log." };
+      return { ok: true, used: data.used, included: data.included };
+    } catch (e) {
+      return { ok: false, error: "Could not reach the server — the report was not logged." };
+    }
   }
 
   function portalErrorText(status, error) {
@@ -239,6 +343,9 @@
       // runs before this one: the local count moved iff the log
       // succeeded, so compare against the last-known value.
       logBtn.addEventListener("click", function () {
+        // Pass-only log is owned by logAccountReport (inline
+        // handler) — a refresh here could race it with stale counts.
+        if (livePass() && planIncluded() === 0) return;
         var now = localUsed();
         var before = state.lastLocal;
         state.lastLocal = now;
@@ -271,6 +378,7 @@
   var api = { refreshServerUsage: refreshServerUsage,
               applyServerUsage: applyServerUsage,
               syncLogToServer: syncLogToServer,
+              logAccountReport: logAccountReport,
               openBillingPortal: openBillingPortal,
               portalErrorText: portalErrorText,
               init: init, _state: state };

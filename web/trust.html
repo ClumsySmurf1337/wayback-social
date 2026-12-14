@@ -7,9 +7,8 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="/favicon-apex.svg">
 <!-- Static copy uses the umbrella brand ArchiveCheck (docs/naming-v2.md).
-  This is a policy page, not a search surface: it is intentionally NOT
-  run through branding.js or the SSR middleware, so its title and
-  headings stay the same on every subdomain. -->
+  This is a policy page, not a search surface: branding.js + SSR middleware theme it per subdomain and swap
+  the brand name in the title/footer; page copy stays the same. -->
 <title>Trust &amp; safety — ArchiveCheck</title>
 <meta name="description" content="What ArchiveCheck does and doesn't do. Public archived posts only. No DMs, no location, no monitoring, no face recognition, no verdicts.">
 <meta name="robots" content="index, follow">
@@ -31,7 +30,8 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebPage","name":"Trust & safety — ArchiveCheck","description":"What ArchiveCheck does and doesn't do. Public archived posts only. No DMs, no location, no monitoring, no face recognition, no verdicts.","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/trust"}
 </script>
-<link rel="stylesheet" href="site.css?v=20261214m">
+<link rel="stylesheet" href="site.css?v=20261214n">
+<script src="branding.js?v=20261214n"></script>
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -115,8 +115,8 @@
     <p class="muted">We cannot delete posts from public web archives — those are run by their own operators. We can remove our own pages and links that point at them.</p>
   </section>
 </main>
-<footer>ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.</footer>
-<script src="config.js?v=20261214m"></script>
-<script src="analytics.js?v=20261214m"></script>
+<footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
+<script src="config.js?v=20261214n"></script>
+<script src="analytics.js?v=20261214n"></script>
 </body>
 </html>

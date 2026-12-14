@@ -74,6 +74,7 @@ const HTML_PATHS = new Set([
   "/pricing.html", "/pricing", "/research.html", "/research",
   "/trust.html", "/trust", "/404.html", "/404",
   "/sample.html", "/sample",
+  "/terms.html", "/terms", "/privacy.html", "/privacy",
   "/guides", "/guides/", "/guides/index.html",
 ]);
 const PAGE_TITLES = {
@@ -277,11 +278,15 @@ export async function onRequest(context) {
       .on('link[rel="canonical"]', new SetAttr("href", brand.canonical))
       .on('meta[property="og:url"]', new SetAttr("content", brand.canonical));
   }
+  // Footer brand line on every branded page (span only, so the
+  // operator + Terms/Privacy links survive); index also gets the
+  // wordmark/tagline. Legacy pages without the span keep the old
+  // whole-footer swap on the index only.
+  rewriter.on("[data-brand-footer]", new SetText(brand.footer));
   if (isIndex) {
     rewriter
       .on("h1", new SetText(brand.wordmarkHtml, true))
-      .on(".sub", new SetText(brand.tagline))
-      .on("footer", new SetText(brand.footer));
+      .on(".sub", new SetText(brand.tagline));
   }
   return rewriter.transform(response);
 }

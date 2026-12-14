@@ -5,7 +5,10 @@
 // soonest; passes.reports_used, migration 0007), then the Studio
 // subscription's monthly allowance
 // (subscriptions.reports_used_period, migration 0006, lazy
-// calendar-month roll via ./subscription.js reportsAllowance).
+// calendar-month roll via ./subscription.js reportsAllowance),
+// then a linked one-time Studio licence's 10 total
+// (licences.reports_used) — account-first buyers may have no key
+// stored in the browser, so the account path must see it too.
 // GET returns the combined {used, included, remaining} plus a
 // per-source breakdown ({pass, subscription}); POST
 // {idempotency_key} consumes one from the first source with
@@ -75,11 +78,35 @@ async function accountAllowance(env, session, nowSec) {
   const subAllow = subRow ? reportsAllowance(subRow, now) : null;
   const sub = subRow ? { row: subRow, ...subAllow } : null;
 
-  const included = (pass ? pass.included : 0) + (sub ? sub.included : 0);
-  const used = (pass ? pass.used : 0) + (sub ? sub.used : 0);
+  // Linked one-time licence (Studio = 10 total, others 0).
+  let licence = null;
+  try {
+    const user = await env.DB.prepare(
+      "SELECT licence_key_hash FROM users WHERE clerk_user_id = ?"
+    ).bind(session.userId).first();
+    if (user && user.licence_key_hash) {
+      const lic = await env.DB.prepare(
+        "SELECT tier, status, reports_used FROM licences WHERE key_hash = ?"
+      ).bind(user.licence_key_hash).first();
+      if (lic && lic.status === "active") {
+        const inc = lic.tier === "studio" || lic.tier === "bundle" ? 10 : 0;
+        licence = { hash: user.licence_key_hash, tier: lic.tier,
+          included: inc, used: lic.reports_used || 0,
+          remaining: Math.max(0, inc - (lic.reports_used || 0)) };
+      }
+    }
+  } catch (e) {
+    if (!/no such table/i.test(e?.message || "")) throw e;
+  }
+
+  const included = (pass ? pass.included : 0) + (sub ? sub.included : 0)
+    + (licence ? licence.included : 0);
+  const used = (pass ? pass.used : 0) + (sub ? sub.used : 0)
+    + (licence ? licence.used : 0);
   return {
-    now, pass, sub,
-    tier: maxTier(passRow ? passRow.tier : "free", subRow ? subRow.tier : "free"),
+    now, pass, sub, licence,
+    tier: maxTier(maxTier(passRow ? passRow.tier : "free",
+      subRow ? subRow.tier : "free"), licence ? licence.tier : "free"),
     used, included, remaining: Math.max(0, included - used),
   };
 }
@@ -93,6 +120,12 @@ function accountCounts(allow) {
     status: "active",
     source: "server",
     pass: allow.pass ? passState(allow.pass.row, allow.now) : null,
+    licence: allow.licence ? {
+      tier: allow.licence.tier,
+      reports_included: allow.licence.included,
+      reports_used: allow.licence.used,
+      reports_remaining: allow.licence.remaining,
+    } : null,
     subscription: allow.sub ? {
       tier: allow.sub.row.tier,
       status: allow.sub.row.status,
@@ -137,7 +170,8 @@ export async function handleAccountPost(env, token, idem, { json }) {
   if (seen) return json({ ok: true, ...c, verified: true, duplicate: true });
   // Pass first (expires soonest), then the Studio sub month.
   const source = allow.pass && allow.pass.remaining > 0 ? "pass"
-    : allow.sub && allow.sub.remaining > 0 ? "subscription" : null;
+    : allow.sub && allow.sub.remaining > 0 ? "subscription"
+    : allow.licence && allow.licence.remaining > 0 ? "licence" : null;
   if (!source) {
     const error = allow.included === 0
       ? "no evidence reports included on this account — a Sample/Taster/Week Pro pass includes 1, Studio includes 10"
@@ -146,6 +180,7 @@ export async function handleAccountPost(env, token, idem, { json }) {
   }
   const ownerRef = source === "pass"
     ? "pass:" + allow.pass.row.id
+    : source === "licence" ? allow.licence.hash
     : "sub:" + (allow.sub.row.stripe_subscription_id || allow.sub.row.id);
   const claimed = await env.DB.prepare(
     "INSERT OR IGNORE INTO evidence_report_logs (idempotency_key, key_hash, created_at) VALUES (?, ?, ?)"
@@ -166,6 +201,11 @@ export async function handleAccountPost(env, token, idem, { json }) {
        WHERE id = ? AND status = 'active' AND expires_at > ?
          AND reports_used < reports_included`
     ).bind(allow.pass.row.id, allow.now).run();
+  } else if (source === "licence") {
+    updated = await env.DB.prepare(
+      `UPDATE licences SET reports_used = reports_used + 1
+       WHERE key_hash = ? AND status = 'active' AND reports_used < ?`
+    ).bind(allow.licence.hash, allow.licence.included).run();
   } else {
     updated = await env.DB.prepare(
       `UPDATE subscriptions
@@ -189,6 +229,8 @@ export async function handleAccountPost(env, token, idem, { json }) {
   if (source === "pass") {
     allow.pass.used += 1; allow.pass.remaining -= 1;
     allow.pass.row = { ...allow.pass.row, reports_used: allow.pass.used };
+  } else if (source === "licence") {
+    allow.licence.used += 1; allow.licence.remaining -= 1;
   } else {
     allow.sub.used += 1; allow.sub.remaining -= 1;
   }

@@ -69,7 +69,7 @@ function esc(s) {
 var WS_OSINT = { rows: [], nets: [], meta: null, diffRows: null };
 
 function currentCapsLocal() {
-  try { return currentCaps(); } catch (e) { return { archive_limit: 25, batch_targets: 3 }; }
+  try { return currentCaps(); } catch (e) { return { archive_limit: 10, batch_targets: 1 }; } // pricing.yaml free limits
 }
 function setOsintRows(rows, nets, meta) {
   WS_OSINT.rows = rows; WS_OSINT.nets = nets; WS_OSINT.meta = meta;
@@ -160,7 +160,7 @@ async function runBatch() {
   const limit = Math.min(parseInt($("batch-limit").value) || 20, caps.archive_limit);
   let targets = parsed.targets;
   if (targets.length > caps.batch_targets) {
-    $("batch-status").textContent = "Your tier runs " + caps.batch_targets + " batch targets at a time — running the first " + caps.batch_targets + " of " + targets.length + ".";
+    $("batch-status").textContent = "Your plan runs " + caps.batch_targets + " handles at a time — running the first " + caps.batch_targets + " of " + targets.length + ".";
     targets = targets.slice(0, caps.batch_targets);
   } else {
     if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();

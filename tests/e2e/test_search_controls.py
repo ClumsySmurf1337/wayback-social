@@ -88,7 +88,7 @@ def test_free_search_via_proxy_with_date_range(page, dev_server):
     """Acceptance core: free, signed-out, dated search, real rows."""
     goto_dev(page)
     assert page.evaluate("localStorage.getItem('ws_licence')") is None
-    assert "Free tier" in page.locator("#tier-badge").inner_text()
+    assert "Free plan" in page.locator("#tier-badge").inner_text()
     page.locator("#handle").fill("jack")
     page.locator("#network").select_option("x")
     set_dates(page)

@@ -212,11 +212,19 @@ export function subscriptionPlan(sub, env) {
     || (mapped && mapped.period)
     || normalizePeriod(price?.recurring?.interval)
     || "month";
+  let currentPeriodEnd = sub?.current_period_end || item?.current_period_end || null;
+  // Immediate cancellation (deleted / canceled now, not at period
+  // end): entitlement ends at canceled_at, even though Stripe
+  // leaves current_period_end at the would-be period end.
+  if (mapStripeStatus(sub?.status) === "canceled" && sub?.canceled_at
+      && !sub?.cancel_at_period_end) {
+    currentPeriodEnd = Math.min(currentPeriodEnd || sub.canceled_at, sub.canceled_at);
+  }
   return {
     tier: tier === "topup" ? null : tier,
     billingPeriod: period,
     priceId: price?.id || null,
-    currentPeriodEnd: sub?.current_period_end || item?.current_period_end || null,
+    currentPeriodEnd,
   };
 }
 

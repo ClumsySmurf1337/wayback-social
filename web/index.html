@@ -33,9 +33,9 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ArchiveCheck","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Windows, macOS, Linux","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"9","priceCurrency":"USD","name":"Starter"},{"@type":"Offer","price":"19","priceCurrency":"USD","name":"Pro Pack"},{"@type":"Offer","price":"49","priceCurrency":"USD","name":"Studio"},{"@type":"Offer","price":"59","priceCurrency":"USD","name":"All-in Bundle"},{"@type":"Offer","price":"15","priceCurrency":"USD","name":"Text-fetch top-up (500 credits)"}],"description":"Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+."}
 </script>
-<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261214m">
-<link rel="stylesheet" href="site.css?v=20261214m">
-<script src="branding.js?v=20261214m"></script>
+<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261214n">
+<link rel="stylesheet" href="site.css?v=20261214n">
+<script src="branding.js?v=20261214n"></script>
 </head>
 <body data-brand-page="full">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -56,8 +56,8 @@
 <header>
   <h1>Archive<span>Check</span></h1>
   <p class="sub">Check the archive before you trust the profile.</p>
-  <p class="muted">Billions of archived captures across 14 networks, merged into one dated list.</p>
-  <div class="meta-row"><span class="pill" id="tier-badge">Free tier — 10 captures/search</span><a href="sample.html">Sample report</a><a href="pricing.html">Upgrade</a><span id="auth-area"><span class="muted">Sign-in loading…</span></span></div>
+  <p class="muted">Archived posts from 14 networks, merged into one dated list — including deleted ones.</p>
+  <div class="meta-row"><span class="pill" id="tier-badge">Free plan — 10 captures per search</span><a href="sample.html">Sample report</a><a href="pricing.html">Upgrade</a><span id="auth-area"><span class="muted">Sign-in loading…</span></span></div>
 </header>
 <main id="main">
   <section class="card" id="search">
@@ -76,7 +76,7 @@
     </div>
     <div id="tab-url" role="tabpanel" aria-labelledby="stab-url" tabindex="0" hidden>
       <div><label for="post-url">Single post URL — check one post, any network</label><input id="post-url" placeholder="https://x.com/jack/status/20" autocomplete="off"></div>
-      <p class="muted">The network is detected from the link. Works on every plan; only the captures-per-search cap applies (Free: 10).</p>
+      <p class="muted">The network is detected from the link. Works on every plan; only the captures-per-search limit applies (Free: 10).</p>
     </div>
     <div id="tab-keyword" role="tabpanel" aria-labelledby="stab-keyword" tabindex="0" hidden>
       <div><label for="keyword">Keyword — full-text search (Pro)</label><input id="keyword" placeholder="e.g. twttr"></div>
@@ -95,7 +95,7 @@
       <p class="muted">All-network search checks all 14 networks on every plan; Free shows results from 2 networks, Starter 7, Pro / Studio all 14.</p>
     </details>
     <p><button class="btn" id="go" class="btn-block">Search archive</button></p>
-    <p class="muted">Free, no account · single network usually 20–120s · all networks usually a few minutes, slow ones capped at 90s each · nothing uploaded · the person searched is never notified</p>
+    <p class="muted">Free, no account · single network usually 20–120s · all networks usually a few minutes, slow networks time out at 90s each · the person searched is never notified</p>
     <div id="turnstile-widget"></div>
     <div id="job-progress" hidden>
       <div id="job-bar" role="progressbar" aria-label="Search progress" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="job-fill"></div></div>
@@ -120,8 +120,8 @@
 
   <section class="card" aria-label="How it works">
     <div class="steps">
-      <div class="step"><b><span>1.</span> Search a handle — or paste one post URL</b><p>Pick a network and a handle, or paste a full post URL to check that one post. No account, nothing uploaded.</p></div>
-      <div class="step"><b><span>2.</span> The index is checked, results merged</b><p>Our index runs every check together; the same capture found twice shows once. Caps apply to the merged list.</p></div>
+      <div class="step"><b><span>1.</span> Search a handle — or paste one post URL</b><p>Pick a network and a handle, or paste a full post URL to check that one post. No account needed.</p></div>
+      <div class="step"><b><span>2.</span> The index is checked, results merged</b><p>Our index runs every check together; the same capture found twice shows once. Plan limits apply to the merged list.</p></div>
       <div class="step"><b><span>3.</span> Export, or build an evidence pack</b><p>Download CSV (Free) or JSON (Starter+), or build a dated evidence pack from the results — on the <a href="research.html">Research tools</a> page.</p></div>
     </div>
   </section>
@@ -138,39 +138,39 @@
   </section>
 </main>
 <nav class="footernav"><a href="sample.html">Sample report</a> · <a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a> · <a href="dashboard.html">My dashboard</a></nav>
-<footer>ArchiveCheck · Research / OSINT tool. Public archived posts only. Found ≠ guilty. Not found ≠ not real.</footer>
+<footer><span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span><br>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></footer>
 
 <dialog id="dlg"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></dialog>
 <dialog id="auth-modal"><div id="auth-mount"></div><p><button class="btn2" onclick="document.getElementById('auth-modal').close()">Close</button></p></dialog>
 
-<script src="config.js?v=20261214m"></script>
-<script src="runtime-config.js?v=20261214m"></script>
-<script src="analytics.js?v=20261214m"></script>
-<script src="licence.js?v=20261214m"></script>
-<script src="state.js?v=20261214m"></script>
-<script src="vendor/flatpickr/flatpickr.min.js?v=20261214m"></script>
-<script src="search-job.js?v=20261214m"></script>
-<script src="turnstile.js?v=20261214m"></script>
-<script src="auth.js?v=20261214m"></script>
-<script src="auth-ui.js?v=20261214m"></script>
-<script src="api-auth.js?v=20261214m"></script>
-<script src="url-alias.js?v=20261214m"></script>
-<script src="url-mode.js?v=20261214m"></script>
-<script src="console-fetch.js?v=20261214m"></script>
-<script src="console.js?v=20261214m"></script>
-<script src="render-rows.js?v=20261214m"></script>
-<script src="results-tabs.js?v=20261214m"></script>
-<script src="datepickers.js?v=20261214m"></script>
-<script src="presets-ui.js?v=20261214m"></script>
-<script src="modes.js?v=20261214m"></script>
-<script src="arquivo-parse.js?v=20261214m"></script>
-<script src="arquivo.js?v=20261214m"></script>
-<script src="ghostarchive.js?v=20261214m"></script>
-<script src="commoncrawl.js?v=20261214m"></script>
-<script src="live-check.js?v=20261214m"></script>
-<script src="evidence-usage.js?v=20261214m"></script>
-<script src="citations.js?v=20261214m"></script>
-<script src="zip-store.js?v=20261214m"></script>
-<script src="evidence-pack.js?v=20261214m"></script>
+<script src="config.js?v=20261214n"></script>
+<script src="runtime-config.js?v=20261214n"></script>
+<script src="analytics.js?v=20261214n"></script>
+<script src="licence.js?v=20261214n"></script>
+<script src="state.js?v=20261214n"></script>
+<script src="vendor/flatpickr/flatpickr.min.js?v=20261214n"></script>
+<script src="search-job.js?v=20261214n"></script>
+<script src="turnstile.js?v=20261214n"></script>
+<script src="auth.js?v=20261214n"></script>
+<script src="auth-ui.js?v=20261214n"></script>
+<script src="api-auth.js?v=20261214n"></script>
+<script src="url-alias.js?v=20261214n"></script>
+<script src="url-mode.js?v=20261214n"></script>
+<script src="console-fetch.js?v=20261214n"></script>
+<script src="console.js?v=20261214n"></script>
+<script src="render-rows.js?v=20261214n"></script>
+<script src="results-tabs.js?v=20261214n"></script>
+<script src="datepickers.js?v=20261214n"></script>
+<script src="presets-ui.js?v=20261214n"></script>
+<script src="modes.js?v=20261214n"></script>
+<script src="arquivo-parse.js?v=20261214n"></script>
+<script src="arquivo.js?v=20261214n"></script>
+<script src="ghostarchive.js?v=20261214n"></script>
+<script src="commoncrawl.js?v=20261214n"></script>
+<script src="live-check.js?v=20261214n"></script>
+<script src="evidence-usage.js?v=20261214n"></script>
+<script src="citations.js?v=20261214n"></script>
+<script src="zip-store.js?v=20261214n"></script>
+<script src="evidence-pack.js?v=20261214n"></script>
 </body>
 </html>

@@ -6,7 +6,11 @@
 // revoked/refunded licences are refused here so both endpoints
 // enforce identically. The raw key is never stored or logged.
 import { verifyKey, keyHash } from "./dp2.js";
-import { SUSPENDED_ERROR, suspensionForKey } from "./suspension.js";
+import {
+  SUSPENDED_ERROR, isUserSuspended, suspensionForKey,
+} from "./suspension.js";
+import { effectiveTier, maxTier } from "./subscription.js";
+import { activePass, claimPasses } from "./passes.js";
 import { bearerToken, verifyClerkSession } from "./clerk-session.js";
 
 export async function resolvePackOwner(env, request, bodyKey) {
@@ -28,14 +32,42 @@ export async function resolvePackOwner(env, request, bodyKey) {
     } catch (e) {
       return { error: e.message || "sign in first", status: e.status || 401 };
     }
+    if (await isUserSuspended(env.DB, {
+      clerkUserId: session.userId, email: session.email,
+    })) {
+      return { error: SUSPENDED_ERROR, status: 403, valid: false, tier: null };
+    }
     const user = await env.DB.prepare(
       "SELECT tier, licence_key_hash FROM users WHERE clerk_user_id = ?"
     ).bind(session.userId).first();
-    if (!user || !user.licence_key_hash) {
-      return { error: "no plan linked to this account yet — cloud packs follow your plan",
-        status: 404, linked: false };
+    if (user && user.licence_key_hash) {
+      hash = user.licence_key_hash; tier = user.tier; via = "account";
+    } else {
+      // No licence: an entitled subscription or live pass is the
+      // plan (cloud-saved packs are sold with subscriptions).
+      // Owner hash is synthetic + stable per account, so
+      // list/download/upload agree without a licence row.
+      let entitled = "free";
+      try {
+        const eff = await effectiveTier(env.DB, {
+          clerkUserId: session.userId, email: session.email,
+          licenceTier: "free",
+        });
+        entitled = eff.tier;
+        await claimPasses(env.DB, {
+          clerkUserId: session.userId, email: session.email });
+        const pass = await activePass(env.DB, {
+          clerkUserId: session.userId, email: session.email });
+        if (pass) entitled = maxTier(entitled, pass.tier);
+      } catch (e) { /* missing tables: no entitlement */ }
+      if (entitled === "free") {
+        return { error: "no plan linked to this account yet — cloud packs follow your plan",
+          status: 404, linked: false };
+      }
+      hash = await keyHash("account:" + session.userId);
+      tier = entitled; via = "account";
+      return { hash, tier, via };
     }
-    hash = user.licence_key_hash; tier = user.tier; via = "account";
   } else {
     return { error: "sign in first — no session token or key sent", status: 401 };
   }

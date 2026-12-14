@@ -97,9 +97,13 @@
   --control-h:44px;--shadow-sm:0 2px 10px rgba(0,0,0,.08);
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html{scroll-behavior:smooth;background:var(--bg)}
-body{font-size:15.5px;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  background:radial-gradient(900px 420px at 50% -120px,var(--glow),transparent 65%),var(--bg);
+body{font-size:15.5px;margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  /* Flat brand background on every host (apex light, sub-brands
+   * dark). The old radial accent glow read as a royal-blue curved
+   * band over a mismatched page background (John, 2026-12-14). */
+  background:var(--bg);
   color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;
   overflow-wrap:break-word}
 a{color:var(--accent);text-underline-offset:2px}
@@ -403,3 +407,26 @@ dialog::backdrop{background:rgba(10,14,24,.6)}
 /* Skip link: hidden until keyboard focus */
 .skip-link{position:absolute;left:-9999px;top:0;background:var(--brand);color:var(--ink);padding:10px 16px;z-index:60;border-radius:0 0 10px 0;font-weight:600}
 .skip-link:focus{left:0}
+
+/* --- Component polish: Bootstrap 5.3 + TailAdmin patterns ---
+ * Patterns only (both MIT; no framework, no copied assets/code):
+ * Bootstrap card/badge/button/form/table structure + TailAdmin
+ * admin KPI tiles, quiet sidebar-style nav, soft shadows.
+ * Vanilla CSS on brand tokens so all 5 hosts stay coherent. */
+.card,.plan{box-shadow:var(--shadow-sm)}
+.card h2,.card h3{letter-spacing:-.01em}
+.stats>div{background:var(--card);box-shadow:var(--shadow-sm);
+  border-radius:var(--radius);padding:16px}
+.stats b{font-size:26px}
+.pill,.badge{border-radius:999px}
+.btn,.btn2,button{border-radius:var(--radius-s)}
+.btn{box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.btn:active,.btn2:active{transform:translateY(1px)}
+input,select,textarea{background:var(--card)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75}
+table th{font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+tbody tr:hover{background:var(--card2)}
+.topnav{box-shadow:0 1px 0 var(--line)}
+footer{border-top:1px solid var(--line);margin-top:24px}
+.footernav{border-top:1px solid var(--line);margin-top:24px}
+.footernav+footer{border-top:0;margin-top:0}
