@@ -41,7 +41,7 @@ navbar/collapse components — no TailAdmin code/assets copied.
 | Buttons/badges/forms/tables/alerts/progress/accordion/list-group/pagination/modal dialogs | Bootstrap 5.3.9 | complete, accessible, data-bs driven |
 | Pricing cards | Bootstrap card + badge + btn | consistent with forms/nav |
 
-Asset version `20261214p`. Screenshots: desktop+mobile, all main pages
+Asset version `20261214q`. Screenshots: desktop+mobile, all main pages
 + all 5 brands (local Playwright, no horizontal overflow).
 
 ## Bootstrap 6.0.0-alpha.2 evaluated — staying on 5.3.9 stable
@@ -50,7 +50,7 @@ risk, demos are starter/Sass/ESM/color-modes/icons/bundler templates).
 Production money/auth site: pin stable 5.3.9 vendored exact; revisit 6
 at beta/stable, demos as templates then. No alpha in prod.
 
-## Demo-grade element pass (asset 20261214p, John screenshot)
+## Demo-grade element pass (asset 20261214q, John screenshot)
 Element-by-element vs Bootstrap 5.3.9 demos / Bootstrap 6 alpha demos /
 TailAdmin: toggler 40px right (was huge, left), hero once (h1 = brand
 hero line, nav keeps wordmark, card = "Search the archive"), meta-row
