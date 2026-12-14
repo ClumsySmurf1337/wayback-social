@@ -73,6 +73,7 @@ const HTML_PATHS = new Set([
   "/", "/index.html", "/dashboard.html", "/dashboard",
   "/pricing.html", "/pricing", "/research.html", "/research",
   "/trust.html", "/trust", "/404.html", "/404",
+  "/sample.html", "/sample",
   "/guides", "/guides/", "/guides/index.html",
 ]);
 const PAGE_TITLES = {
