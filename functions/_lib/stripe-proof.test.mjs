@@ -1,0 +1,14 @@
+import assert from "node:assert";
+import { createProofSession } from "./stripe-proof.js";
+let calls=[];
+globalThis.fetch=async(url,init)=>{calls.push([url,new URLSearchParams(init.body)]);
+ return {ok:true,status:200,json:async()=>url.endsWith('/coupons')?{id:'coupon_1'}:{id:'cs_1',url:'https://checkout.stripe.com/x',amount_total:0,livemode:true,expires_at:123}}};
+const r=await createProofSession({STRIPE_SECRET_KEY:'sk_x',APP_URL:'https://example.com'},{email:'a@b.com',clerkUserId:'user_1',priceId:'price_1',productId:'prod_1',now:1000});
+assert.equal(r.amount_total,0);
+assert.equal(calls[0][1].get('percent_off'),'100');
+assert.equal(calls[0][1].get('max_redemptions'),'1');
+assert.equal(calls[0][1].get('applies_to[products][0]'),'prod_1');
+assert.equal(calls[1][1].get('discounts[0][coupon]'),'coupon_1');
+assert.equal(calls[1][1].get('metadata[kind]'),'sample');
+assert.equal(calls[1][1].has('allow_promotion_codes'),false);
+console.log('stripe-proof tests pass');

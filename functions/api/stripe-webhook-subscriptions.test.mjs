@@ -41,7 +41,7 @@ function subCheckoutEvent(eventId, overrides = {}) {
       object: {
         id: "cs_sub_1", mode: "subscription", payment_status: "paid",
         customer: "cus_test123", subscription: "sub_test123",
-        customer_details: { email: "buyer@example.com" },
+        customer_details: { email: "buyer@example.com" }, payment_status: "paid",
         metadata: { tier: "pro", billing_period: "month", clerk_user_id: "user_abc123" },
         ...overrides,
       },
@@ -338,7 +338,7 @@ test("one-time checkout with clerk id zero-paste links the licence", async () =>
       object: {
         id: "cs_once_1", mode: "payment", customer: "cus_test123",
         payment_intent: "pi_once_1",
-        customer_details: { email: "buyer@example.com" },
+        customer_details: { email: "buyer@example.com" }, payment_status: "paid",
         metadata: { tier: "pro", clerk_user_id: "user_abc123" },
       },
     },
