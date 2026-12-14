@@ -32,8 +32,10 @@ function json(obj, status) {
     status: status || 200,
     headers: {
       "content-type": "application/json",
-      // Env vars change on deploy; never serve a stale key set.
-      "cache-control": "no-store",
+      // Public keys only; short cache so every page load is not a
+      // Function invocation (cost audit 2026-12-14). Env changes
+      // take effect within a minute.
+      "cache-control": "public, max-age=60",
     },
   });
 }

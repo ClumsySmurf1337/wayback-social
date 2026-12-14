@@ -231,7 +231,7 @@ export async function onRequest(context) {
     headers.set(k, v);
   }
   headers.set("content-type", "application/json");
-  headers.set("cache-control", "public, max-age=300");
+  headers.set("cache-control", rows.length ? "public, max-age=300" : "no-store");
   return new Response(JSON.stringify([CDX_HEADER, ...rows]), {
     status: 200,
     headers,

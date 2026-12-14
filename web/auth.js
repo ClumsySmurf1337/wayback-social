@@ -189,7 +189,10 @@
     } : null;
     state.status = state.user ? "signed-in" : "signed-out";
     if (state.user) {
-      fetchLinkedTier().catch(function () {});
+      var uid = state.user.id;
+      fetchLinkedTier().then(function () {
+        if (state.user && state.user.id === uid) notifyChange();
+      }).catch(function () {});
     } else {
       clearAccountCache();
     }
@@ -220,7 +223,12 @@
     });
     var data = null;
     try { data = await res.json(); } catch (e) {}
-    if (!res.ok || !data || (!data.linked && !data.subscription && !data.pass)) {
+    if (!res.ok || !data) {
+      // Transient server/network errors must not wipe a paid plan.
+      if (res.status === 401 || res.status === 403) clearAccountCache();
+      return { linked: false, tier: null };
+    }
+    if (!data.linked && !data.subscription && !data.pass) {
       clearAccountCache();
       return { linked: false, tier: null };
     }

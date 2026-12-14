@@ -250,6 +250,8 @@ async function checkNetwork(net, id, limit, from, to, signal, timeoutMs){
 // Free 2, Starter 7, Pro/Studio all. Locked networks contribute
 // only an aggregate count teaser — no rows, names or samples leak
 // into the DOM, saved rows or exports.
+function escBroad(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function safeBroadHref(u){return /^https?:\/\//i.test(String(u||""))?escBroad(u):"#";}
 function splitBroad(perNet, showMax){
   const found = perNet.filter(p => p.count);
   return { found, visible: found.slice(0, showMax), locked: found.slice(showMax) };
@@ -296,17 +298,17 @@ async function searchBroad(id, limit, from, to){
           const ts = r[1], orig = r[2];
           const src = (p.sampleSources || [])[p.samples.indexOf(r)] || "wayback";
           const snap = (typeof archiveLink === "function") ? archiveLink(src, ts, orig, r[7]) : "https://web.archive.org/web/" + ts + "/" + orig;
-          return `<tr><td>${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}</td>` +
-            `<td><a href="${orig}" target="_blank" rel="noopener">${orig}</a></td>` +
-            `<td><a href="${snap}" target="_blank" rel="noopener">Archived snapshot</a></td>` +
-            `<td>${r[4] || ""} · ${r[3] || ""}</td></tr>`;
+          return `<tr><td>${escBroad(ts.slice(0,4))}-${escBroad(ts.slice(4,6))}-${escBroad(ts.slice(6,8))} ${escBroad(ts.slice(8,10))}:${escBroad(ts.slice(10,12))}</td>` +
+            `<td><a href="${safeBroadHref(orig)}" target="_blank" rel="noopener">${escBroad(orig)}</a></td>` +
+            `<td><a href="${safeBroadHref(snap)}" target="_blank" rel="noopener">Archived snapshot</a></td>` +
+            `<td>${escBroad(r[4] || "")} · ${escBroad(r[3] || "")}</td></tr>`;
         }).join("");
         return `<h3>${NETWORKS[p.net].name} — ${p.count} capture${p.count === 1 ? "" : "s"}${p.count > SAMPLES_PER_NETWORK ? ` (showing ${p.samples.length})` : ""}</h3>` +
           `<div style="overflow-x:auto"><table><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Archived snapshot</th><th scope="col">Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
       }).join("") ||
       (locked.length
         ? `<p class="muted">🔒 ${lockedCount} captures found on ${locked.length} more networks — upgrade to see them (Starter shows 7 networks, Pro all 14).</p>`
-        : `<p class="muted">No captures found for @${id} on any of the ${nets.length} networks checked. Check the spelling, or widen the range (🔒 all-time: Starter+) — some networks are barely archived.</p>`);
+        : `<p class="muted">No captures found for @${escBroad(id)} on any of the ${nets.length} networks checked. Check the spelling, or widen the range (🔒 all-time: Starter+) — some networks are barely archived.</p>`);
     }
     if (br && visible.length && locked.length) {
       br.innerHTML += `<div class="locked-stack"><p>🔒 <b>${lockedCount} more captures</b> on ${locked.length} more networks — Starter shows 7 networks, Pro shows all 14. <a href="pricing.html">See plans</a></p></div>`;

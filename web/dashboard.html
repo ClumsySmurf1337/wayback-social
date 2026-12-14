@@ -10,8 +10,8 @@
 <meta name="description" content="Your ArchiveCheck dashboard: plan, usage this month and search history. History stays on this device; your plan follows your account.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://deletedproof.northforgelabs.dev/dashboard">
-<link rel="stylesheet" href="site.css?v=20261212g">
-<script src="branding.js?v=20261212g"></script>
+<link rel="stylesheet" href="site.css?v=20261214h">
+<script src="branding.js?v=20261214h"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -87,16 +87,16 @@
 <nav style="max-width:1020px;margin:0 auto;padding:8px 20px 0;color:var(--muted);font-size:13px"><a href="trust.html">Trust &amp; safety</a> · <a href="guides/index.html">Guides</a> · <a href="index.html">Search</a></nav>
 <footer>ArchiveCheck · Local-first dashboard. Your history stays on your device.</footer>
 
-<script src="config.js?v=20261212g"></script>
-<script src="runtime-config.js?v=20261212g"></script>
-<script src="analytics.js?v=20261212g"></script>
-<script src="licence.js?v=20261212g"></script>
-<script src="evidence-usage.js?v=20261212g"></script>
-<script src="dashboard-server.js?v=20261212g"></script>
-<script src="auth.js?v=20261212g"></script>
-<script src="credits-ui.js?v=20261212g"></script>
-<script src="packs-ui.js?v=20261212g"></script>
-<script src="auth-ui.js?v=20261212g"></script>
+<script src="config.js?v=20261214h"></script>
+<script src="runtime-config.js?v=20261214h"></script>
+<script src="analytics.js?v=20261214h"></script>
+<script src="licence.js?v=20261214h"></script>
+<script src="evidence-usage.js?v=20261214h"></script>
+<script src="dashboard-server.js?v=20261214h"></script>
+<script src="auth.js?v=20261214h"></script>
+<script src="credits-ui.js?v=20261214h"></script>
+<script src="packs-ui.js?v=20261214h"></script>
+<script src="auth-ui.js?v=20261214h"></script>
 <script>
 // Dashboard account card (auth.js / auth-ui.js must have loaded).
 // Signed out: shows Sign in / Sign up buttons. Signed in: shows the
@@ -340,11 +340,12 @@ function render(){
   let history = [];
   try { history = JSON.parse(localStorage.getItem("ws_history") || "[]"); } catch(e) {}
   const tb = document.querySelector("#history tbody");
+  const escH = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   tb.innerHTML = history.map(h =>
-    `<tr><td>${(h.at || "").slice(0, 10)} ${(h.at || "").slice(11, 16)}</td>` +
-    `<td>${h.network || ""}</td>` +
-    `<td><a href="index.html?network=${encodeURIComponent(h.network || "")}&handle=${encodeURIComponent(h.handle || "")}">${/^https?:\/\//.test(h.handle || "") ? (h.handle || "") : "@" + (h.handle || "")}</a></td>` +
-    `<td>${h.captures == null ? "—" : h.captures}</td></tr>`).join("");
+    `<tr><td>${escH((h.at || "").slice(0, 10))} ${escH((h.at || "").slice(11, 16))}</td>` +
+    `<td>${escH(h.network || "")}</td>` +
+    `<td><a href="index.html?network=${encodeURIComponent(h.network || "")}&handle=${encodeURIComponent(h.handle || "")}">${escH(/^https?:\/\//.test(h.handle || "") ? (h.handle || "") : "@" + (h.handle || ""))}</a></td>` +
+    `<td>${escH(h.captures == null ? "—" : h.captures)}</td></tr>`).join("");
   $("history-empty").style.display = history.length ? "none" : "";
   // Server usage (web/dashboard-server.js): patches the evidence
   // stat to the honest combined count after every render, so a
