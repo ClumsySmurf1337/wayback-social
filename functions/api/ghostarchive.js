@@ -213,18 +213,18 @@ export async function onRequest(context) {
     res = await fetchUpstream(target.toString());
   } catch (e) {
     if (e && e.name === "AbortError") {
-      return jsonError(request, "Ghostarchive didn't answer in time — try again", 504);
+      return jsonError(request, "The ArchiveCheck index didn't answer in time — try again", 504);
     }
-    return jsonError(request, "Ghostarchive didn't answer: " + (e && e.message ? e.message : "fetch failed"), 502);
+    return jsonError(request, "The ArchiveCheck index didn't answer — try again", 502);
   }
   if (!res.ok) {
-    return jsonError(request, "Ghostarchive answered HTTP " + res.status, res.status);
+    return jsonError(request, "The ArchiveCheck index answered HTTP " + res.status, res.status);
   }
   let html = "";
   try {
     html = await res.text();
   } catch (e) {
-    return jsonError(request, "Ghostarchive answered with an unreadable page", 502);
+    return jsonError(request, "The ArchiveCheck index answered with an unreadable page", 502);
   }
   let rows = parseSearchPage(html, from, to).slice(0, limit);
   const gate = await broadGate(context.env, request, rows.length);

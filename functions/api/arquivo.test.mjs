@@ -132,7 +132,6 @@ test("CDX mode: missing url, bad mode, bad output, bad dates, bad limit -> 400",
     "?mode=cdx&url=x&to=2020-01-01",
     "?mode=cdx&url=x&limit=abc",
     "?mode=cdx&url=x&limit=0",
-    "?mode=keyword&q=jack",
     "?mode=keyword&handle=jack",
   ]) {
     const { status, body } = await call(base + q);
@@ -175,6 +174,14 @@ test("keyword mode: handle filter is a URL match, sorted oldest first", async ()
   assert.equal(body[1][2], "https://twitter.com/jack/status/20");
   assert.equal(body[1][1], "20180809180019");
   assert.equal(body[2][2], "https://example.com/about-jack");
+});
+
+test("keyword mode: no network/handle needed (handle optional filter)", async () => {
+  stubFetch();
+  const { status, body } = await call(
+    "https://example.com/api/arquivo?mode=keyword&q=jack&limit=50&licence_key=" + dp1("pro"), KEY_ENV);
+  assert.equal(status, 200);
+  assert.equal(body.length, 4); // header + all 3 items, unfiltered
 });
 
 test("keyword mode: handle is case-insensitive, @ stripped", async () => {

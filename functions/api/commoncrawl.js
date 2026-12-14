@@ -1,5 +1,5 @@
 // GET /api/commoncrawl?url=...&from=...&to=...&limit=...&crawl=...
-// Cloudflare Pages Function that proxies the Common Crawl index —
+// Cloudflare Pages Function that proxies the The ArchiveCheck index —
 // the fourth archive source for the web console (issue #8,
 // Track L). Async by design: the index is slow and flaky.
 //
@@ -248,10 +248,10 @@ export async function onRequest(context) {
     return okResponse(request, rows, gate, tierInfo.tier);
   }
   if (sawTimeout) {
-    return jsonError(request, "Common Crawl index didn't answer in time — try again", 504);
+    return jsonError(request, "The ArchiveCheck index didn't answer in time — try again", 504);
   }
   return jsonError(request, 
-    "Common Crawl index answered HTTP " + (lastStatus || 502) + " — try again",
+    "The ArchiveCheck index answered HTTP " + (lastStatus || 502) + " — try again",
     lastStatus >= 500 ? lastStatus : 502);
 }
 
