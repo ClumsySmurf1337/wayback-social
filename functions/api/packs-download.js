@@ -1,13 +1,11 @@
-// POST /api/packs-download {sha256, key?} — presigned R2 GET for a
-// pack. Auth: Clerk Bearer (account-first) or DP2 key in body.
-// pack this licence previously uploaded (pack_uploads ledger,
-// migration 0011). Ownership is the ledger row: the object key is
-// read from D1, never supplied by the client, so one licence cannot
-// presign another licence's pack. 15-minute URL, same TTL as upload.
-// Suspended/revoked licences refused like packs-upload.
+// POST /api/packs-download {sha256, key?} — streams the pack ZIP
+// via the PACKS R2 binding directly (no presigned URL, no R2 keys).
+// Auth: Clerk Bearer (account-first) or DP2 key in body. Ownership
+// is the pack_uploads ledger row: object key read from D1, never
+// client-supplied. Suspended/revoked refused (pack-auth.js).
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { resolvePackOwner } from "../_lib/pack-auth.js";
-import { presignPut, ensurePackTable, URL_TTL_SECONDS } from "./packs-upload.js";
+import { ensurePackTable } from "./packs-upload.js";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -31,23 +29,21 @@ export async function onRequest(context) {
   }
   const owner = await resolvePackOwner(env, request, body?.key);
   if (owner.error) return json(owner, owner.status);
-  const hash = owner.hash;
   await ensurePackTable(env.DB);
   const pack = await env.DB.prepare(
     "SELECT object_key, size, created_at FROM pack_uploads WHERE key_hash = ? AND sha256 = ?")
-    .bind(hash, sha256).first();
+    .bind(owner.hash, sha256).first();
   if (!pack) return json({ error: "no pack with that sha256 for this licence" }, 404);
-  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } = env;
-  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY) {
-    return json({ error: "R2 not configured — download unavailable" }, 503);
+  if (!env.PACKS) return json({ error: "pack storage not configured — download unavailable" }, 503);
+  let object;
+  try { object = await env.PACKS.get(pack.object_key); } catch {
+    return json({ error: "pack storage read failed — try again" }, 503);
   }
-  const bucket = env.PACKS_BUCKET || "deletedproof-packs";
-  const downloadUrl = await presignPut({
-    accountId: R2_ACCOUNT_ID, accessKey: R2_ACCESS_KEY_ID,
-    secretKey: R2_SECRET_ACCESS_KEY, bucket,
-    objectKey: pack.object_key, method: "GET",
-  });
-  return json({ valid: true, tier: owner.tier, download_url: downloadUrl,
-    object_key: pack.object_key, size: pack.size, sha256,
-    expires_in: URL_TTL_SECONDS, method: "GET" });
+  if (!object) return json({ error: "pack file missing or expired" }, 404);
+  return new Response(object.body, { headers: {
+    "content-type": "application/zip",
+    "content-length": String(object.size ?? pack.size),
+    "content-disposition": `attachment; filename="evidence-pack-${sha256.slice(0, 8)}.zip"`,
+    "cache-control": "private, no-store",
+  } });
 }

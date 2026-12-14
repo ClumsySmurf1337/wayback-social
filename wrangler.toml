@@ -41,10 +41,7 @@ database_id = "38a206cb-5256-4ff0-b8b7-d5a06c2d4d22"
 binding = "PACKS"
 bucket_name = "deletedproof-packs"
 # (staging uses deletedproof-packs-staging on preview deploys.)
-# R2 S3 API credentials for presigning are Pages secrets, not here:
-#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, PACKS_BUCKET
-# See docs/storage-auth-plan.md §1 for the token + secrets steps and
-# the lifecycle rules (packs/free/* → 30 days, packs/paid/* → 365 days).
+# Lifecycle rules: packs/free/* → 30 days, packs/paid/* → 365 days.
 
 # Secrets (set with `npx wrangler pages secret put NAME`, never here):
 #   CLERK_PUBLISHABLE_KEY    — PUBLIC key served by /api/config
