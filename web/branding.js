@@ -368,6 +368,12 @@
       }
     } catch (e) { /* hint is cosmetic only */ }
 
+    try {
+      if (doc.querySelectorAll) doc.querySelectorAll('a[href="/dashboard.html"],a[href="/research.html"],a[href="dashboard.html"],a[href="research.html"]').forEach(function (a) {
+        if (a.classList && a.classList.add) a.classList.add("auth-in");
+        else a.className = (a.className || "") + " auth-in";
+      });
+    } catch (e) {}
     // Sidebar icons (TailAdmin shell): inline SVG per nav target,
     // injected once so every page/host shares the same icon set.
     try {
@@ -403,14 +409,22 @@
       });
       if (doc.body && !doc.querySelector(".mobile-bottom-nav")) {
         var here = (typeof window !== "undefined" && window.location.pathname) || "/";
-        var items = [["/", "Search"], ["/dashboard.html", "Dashboard"],
-                     ["/pricing.html", "Pricing"], ["/research.html", "Research"]];
+        /* John design rule: signed-out = home/sample/limited
+         * search, NO dashboard tab; signed-in = dashboard tabs.
+         * CSS shows/hides by auth state/hint. */
+        var items = [["/", "Search", ""],
+                     ["/sample.html", "Sample", "auth-out"],
+                     ["/dashboard.html", "Dashboard", "auth-in"],
+                     ["/pricing.html", "Pricing", ""],
+                     ["/research.html", "Research", "auth-in"]];
         var bar = doc.createElement("nav");
         bar.className = "mobile-bottom-nav";
         bar.setAttribute("aria-label", "Primary");
         bar.innerHTML = items.map(function (it) {
           var active = here === it[0] || (it[0] !== "/" && here.indexOf(it[0].replace(".html", "")) === 0);
-          return '<a href="' + it[0] + '"' + (active ? ' class="active" aria-current="page"' : "") + ">" + it[1] + "</a>";
+          var cls = (it[2] || "") + (active ? " active" : "");
+          return '<a href="' + it[0] + '"' + (cls ? ' class="' + cls + '"' : "") +
+            (active ? ' aria-current="page"' : "") + ">" + it[1] + "</a>";
         }).join("");
         doc.body.appendChild(bar);
       }

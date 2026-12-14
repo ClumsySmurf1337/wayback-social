@@ -692,3 +692,10 @@ header,main,.footernav,footer{min-width:0;width:100%}
 /* Quiet chrome (Linear/Stripe 2026): 1px borders over shadows */
 .card{box-shadow:none}
 .stats .kpi{box-shadow:none}
+
+/* Signed-out home-only / signed-in dashboard (John 2026-12-14) */
+html[data-auth-state="signed-out"] .auth-in,html[data-auth-state="unconfigured"] .auth-in,
+html[data-auth-hint="0"]:not([data-auth-state="signed-in"]) .auth-in,
+html[data-auth-hint="unknown"]:not([data-auth-state="signed-in"]) .auth-in{display:none!important}
+html[data-auth-state="signed-in"] .auth-out,
+html[data-auth-hint="1"]:not([data-auth-state="signed-out"]) .auth-out{display:none!important}

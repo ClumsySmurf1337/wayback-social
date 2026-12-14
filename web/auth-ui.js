@@ -69,9 +69,24 @@
     if (st.user) return "signed-in";
     return st.status === "signed-out" ? "signed-out" : "loading";
   }
+  var prevAuthState = null;
   function applyAuthGate() {
     if (typeof document === "undefined" || !document.querySelectorAll) return;
     var state = authUiState();
+    try {
+      var path = window.location.pathname || "/";
+      var gated = /^\/(dashboard|research)(\.html)?$/.test(path);
+      if (gated && state === "signed-out" && !isProdAlias()) {
+        window.location.replace("/");
+        return;
+      }
+      if (prevAuthState === "signed-out" && state === "signed-in" &&
+          (path === "/" || path === "/index.html")) {
+        window.location.href = "/dashboard.html";
+        return;
+      }
+      if (state === "signed-in" || state === "signed-out") prevAuthState = state;
+    } catch (e) {}
     try {
       document.documentElement.setAttribute("data-auth-state", state);
     } catch (e) {}
@@ -370,7 +385,8 @@
   var coreSignOut = A.signOut;
   async function signOut() {
     await coreSignOut();
-    renderAuth();
+    prevAuthState = "signed-out";
+    try { window.location.href = "/"; } catch (e) { renderAuth(); }
   }
 
   /* Re-render on auth change, and re-apply the tier caps. */
