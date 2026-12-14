@@ -74,7 +74,7 @@ export const SUBDOMAINS = ["app", "verify", "osint", "legal"];
  */
 export function isStagingHost(hostname) {
   var host = String(hostname || "").toLowerCase().replace(/:\\d+$/, "");
-  return !host || host === "localhost" || host === "127.0.0.1" || /\\.pages\\.dev$/.test(host);
+  return host === "localhost" || host === "127.0.0.1" || /^[a-z0-9-]+\\.deletedproof\\.pages\\.dev$/.test(host);
 }
 export function previewBrand(hostname, search) {
   if (!isStagingHost(hostname)) return null;

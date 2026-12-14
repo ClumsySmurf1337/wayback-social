@@ -207,10 +207,14 @@
    * Anything unknown (or bare) falls back to the umbrella (apex).
    * "www." is stripped; ports are stripped; case is ignored.
    */
+  /* Staging = localhost or a Pages *preview* host
+   * (<branch|hash>.deletedproof.pages.dev, e.g. develop.…).
+   * deletedproof.pages.dev itself is the Pages *production* alias
+   * for main, so it must never get the preview selector / ?brand=. */
   function isStagingHost(hostname) {
     var host = String(hostname || "").toLowerCase().replace(/:\d+$/, "");
-    return !host || host === "localhost" || host === "127.0.0.1" ||
-      /\.pages\.dev$/.test(host);
+    return host === "localhost" || host === "127.0.0.1" ||
+      /^[a-z0-9-]+\.deletedproof\.pages\.dev$/.test(host);
   }
   /* Staging-only brand preview: ?brand=app|verify|osint|legal|apex
    * on Pages preview / localhost. Ignored on production hosts so a
@@ -366,6 +370,30 @@
     return brand;
   }
 
+  /* Keep ?brand= across internal navigation on staging: without
+   * this, clicking Pricing/Guides/etc. drops the param and the
+   * preview silently reverts to apex. Same-origin links only;
+   * anchors, mailto/tel and external links are untouched. */
+  function persistBrandPreview(doc, hostname, search) {
+    var brand = previewBrand(hostname, search);
+    if (!brand || !doc || !doc.querySelectorAll || !doc.location) return 0;
+    var base;
+    try { base = new URL(doc.location.href); } catch (e) { return 0; }
+    var changed = 0;
+    doc.querySelectorAll("a[href]").forEach(function (a) {
+      var href = a.getAttribute && a.getAttribute("href");
+      if (!href || href.charAt(0) === "#") return;
+      var url;
+      try { url = new URL(href, base); } catch (e) { return; }
+      if (url.origin !== base.origin) return;
+      if (url.searchParams.get("brand") === brand) return;
+      url.searchParams.set("brand", brand);
+      a.setAttribute("href", url.pathname + url.search + url.hash);
+      changed += 1;
+    });
+    return changed;
+  }
+
   /* Staging brand-preview selector (Pages preview / localhost
    * only): a small labelled select that reloads with ?brand=<key>,
    * so every variant can be QA'd from one preview deploy. Never
@@ -407,6 +435,7 @@
     isStagingHost: isStagingHost,
     previewBrand: previewBrand,
     mountBrandPreview: mountBrandPreview,
+    persistBrandPreview: persistBrandPreview,
   };
 
   // Browser: expose globally and auto-apply on load.
@@ -415,6 +444,7 @@
     var boot = function () {
       applyBranding(document, window.location.hostname, window.location.search);
       mountBrandPreview(document, window.location.hostname, window.location.search);
+      persistBrandPreview(document, window.location.hostname, window.location.search);
     };
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", boot);

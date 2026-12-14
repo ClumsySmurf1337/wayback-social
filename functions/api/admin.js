@@ -15,6 +15,12 @@
 //   unsuspend_licence {key_prefix | email, reason?}
 //   status            {email} — read-only lookup: user status +
 //                     that email's licences (prefix/tier/status).
+//   brand_list        {} — site-brands registry: every brand with
+//                     source (d1|static), version, updated_at.
+//   brand_update      {brand_key, patch, reason?} — patch brand
+//                     fields in D1 (validated; see brand-registry).
+//   brand_reset       {brand_key, reason?} — delete the D1 row;
+//                     static brands.json copy takes over again.
 // No GET, no user listing — the surface stays as small as the job
 // allows. Every mutating action writes an admin_audit_log row
 // (target = Clerk id / email / key PREFIX; never a raw key, never
@@ -36,10 +42,14 @@ import {
   suspendLicence, unsuspendLicence,
 } from "../_lib/suspension.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
+import {
+  listBrands, updateBrand, resetBrand,
+} from "../_lib/brand-registry.js";
 
 const ACTIONS = [
   "suspend_user", "unsuspend_user",
   "suspend_licence", "unsuspend_licence", "status",
+  "brand_list", "brand_update", "brand_reset",
 ];
 
 function json(body, status = 200) {
@@ -179,6 +189,34 @@ export async function onRequest(context) {
       return json({ ok: false, error: "key_prefix must look like DP2-<TIER>-<prefix> (never send a full key)" }, 400);
     }
 
+    if (action === "brand_list" || action === "brand_update" || action === "brand_reset") {
+      try {
+        if (action === "brand_list") {
+          return json({ ok: true, action, brands: await listBrands(env.DB) });
+        }
+        const result = action === "brand_update"
+          ? await updateBrand(env.DB, body.brand_key, body.patch)
+          : await resetBrand(env.DB, body.brand_key);
+        // Audit best-effort: a missing audit table (0009 not applied)
+        // must not fail a brand edit that already landed.
+        try {
+          await env.DB.prepare(
+            `INSERT INTO admin_audit_log (action, target_type, target_id, reason, created_at)
+             VALUES (?, 'brand', ?, ?, ?)`,
+          ).bind(action, body.brand_key, reason, Math.floor(Date.now() / 1000)).run();
+        } catch { /* audit is best-effort here */ }
+        return json({ ok: true, action, brand_key: body.brand_key, ...result });
+      } catch (e) {
+        const msg = e?.message || String(e);
+        if (/no such table/i.test(msg)) {
+          return json({
+            ok: false,
+            error: "brand registry schema missing — apply migrations/0013_site_brands.sql",
+          }, 503);
+        }
+        return json({ ok: false, error: msg }, 400);
+      }
+    }
     if (action === "status") {
       if (!email) return json({ ok: false, error: "status needs an email" }, 400);
       return json(await statusLookup(env.DB, email));

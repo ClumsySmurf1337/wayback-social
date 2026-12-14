@@ -11,9 +11,14 @@
 // Canonical + og:url are only rewritten on production hosts
 // (deletedproof.northforgelabs.dev), exactly like branding.js does client-side.
 //
-// Brand data comes from functions/_lib/brands.js, generated from
+// Brand data comes from the D1 site_brands registry when a valid
+// row exists (functions/_lib/brand-registry.js, migration 0013),
+// falling back to functions/_lib/brands.js, generated from
 // web/brands.json (scripts/sync_brands.py) — the same file that
 // generates web/branding.js, so client and server can never drift.
+// Any registry failure (no DB binding, missing table/row, invalid
+// row, slow read) serves the static brand: branding cannot break
+// because D1 is down.
 // Unknown hosts, localhost and *.pages.dev fall back to the apex
 // ArchiveCheck brand (getBrand). Non-HTML responses, non-GET requests,
 // non-200 responses and any path other than / /index.html
@@ -64,7 +69,7 @@
 // (localhost dev servers, file://). web/branding.js remains as the
 // client-side fallback for the accent colour, default preset and
 // body[data-brand] — the middleware does not touch those.
-import { getBrand } from "./_lib/brands.js";
+import { loadBrand } from "./_lib/brand-registry.js";
 
 const HTML_PATHS = new Set([
   "/", "/index.html", "/dashboard.html", "/dashboard",
@@ -214,7 +219,7 @@ export async function onRequest(context) {
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("text/html")) return response;
 
-  const brand = getBrand(url.hostname, url.search);
+  const brand = await loadBrand(context.env, url.hostname, url.search);
   const isIndex = url.pathname === "/" || url.pathname === "/index.html";
   const isDashboard = url.pathname === "/dashboard.html" || url.pathname === "/dashboard";
   const pageTitle = PAGE_TITLES[url.pathname];
