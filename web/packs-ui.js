@@ -28,15 +28,22 @@
   var loadedFor = null;
 
   function say(text) { if (note) note.textContent = text; }
+  function quotaText(data) {
+    var q = (data && data.quota) || data || {};
+    var A = window.WS_AUTH;
+    var admin = q.unlimited || q.included == null ||
+      (A && A.pass && A.pass() && A.pass().kind === "admin_grant");
+    return admin
+      ? "Admin access — uploads not capped (" + q.used + " this month)."
+      : "Uploads this month: " + q.used + " of " + q.included + ".";
+  }
   function render(data) {
     box.innerHTML = "";
     if (!data.packs || !data.packs.length) {
-      say("No cloud packs yet. Evidence packs you upload from Research tools will list here. " +
-        "Uploads this month: " + data.quota.used + " of " + data.quota.included + ".");
+      say("No cloud packs yet. Evidence packs you upload from Research tools will list here. " + quotaText(data));
       return;
     }
-    say("Uploads this month: " + data.quota.used + " of " + data.quota.included +
-      ".");
+    say(quotaText(data));
     data.packs.forEach(function (p) {
       var row = document.createElement("p");
       row.textContent = packLine(p) + " ";
@@ -85,7 +92,12 @@
     }).then(function (res) { return res.json().then(function (d) { return { ok: res.ok, d: d }; }); })
       .then(function (r) {
         if (r.ok) render(r.d);
-        else if (r.d.linked === false) say("No paid plan on this account yet — cloud packs follow your plan. See Pricing.");
+        else if (r.d.linked === false) {
+          var eff = A.effectiveTier ? A.effectiveTier() : "free";
+          say(eff && eff !== "free"
+            ? "Cloud packs are still linking to your plan — refresh in a moment."
+            : "No paid plan on this account yet — cloud packs follow your plan. See Pricing.");
+        }
         else say("Cloud packs unavailable: " + (r.d.error || "unknown error"));
       }).catch(function () { say("Cloud packs unavailable — network error."); });
   }
