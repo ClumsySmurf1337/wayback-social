@@ -33,10 +33,10 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ArchiveCheck","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Windows, macOS, Linux","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"9","priceCurrency":"USD","name":"Starter"},{"@type":"Offer","price":"19","priceCurrency":"USD","name":"Pro Pack"},{"@type":"Offer","price":"49","priceCurrency":"USD","name":"Studio"},{"@type":"Offer","price":"59","priceCurrency":"USD","name":"All-in Bundle"},{"@type":"Offer","price":"15","priceCurrency":"USD","name":"Text-fetch top-up (500 credits)"}],"description":"Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+."}
 </script>
-<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261214o">
-<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261214o">
-<link rel="stylesheet" href="site.css?v=20261214o">
-<script src="branding.js?v=20261214o"></script>
+<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261214p">
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261214p">
+<link rel="stylesheet" href="site.css?v=20261214p">
+<script src="branding.js?v=20261214p"></script>
 </head>
 <body data-brand-page="full">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -59,10 +59,10 @@
   </div>
 </nav>
 <header>
-  <h1>Archive<span>Check</span></h1>
+  <h1>What did they post — and what did they delete?</h1>
   <p class="sub">Check the archive before you trust the profile.</p>
   <p class="muted">Archived posts from 14 networks, merged into one dated list — including deleted ones.</p>
-  <div class="meta-row"><span class="badge rounded-pill pill" id="tier-badge">Free plan — 10 captures per search</span><a href="sample.html">Sample report</a><a href="pricing.html">Upgrade</a><span id="auth-area"><span class="muted">Sign-in loading…</span></span></div>
+  <div class="meta-row"><span class="badge text-bg-light border" id="tier-badge">Free plan · 10 captures/search · 2 networks shown</span><a class="btn btn-sm btn-outline-secondary" href="sample.html">Sample report</a><a class="btn btn-sm btn-outline-primary" href="pricing.html">Upgrade</a><span id="auth-area"><span class="muted">Sign-in loading…</span></span></div>
 </header>
 <main id="main">
   <section class="card shadow-sm" id="search">
@@ -77,7 +77,7 @@
         <div class="col-md-6"><label class="form-label" for="network">Network</label><select class="form-select" id="network"></select></div>
         <div class="col-md-6"><label class="form-label" for="handle">Handle / username (no @)</label><input class="form-control" id="handle" placeholder="e.g. jack"></div>
       </div>
-      <p><label class="check-row form-check"><input class="form-check-input" type="checkbox" id="broad"><span> All networks — checks all 14 networks (Free shows results from 2 · Starter: 7 · Pro / Studio: all)</span></label></p>
+      <div class="form-check mt-3"><input class="form-check-input" type="checkbox" id="broad"><label class="form-check-label" for="broad"><strong>All networks</strong> <span class="text-body-secondary">— checks all 14 (Free shows 2 · Starter 7 · Pro/Studio all)</span></label></div>
     </div>
     <div id="tab-url" role="tabpanel" aria-labelledby="stab-url" tabindex="0" hidden>
       <div><label class="form-label" for="post-url">Single post URL — check one post, any network</label><input class="form-control" id="post-url" placeholder="https://x.com/jack/status/20" autocomplete="off"></div>
@@ -87,7 +87,7 @@
       <div><label class="form-label" for="keyword">Keyword — full-text search (Pro)</label><input class="form-control" id="keyword" placeholder="e.g. twttr"></div>
       <p class="muted">Search post text across the ArchiveCheck index. Keyword full-text search needs Pro; pick a network and handle on the Handle tab too.</p>
     </div>
-    <div class="row">
+    <div class="row g-3 mt-1">
       <div class="col-md-6"><label class="form-label" for="from">From date</label><div class="date-wrap"><input class="form-control" id="from" placeholder="20240101" inputmode="numeric"><button type="button" class="btn btn-outline-secondary btn2 date-clear" id="from-clear" title="Clear the From date" aria-label="Clear the From date">×</button></div></div>
       <div class="col-md-6"><label class="form-label" for="to">To date</label><div class="date-wrap"><input class="form-control" id="to" placeholder="20261231" inputmode="numeric"><button type="button" class="btn btn-outline-secondary btn2 date-clear" id="to-clear" title="Clear the To date" aria-label="Clear the To date">×</button></div></div>
     </div>
@@ -99,7 +99,7 @@
       </div>
       <p class="muted">All-network search checks all 14 networks on every plan; Free shows results from 2 networks, Starter 7, Pro / Studio all 14.</p>
     </details>
-    <p><button class="btn btn-primary" id="go" class="btn-block">Search archive</button></p>
+    <p><button class="btn btn-primary w-100" id="go">Search archive</button></p>
     <p class="muted">Free, no account · single network usually 20–120s · all networks usually a few minutes, slow networks time out at 90s each · the person searched is never notified</p>
     <div id="turnstile-widget"></div>
     <div id="job-progress" hidden>
@@ -153,35 +153,35 @@
 <dialog id="dlg" class="modal-dialog modal-content shadow"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn btn-primary" onclick="document.getElementById('dlg').close()">Close</button></dialog>
 <dialog id="auth-modal" class="modal-dialog modal-content shadow"><div id="auth-mount"></div><p><button class="btn btn-outline-secondary btn2" onclick="document.getElementById('auth-modal').close()">Close</button></p></dialog>
 
-<script src="config.js?v=20261214o"></script>
-<script src="runtime-config.js?v=20261214o"></script>
-<script src="analytics.js?v=20261214o"></script>
-<script src="licence.js?v=20261214o"></script>
-<script src="state.js?v=20261214o"></script>
-<script src="vendor/flatpickr/flatpickr.min.js?v=20261214o"></script>
-<script src="search-job.js?v=20261214o"></script>
-<script src="turnstile.js?v=20261214o"></script>
-<script src="auth.js?v=20261214o"></script>
-<script src="auth-ui.js?v=20261214o"></script>
-<script src="api-auth.js?v=20261214o"></script>
-<script src="url-alias.js?v=20261214o"></script>
-<script src="url-mode.js?v=20261214o"></script>
-<script src="console-fetch.js?v=20261214o"></script>
-<script src="console.js?v=20261214o"></script>
-<script src="render-rows.js?v=20261214o"></script>
-<script src="results-tabs.js?v=20261214o"></script>
-<script src="datepickers.js?v=20261214o"></script>
-<script src="presets-ui.js?v=20261214o"></script>
-<script src="modes.js?v=20261214o"></script>
-<script src="arquivo-parse.js?v=20261214o"></script>
-<script src="arquivo.js?v=20261214o"></script>
-<script src="ghostarchive.js?v=20261214o"></script>
-<script src="commoncrawl.js?v=20261214o"></script>
-<script src="live-check.js?v=20261214o"></script>
-<script src="evidence-usage.js?v=20261214o"></script>
-<script src="citations.js?v=20261214o"></script>
-<script src="zip-store.js?v=20261214o"></script>
-<script src="evidence-pack.js?v=20261214o"></script>
-<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261214o"></script>
+<script src="config.js?v=20261214p"></script>
+<script src="runtime-config.js?v=20261214p"></script>
+<script src="analytics.js?v=20261214p"></script>
+<script src="licence.js?v=20261214p"></script>
+<script src="state.js?v=20261214p"></script>
+<script src="vendor/flatpickr/flatpickr.min.js?v=20261214p"></script>
+<script src="search-job.js?v=20261214p"></script>
+<script src="turnstile.js?v=20261214p"></script>
+<script src="auth.js?v=20261214p"></script>
+<script src="auth-ui.js?v=20261214p"></script>
+<script src="api-auth.js?v=20261214p"></script>
+<script src="url-alias.js?v=20261214p"></script>
+<script src="url-mode.js?v=20261214p"></script>
+<script src="console-fetch.js?v=20261214p"></script>
+<script src="console.js?v=20261214p"></script>
+<script src="render-rows.js?v=20261214p"></script>
+<script src="results-tabs.js?v=20261214p"></script>
+<script src="datepickers.js?v=20261214p"></script>
+<script src="presets-ui.js?v=20261214p"></script>
+<script src="modes.js?v=20261214p"></script>
+<script src="arquivo-parse.js?v=20261214p"></script>
+<script src="arquivo.js?v=20261214p"></script>
+<script src="ghostarchive.js?v=20261214p"></script>
+<script src="commoncrawl.js?v=20261214p"></script>
+<script src="live-check.js?v=20261214p"></script>
+<script src="evidence-usage.js?v=20261214p"></script>
+<script src="citations.js?v=20261214p"></script>
+<script src="zip-store.js?v=20261214p"></script>
+<script src="evidence-pack.js?v=20261214p"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261214p"></script>
 </body>
 </html>

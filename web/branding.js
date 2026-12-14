@@ -330,11 +330,11 @@
 
     if (fullPage) {
       var h1 = doc.querySelector && doc.querySelector("h1");
-      if (h1) h1.innerHTML = brand.wordmarkHtml;
+      if (h1) h1.textContent = brand.hero;
       var sub = doc.querySelector && doc.querySelector(".sub");
       if (sub) sub.textContent = brand.tagline;
       var hero = doc.getElementById && doc.getElementById("search-hero");
-      if (hero) hero.textContent = brand.hero;
+      if (hero) hero.textContent = "Search the archive";
     }
     // Footer brand line on EVERY page (not just the homepage):
     // subdomains showed the apex footer — and the dashboard a stale
