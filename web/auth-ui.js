@@ -76,13 +76,22 @@
     try {
       var path = window.location.pathname || "/";
       var gated = /^\/(dashboard|research)(\.html)?$/.test(path);
-      if (gated && state === "signed-out" && !isProdAlias()) {
+      /* "unconfigured" (Clerk failed to load / no key) is signed
+       * out for gating: the dashboard shell must not sit visible
+       * with a dead sign-in card — home explains + offers retry.
+       * Prod alias excluded: its canonical links are the way out. */
+      if (gated && (state === "signed-out" || state === "unconfigured") &&
+          !isProdAlias()) {
         window.location.replace("/");
         return;
       }
-      if (prevAuthState === "signed-out" && state === "signed-in" &&
+      /* Signed-in landing is the dashboard (Clerk force-redirect
+       * pattern). /?search=1 is the explicit Search tab / New
+       * search entry, so searching never bounces. */
+      var wantSearch = /[?&](search|handle|q)=/.test(window.location.search || "");
+      if (state === "signed-in" && !wantSearch &&
           (path === "/" || path === "/index.html")) {
-        window.location.href = "/dashboard.html";
+        window.location.replace("/dashboard.html");
         return;
       }
       if (state === "signed-in" || state === "signed-out") prevAuthState = state;
@@ -308,8 +317,13 @@
         throw new Error("Clerk SDK loaded but window.Clerk has no load()");
       }
       var uiCtor = await loadUiBundle(key);
-      A._setClerk(clerk);
       await clerk.load(Object.assign({ ui: { ClerkUI: uiCtor } }, clerkOptions()));
+      /* _setClerk AFTER load(): it syncs clerk.user immediately,
+       * and pre-load user is always null — syncing then stamped
+       * hint "0", wiped the linked-tier/pass cache and flashed
+       * "Sign in" on the dashboard for signed-in users on every
+       * page load, before Clerk reported the real session. */
+      A._setClerk(clerk);
       if (clerk.addListener) clerk.addListener(function () { A._syncUser(); });
       A._syncUser();
       uiState = null;
@@ -334,8 +348,36 @@
    * (dashboard), so the user — and any live check — can see it. */
   function authError(msg) {
     if (typeof document === "undefined") return;
+    var text = "Sign-in couldn't open (" + msg + ") — free search still works.";
     var area = document.getElementById("auth-area") || document.getElementById("account-status");
-    if (area) area.textContent = "Sign-in couldn't open (" + msg + ") — free search still works.";
+    if (area) { area.textContent = text; return; }
+    /* Pricing/research ship neither mount — without this banner
+     * the failure was silent there (dead Sign in button). */
+    try {
+      var banner = document.getElementById("auth-error-banner");
+      if (!banner && document.createElement && document.body) {
+        banner = document.createElement("div");
+        banner.id = "auth-error-banner";
+        banner.className = "alert alert-warning";
+        banner.setAttribute("role", "alert");
+        document.body.insertBefore(banner, document.body.firstChild || null);
+      }
+      if (banner) banner.textContent = text;
+    } catch (e) {}
+  }
+  /* Which Clerk component currently owns #auth-mount, so reopening
+   * (close -> Sign in again, or sign-in -> sign-up) unmounts it
+   * first. Clearing innerHTML alone left Clerk believing the
+   * component was still mounted; the remount then rendered an
+   * empty dialog — "can't sign back in after sign-out". */
+  var mountedAuth = null;
+  function unmountAuth(clerk, mount) {
+    if (!mountedAuth || !clerk || !mount) { mountedAuth = null; return; }
+    try {
+      if (mountedAuth === "signup" && clerk.unmountSignUp) clerk.unmountSignUp(mount);
+      else if (clerk.unmountSignIn) clerk.unmountSignIn(mount);
+    } catch (e) {}
+    mountedAuth = null;
   }
   function openAuthModal(which) {
     if (typeof document === "undefined") return false;
@@ -371,13 +413,41 @@
       }
       authError("sign-in panel missing on this page"); return false;
     }
+    if (dlg.addEventListener && !dlg._authCloseWired) {
+      dlg._authCloseWired = true;
+      dlg.addEventListener("close", function () {
+        unmountAuth(A._getClerk(), document.getElementById("auth-mount"));
+      });
+    }
+    unmountAuth(clerk, mount);
     mount.innerHTML = "";
+    /* Show first, mount second: mounting into a display:none
+     * <dialog> gave Clerk a zero-size container and an empty
+     * overlay card. Guard dlg.open — showModal() on an open
+     * dialog throws InvalidStateError out of the click handler. */
     try {
-      if (which === "signup" && clerk.mountSignUp) clerk.mountSignUp(mount);
-      else if (clerk.mountSignIn) clerk.mountSignIn(mount);
-      else { authError("Clerk UI components not loaded"); return false; }
+      if (typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
     } catch (e) { authError(e && e.message ? e.message : "sign-in failed"); return false; }
-    if (typeof dlg.showModal === "function") dlg.showModal();
+    /* Land on the dashboard after email AND Google/OAuth sign-in
+     * (fallbackRedirectUrl is the current Clerk prop name,
+     * afterSignInUrl/afterSignUpUrl the legacy ones — unknown
+     * props are ignored). Without it OAuth returned to whatever
+     * the Clerk dashboard had configured, stranding sign-back-in. */
+    var props = which === "signup"
+      ? { fallbackRedirectUrl: "/dashboard.html", afterSignUpUrl: "/dashboard.html" }
+      : { fallbackRedirectUrl: "/dashboard.html", afterSignInUrl: "/dashboard.html" };
+    try {
+      if (which === "signup" && clerk.mountSignUp) clerk.mountSignUp(mount, props);
+      else if (clerk.mountSignIn) clerk.mountSignIn(mount, props);
+      else {
+        if (dlg.close) dlg.close();
+        authError("Clerk UI components not loaded"); return false;
+      }
+      mountedAuth = which;
+    } catch (e) {
+      if (dlg.close) { try { dlg.close(); } catch (e2) {} }
+      authError(e && e.message ? e.message : "sign-in failed"); return false;
+    }
     return true;
   }
   function openSignIn() { return openAuthModal("signin"); }

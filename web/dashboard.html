@@ -37,13 +37,13 @@
 </nav>
 <header class="page-head dash-topbar">
   <div>
-    <nav aria-label="breadcrumb"><ol class="breadcrumb dash-crumb"><li class="breadcrumb-item"><a href="index.html">Search</a></li><li class="breadcrumb-item active" aria-current="page">Dashboard</li></ol></nav>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb dash-crumb"><li class="breadcrumb-item"><a href="index.html?search=1">Search</a></li><li class="breadcrumb-item active" aria-current="page">Dashboard</li></ol></nav>
     <h1>Dashboard</h1>
     <p class="sub" data-auth-required hidden>Your plan, usage and history at a glance.</p>
     <p data-auth-required hidden><span class="badge rounded-pill pill" id="tier-badge"></span></p>
   </div>
   <div class="dash-actions" data-auth-required hidden>
-    <a class="btn btn-primary" href="index.html">New search</a>
+    <a class="btn btn-primary" href="index.html?search=1">New search</a>
     <a class="btn btn-outline-secondary" href="research.html">Research tools</a>
     <a class="btn btn-outline-primary" id="dashboard-upgrade" href="pricing.html" hidden>Upgrade</a>
   </div>
@@ -107,7 +107,7 @@
     <p><button class="btn btn-outline-secondary btn2" id="clear-history">Clear history</button></p>
     <div class="table-wrap table-responsive"><table class="table table-hover align-middle" id="history"><thead><tr><th scope="col">When</th><th scope="col">Network</th><th scope="col">Handle</th><th scope="col">Captures</th></tr></thead><tbody></tbody></table></div>
     <nav aria-label="Search history pages"><ul class="pagination pagination-sm"><li class="page-item disabled"><span class="page-link">Previous</span></li><li class="page-item active" aria-current="page"><span class="page-link">1</span></li><li class="page-item disabled"><span class="page-link">Next</span></li></ul></nav>
-    <p id="history-empty" class="muted">No searches yet on this device — <a href="index.html">run one</a>.</p>
+    <p id="history-empty" class="muted">No searches yet on this device — <a href="index.html?search=1">run one</a>.</p>
   </section>
 
 </main>

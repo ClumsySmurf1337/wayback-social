@@ -699,3 +699,9 @@ html[data-auth-hint="0"]:not([data-auth-state="signed-in"]) .auth-in,
 html[data-auth-hint="unknown"]:not([data-auth-state="signed-in"]) .auth-in{display:none!important}
 html[data-auth-state="signed-in"] .auth-out,
 html[data-auth-hint="1"]:not([data-auth-state="signed-out"]) .auth-out{display:none!important}
+
+/* No bottom app bar signed out / unknown (SaaS shell research) */
+html[data-auth-state="signed-out"] .mobile-bottom-nav,
+html[data-auth-state="unconfigured"] .mobile-bottom-nav,
+html[data-auth-hint="0"]:not([data-auth-state="signed-in"]) .mobile-bottom-nav,
+html[data-auth-hint="unknown"]:not([data-auth-state="signed-in"]) .mobile-bottom-nav{display:none!important}
