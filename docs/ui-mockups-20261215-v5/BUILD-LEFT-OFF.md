@@ -67,3 +67,19 @@ signed-out as fetchable; signed-in needs John's account/browser.
 Independent verifier: builder ≠ verifier — parent must run a fresh
 verifier pass; this file is builder-reported. John gates unchanged:
 v5 direction accept, parked defaults, Stripe key/live proof, marketing.
+
+## Round 2 visual review (2026-12-15, John resumed mockup→UI)
+All pages (home/pricing/dashboard/sample/research/trust/guides/
+terms/privacy/404) screenshot-reviewed local at 320/390/768/1024/
+1440: no page overflow on any. Dashboard/research redirect home
+locally (Clerk unconfigured — signed-in not proven local).
+Findings fixed: v5 wiring + Get started extended to every page
+(trust/guides/terms/privacy/research/guides/* lacked top sign-up);
+404 gained the app-shell nav; staging brand-preview shrunk to a
+compact pill so it never covers the task on preview.
+Builder-reported: sev4=0 sev3=0; sev2=1 (sev2-7 deferred);
+sev1: auth-loading header shows Get started before Sign in resolves.
+Preview deploy of 63396f7: build success, deploy stage stuck
+active >70 min (Cloudflare-side, df6c1984) — round-2 push triggers
+a fresh preview deployment; preview ≠ verified until deploy stage
+success + asset marker seen. Prod untouched.

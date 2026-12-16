@@ -41,7 +41,8 @@ def test_mockup_no_upstream_names():
         assert bad not in MOCK.lower(), bad
 
 def test_site_v5_wiring():
-    for page in ["index.html","pricing.html","dashboard.html","sample.html"]:
+    for page in ["index.html","pricing.html","dashboard.html","sample.html",
+                 "research.html","trust.html","terms.html","privacy.html","404.html"]:
         html = (WEB / page).read_text()
         assert "v5.css?v=20261215f" in html, page
         assert "v5-ui.js?v=20261215f" in html, page

@@ -91,3 +91,7 @@ html[data-auth-hint="1"]:not([data-auth-state="signed-out"]) .v5-get-started{dis
   .search-tabs button,.results-tabs button{font-size:13px}
   .pro-badge{font-size:9.5px;padding:1px 4px}
 }
+/* Staging brand-preview: compact pill, never covers the task */
+.brand-preview{max-width:230px;padding:6px 8px;font-size:12px;opacity:.94}
+.brand-preview select{max-width:130px;padding:4px 6px;font-size:12px}
+@media(max-width:430px){.brand-preview label{display:none}.brand-preview{max-width:150px}}
