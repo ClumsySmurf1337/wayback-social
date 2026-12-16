@@ -370,6 +370,11 @@
 
     try {
       if (doc.querySelectorAll) doc.querySelectorAll('a[href="/dashboard.html"],a[href="/research.html"],a[href="dashboard.html"],a[href="research.html"]').forEach(function (a) {
+        // Header auth CTAs link to the dashboard but are signed-out
+        // chrome (Sign in / Get started) — never tag them auth-in,
+        // or site.css hides sign-up from signed-out visitors.
+        if (a.classList && (a.classList.contains("nav-signin") ||
+            a.classList.contains("v5-get-started"))) return;
         if (a.classList && a.classList.add) a.classList.add("auth-in");
         else a.className = (a.className || "") + " auth-in";
       });

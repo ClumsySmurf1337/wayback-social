@@ -171,7 +171,7 @@ function h1Of(html) {
   return m ? m[1] : null;
 }
 function subOf(html) {
-  const m = html.match(/<p[^>]+class="sub"[^>]*>(.*?)<\/p>/is);
+  const m = html.match(/<p[^>]+class="[^"]*\bsub\b[^"]*"[^>]*>(.*?)<\/p>/is); // class list, e.g. "sub auth-out"
   return m ? m[1] : null;
 }
 function footerOf(html) {
