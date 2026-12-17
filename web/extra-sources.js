@@ -90,7 +90,7 @@
   // Own-domain snapshot viewer: never link/name an upstream archive.
   function ownSnapshot(code, ts, orig, extra) {
     var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
-      ? location.origin : "https://deletedproof.northforgelabs.dev";
+      ? location.origin : "https://archivecheck.northforgelabs.dev";
     var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") +
       "&u=" + encodeURIComponent(orig || "");
     if (extra) q += "&x=" + encodeURIComponent(extra);

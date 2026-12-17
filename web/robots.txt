@@ -3,4 +3,4 @@ Allow: /
 Disallow: /nav
 Disallow: /api/
 
-Sitemap: https://deletedproof.northforgelabs.dev/sitemap.xml
+Sitemap: https://archivecheck.northforgelabs.dev/sitemap.xml

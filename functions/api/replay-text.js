@@ -109,7 +109,7 @@ export async function onRequest(context) {
   let res;
   try {
     res = await fetch(upstream, {
-      headers: { "User-Agent": "ArchiveCheck/1.0 (+https://deletedproof.northforgelabs.dev)",
+      headers: { "User-Agent": "ArchiveCheck/1.0 (+https://archivecheck.northforgelabs.dev)",
         Accept: "text/html,text/plain,*/*" },
       redirect: "follow",
       signal: typeof AbortSignal.timeout === "function"

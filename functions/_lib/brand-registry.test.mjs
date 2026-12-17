@@ -93,7 +93,7 @@ test("update/list/reset round-trip with version bump", async () => {
   await assert.rejects(() => updateBrand(db, "apex", { name: "<b>x</b>" }), /name/);
   await assert.rejects(() => updateBrand(db, "nope", { name: "X" }), /brand_key/);
   const reset = await resetBrand(db, "apex");
-  assert.equal(reset.brand.name, "DeletedProof");
+  assert.equal(reset.brand.name, "ArchiveCheck");
   assert.equal((await listBrands(db)).find((b) => b.key === "apex").source, "static");
 });
 
@@ -115,7 +115,7 @@ test("admin brand actions require secret, then work", async () => {
     { action: "brand_update", brand_key: "apex", patch: { tagline: "Edited live." } },
     "test-secret")).json();
   assert.equal(upd.brand.tagline, "Edited live.");
-  assert.equal((await loadBrand({ DB: db }, "deletedproof.northforgelabs.dev")).tagline, "Edited live.");
+  assert.equal((await loadBrand({ DB: db }, "archivecheck.northforgelabs.dev")).tagline, "Edited live.");
   const bad = await call(
     { action: "brand_update", brand_key: "apex", patch: { seoTitle: "x" } }, "test-secret");
   assert.equal(bad.status, 400);

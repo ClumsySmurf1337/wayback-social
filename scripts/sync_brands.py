@@ -64,14 +64,25 @@ END_MARKER = "  // END GENERATED BRANDS"
 # the same host matrix (see the module docstring above).
 RESOLVER_TEMPLATE = '''
 export const SUBDOMAINS = ["app", "verify", "osint", "legal"];
+export const BRAND_HOSTS = {
+  "archivecheck.northforgelabs.dev": "apex",
+  "deletedproof.northforgelabs.dev": "app",
+  "handlehistory.northforgelabs.dev": "verify",
+  "posttrace.northforgelabs.dev": "osint",
+  "pastproof.northforgelabs.dev": "legal",
+  // Legacy hosts (301-redirected by middleware; resolved here so
+  // API/CORS/client fallbacks still brand correctly).
+  "app.deletedproof.northforgelabs.dev": "app",
+  "verify.deletedproof.northforgelabs.dev": "verify",
+  "osint.deletedproof.northforgelabs.dev": "osint",
+  "legal.deletedproof.northforgelabs.dev": "legal"
+};
 
-/* Resolve a hostname to a brand key. Works for:
- *   production:  deletedproof.northforgelabs.dev, app.deletedproof.northforgelabs.dev, ...
- *   test:        deletedproof.northforgelabs.dev,
- *                app.deletedproof.northforgelabs.dev, ...
- *   legacy test: <project>.pages.dev, localhost, 127.0.0.1
- * Anything unknown (or bare) falls back to the umbrella (apex).
- * "www." is stripped; ports are stripped; case is ignored.
+/* Resolve a hostname to a brand key. Subdomain matches brand:
+ * archivecheck=ArchiveCheck (main), deletedproof=DeletedProof,
+ * handlehistory=HandleHistory, posttrace=PostTrace,
+ * pastproof=PastProof. Unknown/localhost/pages.dev -> apex.
+ * "www." and ports are stripped; case is ignored.
  */
 export function isStagingHost(hostname) {
   var host = String(hostname || "").toLowerCase().replace(/:\\d+$/, "");
@@ -89,19 +100,8 @@ export function resolveBrand(hostname, search) {
   if (host === "www.") host = "";
   if (host.indexOf("www.") === 0) host = host.slice(4);
   if (!host || host === "localhost" || host === "127.0.0.1") return "apex";
-  if (/\\.pages\\.dev$/.test(host)) return "apex"; // Pages preview hosts
-  // Test hosts: <sub>.deletedproof.northforgelabs.dev
-  var m = host.match(/^([a-z]+)\\.deletedproof\\.northforgelabs\\.dev$/);
-  if (m && SUBDOMAINS.indexOf(m[1]) !== -1) return m[1];
-  if (host === "deletedproof.northforgelabs.dev") return "apex";
-  // Production hosts: <sub>.deletedproof.northforgelabs.dev
-  var p = host.match(/^([a-z]+)\\.deletedproof\\.northforgelabs\\.dev$/);
-  if (p && SUBDOMAINS.indexOf(p[1]) !== -1) return p[1];
-  if (host === "deletedproof.northforgelabs.dev") return "apex";
-  // Generic fallback: first label, if it is a known subdomain.
-  var first = host.split(".")[0];
-  if (SUBDOMAINS.indexOf(first) !== -1 && host.split(".").length >= 3) return first;
-  return "apex";
+  if (/\.pages\.dev$/.test(host)) return "apex"; // Pages preview hosts
+  return BRAND_HOSTS[host] || "apex";
 }
 
 export function getBrand(hostname, search) {

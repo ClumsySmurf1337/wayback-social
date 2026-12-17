@@ -134,7 +134,7 @@ async function buildEvidencePack(records, meta) {
     var m = /^https?:\/\/(?:web\.archive\.org\/web|arquivo\.pt\/wayback)\/(\d{4,14})\/(.+)$/.exec(out.archived_post_url || "");
     if (m) {
       var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
-        ? location.origin : "https://deletedproof.northforgelabs.dev";
+        ? location.origin : "https://archivecheck.northforgelabs.dev";
       out.archived_post_url = origin + "/api/snapshot?s=" +
         (out.archived_post_url.includes("arquivo") ? "2" : "1") +
         "&ts=" + m[1] + "&u=" + encodeURIComponent(m[2]);

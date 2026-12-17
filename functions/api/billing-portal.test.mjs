@@ -28,7 +28,7 @@ const PUBLIC_B64 = publicKey.export({ type: "spki", format: "der" }).toString("b
 const SECRET = "test-licence-secret";
 const STRIPE_TEST_KEY = "sk_test_51TestSecret";
 const PORTAL_SESSION_URL = "https://billing.stripe.com/p/session/test_123";
-const DASHBOARD_URL = "https://app.deletedproof.northforgelabs.dev/dashboard.html";
+const DASHBOARD_URL = "https://deletedproof.northforgelabs.dev/dashboard.html";
 const TEST_CONFIG = "bpc_1UgEQNGnFHTsoY17wW8AIubt";
 const BASE_ENV = {
   LICENCE_ED25519_PUBLIC_KEY: PUBLIC_B64,

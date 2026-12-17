@@ -65,8 +65,8 @@ def test_terms_privacy_pages_and_sitemap():
     for word in ("Resend", "Cloudflare", "never log searched handles", "deletion"):
         assert word in privacy, word
     sitemap = read("web/sitemap.xml")
-    assert "https://deletedproof.northforgelabs.dev/terms" in sitemap
-    assert "https://deletedproof.northforgelabs.dev/privacy" in sitemap
+    assert "https://archivecheck.northforgelabs.dev/terms" in sitemap
+    assert "https://archivecheck.northforgelabs.dev/privacy" in sitemap
 
 
 def test_one_consistent_footer_every_page():

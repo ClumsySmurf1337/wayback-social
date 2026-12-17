@@ -34,7 +34,7 @@ export async function createProofSession(env, { email, clerkUserId, priceId, pro
   const product = productId || env.STRIPE_SAMPLE_PRODUCT_ID;
   if (/^prod_[A-Za-z0-9]+$/.test(product || "")) couponParams["applies_to[products][0]"] = product;
   const coupon = await stripePost(env, "coupons", couponParams);
-  const base = (env.APP_URL || "https://deletedproof.northforgelabs.dev").replace(/\/$/, "");
+  const base = (env.APP_URL || "https://archivecheck.northforgelabs.dev").replace(/\/$/, "");
   const params = {
     mode: "payment",
     "line_items[0][price]": price, "line_items[0][quantity]": "1",

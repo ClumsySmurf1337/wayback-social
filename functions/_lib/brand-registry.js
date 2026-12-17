@@ -99,6 +99,25 @@ export function mergeBrand(staticBrand, rowData) {
   if (/^\/favicon-[a-z]+\.ico$/.test(merged.faviconIco || "")) {
     merged.faviconIco = merged.faviconIco.replace(/\.ico$/, ".svg");
   }
+  // Legacy D1 seeds carry pre-2026-12-17 hosts; subdomain now
+  // matches brand, so normalise canonical/ogImage on read.
+  const LEGACY_HOSTS = [
+    ["app.deletedproof.northforgelabs.dev", "deletedproof.northforgelabs.dev"],
+    ["verify.deletedproof.northforgelabs.dev", "handlehistory.northforgelabs.dev"],
+    ["osint.deletedproof.northforgelabs.dev", "posttrace.northforgelabs.dev"],
+    ["legal.deletedproof.northforgelabs.dev", "pastproof.northforgelabs.dev"],
+  ];
+  for (const f of ["canonical", "ogImage"]) {
+    if (typeof merged[f] === "string") {
+      for (const [oldHost, newHost] of LEGACY_HOSTS) {
+        merged[f] = merged[f].replace(oldHost, newHost);
+      }
+      if (merged.key === "apex") {
+        merged[f] = merged[f].replace(
+          "deletedproof.northforgelabs.dev", "archivecheck.northforgelabs.dev");
+      }
+    }
+  }
   if (/^\/apple-touch-[a-z]+\.png$/.test(merged.appleTouchIcon || "")) {
     merged.appleTouchIcon = merged.appleTouchIcon.replace(/\.png$/, ".svg");
   }

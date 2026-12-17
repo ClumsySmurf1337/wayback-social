@@ -52,7 +52,7 @@
   // (research 2026-12-14) — all 14 networks, not X/Bluesky only.
   var GHOST_PATTERNS = {
     x: ["twitter.com/{id}/status/", "x.com/{id}/status/"],
-    instagram: ["instagram.com/{id}/"],
+    instagram: ["https://www.instagram.com/{id}/"], // bare prefix redirects to empty vidsearch (probe 2026-12-14)
     facebook: ["facebook.com/{id}/"],
     tiktok: ["tiktok.com/@{id}/"],
     youtube: ["youtube.com/@{id}/", "youtube.com/channel/{id}/",
@@ -100,7 +100,7 @@
   // Own-domain snapshot viewer: never link/name an upstream archive.
   function ownSnapshot(code, ts, orig, extra) {
     var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
-      ? location.origin : "https://deletedproof.northforgelabs.dev";
+      ? location.origin : "https://archivecheck.northforgelabs.dev";
     var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") +
       "&u=" + encodeURIComponent(orig || "");
     if (extra) q += "&x=" + encodeURIComponent(extra);
