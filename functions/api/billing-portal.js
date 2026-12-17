@@ -64,7 +64,7 @@ const STRIPE_API = "https://api.stripe.com/v1/billing_portal/sessions";
 // active + default, invoice history + payment methods + customer
 // update (email, name) on, subscription cancel off (one-time packs).
 const TEST_PORTAL_CONFIGURATION = "bpc_1UgEQNGnFHTsoY17wW8AIubt";
-const RETURN_URL = "https://app.deletedproof.northforgelabs.dev/dashboard.html";
+const RETURN_URL = "https://deletedproof.northforgelabs.dev/dashboard.html";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {

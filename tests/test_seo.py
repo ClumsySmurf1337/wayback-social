@@ -35,7 +35,7 @@ def test_every_page_links_favicon_and_theme_color():
         assert 'sizes="any"' not in html, p  # ico sizes=any beats per-brand SVG in Chrome
         assert 'rel="apple-touch-icon" href="/apple-touch-apex.svg"' in html, p
         assert 'rel="manifest" href="/manifest-apex.webmanifest"' in html, p
-        assert 'name="application-name" content="DeletedProof"' in html, p
+        assert 'name="application-name" content="ArchiveCheck"' in html, p
         assert 'name="theme-color"' in html, p
     assert (WEB / "favicon.ico").is_file()
     for key in ("apex", "app", "verify", "osint", "legal"):
@@ -80,7 +80,7 @@ def test_robots_blocks_fragment_and_api_but_not_dashboard():
     # /dashboard carries noindex — blocking it in robots.txt would
     # stop crawlers ever seeing that noindex.
     assert "Disallow: /dashboard" not in robots
-    assert "Sitemap: https://deletedproof.northforgelabs.dev/sitemap.xml" in robots
+    assert "Sitemap: https://archivecheck.northforgelabs.dev/sitemap.xml" in robots
 
 
 def test_sitemap_valid_and_covers_subdomains_and_guides():
@@ -88,16 +88,16 @@ def test_sitemap_valid_and_covers_subdomains_and_guides():
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [e.text for e in tree.getroot().findall(".//sm:loc", ns)]
     assert len(locs) == len(set(locs)), "duplicate sitemap URLs"
-    for host in ("deletedproof", "app.deletedproof", "verify.deletedproof",
-                 "osint.deletedproof", "legal.deletedproof"):
+    for host in ("archivecheck", "deletedproof", "handlehistory",
+                 "posttrace", "pastproof"):
         assert f"https://{host}.northforgelabs.dev/" in locs, host
     for guide in (WEB / "guides").iterdir():
         if guide.is_dir():
             assert any(f"/guides/{guide.name}/" in loc for loc in locs), guide
     # Every apex sitemap path maps to a real page in web/.
     for loc in locs:
-        if loc.startswith("https://deletedproof.northforgelabs.dev"):
-            path = loc.removeprefix("https://deletedproof.northforgelabs.dev")
+        if loc.startswith("https://archivecheck.northforgelabs.dev"):
+            path = loc.removeprefix("https://archivecheck.northforgelabs.dev")
             candidate = WEB / path.strip("/")
             assert candidate.is_dir() or (WEB / f"{path.strip('/')}.html").is_file() \
                 or path == "/", loc

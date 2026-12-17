@@ -9,7 +9,7 @@
 // twitter:title / twitter:description, JSON-LD name + description, and
 // on the search page also the h1 wordmark, .sub tagline and footer.
 // Canonical + og:url are only rewritten on production hosts
-// (deletedproof.northforgelabs.dev), exactly like branding.js does client-side.
+// (archivecheck.northforgelabs.dev), exactly like branding.js does client-side.
 //
 // Brand data comes from the D1 site_brands registry when a valid
 // row exists (functions/_lib/brand-registry.js, migration 0013),
@@ -203,11 +203,23 @@ class JsonLd {
   }
 }
 
+const PRODUCTION_HOSTS = new Set([
+  "archivecheck.northforgelabs.dev",
+  "deletedproof.northforgelabs.dev",
+  "handlehistory.northforgelabs.dev",
+  "posttrace.northforgelabs.dev",
+  "pastproof.northforgelabs.dev",
+]);
+// Legacy brand hosts -> subdomain-matches-brand hosts (2026-12-17).
+const LEGACY_HOST_REDIRECTS = {
+  "app.deletedproof.northforgelabs.dev": "deletedproof.northforgelabs.dev",
+  "verify.deletedproof.northforgelabs.dev": "handlehistory.northforgelabs.dev",
+  "osint.deletedproof.northforgelabs.dev": "posttrace.northforgelabs.dev",
+  "legal.deletedproof.northforgelabs.dev": "pastproof.northforgelabs.dev",
+};
 function isProductionHost(hostname) {
-  return (
-    hostname === "deletedproof.northforgelabs.dev" ||
-    hostname.endsWith(".deletedproof.northforgelabs.dev")
-  );
+  return PRODUCTION_HOSTS.has(hostname) ||
+    hostname in LEGACY_HOST_REDIRECTS;
 }
 
 export async function onRequest(context) {
@@ -221,7 +233,14 @@ export async function onRequest(context) {
   if (reqUrl.hostname === "deletedproof.pages.dev" &&
       (context.request.method === "GET" || context.request.method === "HEAD") &&
       !reqUrl.pathname.startsWith("/api/")) {
-    reqUrl.hostname = "deletedproof.northforgelabs.dev";
+    reqUrl.hostname = "archivecheck.northforgelabs.dev";
+    reqUrl.protocol = "https:";
+    return Response.redirect(reqUrl.toString(), 301);
+  }
+  const legacyTarget = LEGACY_HOST_REDIRECTS[reqUrl.hostname];
+  if (legacyTarget &&
+      (context.request.method === "GET" || context.request.method === "HEAD")) {
+    reqUrl.hostname = legacyTarget;
     reqUrl.protocol = "https:";
     return Response.redirect(reqUrl.toString(), 301);
   }

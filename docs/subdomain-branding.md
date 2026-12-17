@@ -1,5 +1,16 @@
 # Dynamic per-subdomain branding — one web app, five brands
 
+> **Host map (John, 2026-12-17 — subdomain matches brand):**
+> `archivecheck.northforgelabs.dev` = **ArchiveCheck** (main/umbrella),
+> `deletedproof.northforgelabs.dev` = **DeletedProof**,
+> `handlehistory.northforgelabs.dev` = **HandleHistory**,
+> `posttrace.northforgelabs.dev` = **PostTrace**,
+> `pastproof.northforgelabs.dev` = **PastProof**.
+> Legacy `app/verify/osint/legal.deletedproof.northforgelabs.dev`
+> 301-redirect to deletedproof/handlehistory/posttrace/pastproof.
+> Internal brand keys stay apex/app/verify/osint/legal (D1/admin).
+> Older host wording below is historical where it conflicts.
+
 **Date:** 2026-11-26. **Status:** WIRED 2026-11-26, verified (see §6) —
 branding.js is loaded by index.html + dashboard.html, the approved
 brands are live in the page, and the wiring snippet in §5 is applied.

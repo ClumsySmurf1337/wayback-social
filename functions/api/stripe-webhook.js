@@ -87,7 +87,7 @@
 //   STRIPE_PRICE_IDS (JSON: {"price_...": "starter", ...}),
 //   LICENCE_ED25519_PRIVATE_KEY (PKCS#8 PEM),
 //   RESEND_API_KEY, RESEND_FROM (e.g. "ArchiveCheck <licences@deletedproof.northforgelabs.dev>"),
-//   APP_URL (e.g. https://app.deletedproof.northforgelabs.dev — the "verify it" link).
+//   APP_URL (e.g. https://deletedproof.northforgelabs.dev — the "verify it" link).
 // D1 binding: DB (wayback-social-licences).
 //
 // Migration tolerance: the Stripe columns (stripe_customer_id

@@ -23,7 +23,7 @@ function json(body, status = 200) {
 async function sendInviteEmail(env, { email, ownerEmail }) {
   if (!env.RESEND_API_KEY) return { sent: false, reason: "email not configured" };
   const from = env.RESEND_FROM || "ArchiveCheck <onboarding@resend.dev>";
-  const appUrl = (env.APP_URL || "https://deletedproof.northforgelabs.dev").replace(/\/$/, "");
+  const appUrl = (env.APP_URL || "https://archivecheck.northforgelabs.dev").replace(/\/$/, "");
   const text = [
     `${ownerEmail || "A Studio plan owner"} invited you to a seat on their ArchiveCheck Studio plan.`,
     ``,

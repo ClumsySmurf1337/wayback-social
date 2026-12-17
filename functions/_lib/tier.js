@@ -293,8 +293,15 @@ export function corsOrigin(request) {
   try { host = new URL(origin).hostname.toLowerCase(); } catch (e) {
     return null;
   }
-  if (host === "deletedproof.northforgelabs.dev" ||
-      host.endsWith(".deletedproof.northforgelabs.dev") ||
+  if (["archivecheck.northforgelabs.dev",
+       "deletedproof.northforgelabs.dev",
+       "handlehistory.northforgelabs.dev",
+       "posttrace.northforgelabs.dev",
+       "pastproof.northforgelabs.dev",
+       "app.deletedproof.northforgelabs.dev",
+       "verify.deletedproof.northforgelabs.dev",
+       "osint.deletedproof.northforgelabs.dev",
+       "legal.deletedproof.northforgelabs.dev"].includes(host) ||
       host === "deletedproof.pages.dev" ||
       host.endsWith(".deletedproof.pages.dev") ||
       host === "localhost" || host === "127.0.0.1") {

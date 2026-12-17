@@ -14,7 +14,7 @@
  * HandleCheck, SocialTrace, CatfishCheck, DateCheck, RealCheck, TrustCheck
  * and ProfileCheck ALL collide with live products in the trust/dating
  * space and are NOT used anywhere here. Subdomain brands do NOT need
- * their own .com — they live at <sub>.deletedproof.northforgelabs.dev
+ * their own .com — they live at <brand>.northforgelabs.dev
  * (production and test). The umbrella does NOT own archivecheck.com
  * yet (canonical option b, 2026-11-27); the subdomains borrow the
  * northforgelabs.dev host.
@@ -71,7 +71,7 @@
   "apex": {
     "accent": "#454cd0",
     "appleTouchIcon": "/apple-touch-apex.svg",
-    "canonical": "https://deletedproof.northforgelabs.dev/",
+    "canonical": "https://archivecheck.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — ArchiveCheck",
     "favicon": "/favicon-apex.svg",
     "faviconIco": "/favicon-apex.svg",
@@ -82,7 +82,7 @@
     "manifest": "/manifest-apex.webmanifest",
     "metaDescription": "Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.",
     "name": "ArchiveCheck",
-    "ogImage": "https://deletedproof.northforgelabs.dev/og-apex.png",
+    "ogImage": "https://archivecheck.northforgelabs.dev/og-apex.png",
     "preset": null,
     "seoTitle": "ArchiveCheck — Find deleted posts & check any profile in the archive",
     "tagline": "Check the archive before you trust the profile.",
@@ -99,7 +99,7 @@
   "app": {
     "accent": "#53dacb",
     "appleTouchIcon": "/apple-touch-app.svg",
-    "canonical": "https://app.deletedproof.northforgelabs.dev/",
+    "canonical": "https://deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — DeletedProof",
     "favicon": "/favicon-app.svg",
     "faviconIco": "/favicon-app.svg",
@@ -110,7 +110,7 @@
     "manifest": "/manifest-app.webmanifest",
     "metaDescription": "The ArchiveCheck console: broad search across 14 networks, batch searches, deleted-only diff and evidence-pack export.",
     "name": "DeletedProof",
-    "ogImage": "https://app.deletedproof.northforgelabs.dev/og-app.png",
+    "ogImage": "https://deletedproof.northforgelabs.dev/og-app.png",
     "preset": null,
     "seoTitle": "DeletedProof — ArchiveCheck console: deleted posts, batch, evidence",
     "tagline": "Every capture. Every deletion. One console. Proof a post existed, dated and sourced.",
@@ -127,7 +127,7 @@
   "legal": {
     "accent": "#e3b66c",
     "appleTouchIcon": "/apple-touch-legal.svg",
-    "canonical": "https://legal.deletedproof.northforgelabs.dev/",
+    "canonical": "https://pastproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — PastProof",
     "favicon": "/favicon-legal.svg",
     "faviconIco": "/favicon-legal.svg",
@@ -138,7 +138,7 @@
     "manifest": "/manifest-legal.webmanifest",
     "metaDescription": "PastProof by ArchiveCheck: archived posts, dated and sourced, for legal triage. Evidence packs with SHA-256 manifests. Triage, not court-ready.",
     "name": "PastProof",
-    "ogImage": "https://legal.deletedproof.northforgelabs.dev/og-legal.png",
+    "ogImage": "https://pastproof.northforgelabs.dev/og-legal.png",
     "preset": "legal",
     "seoTitle": "PastProof — Archived social media evidence for lawyers & paralegals",
     "tagline": "Proof from the past — archived posts, dated and sourced, ready to cite.",
@@ -155,7 +155,7 @@
   "osint": {
     "accent": "#d1adff",
     "appleTouchIcon": "/apple-touch-osint.svg",
-    "canonical": "https://osint.deletedproof.northforgelabs.dev/",
+    "canonical": "https://posttrace.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — PostTrace",
     "favicon": "/favicon-osint.svg",
     "faviconIco": "/favicon-osint.svg",
@@ -166,7 +166,7 @@
     "manifest": "/manifest-osint.webmanifest",
     "metaDescription": "PostTrace by ArchiveCheck: trace a handle's posts across 14 networks. Batch, deleted-only diff, replay text and citable evidence packs for researchers.",
     "name": "PostTrace",
-    "ogImage": "https://osint.deletedproof.northforgelabs.dev/og-osint.png",
+    "ogImage": "https://posttrace.northforgelabs.dev/og-osint.png",
     "preset": "journalist",
     "seoTitle": "PostTrace — OSINT archive search for journalists & researchers",
     "tagline": "Trace their posts across 14 networks — what they said, when, and what vanished.",
@@ -183,7 +183,7 @@
   "verify": {
     "accent": "#91c5ff",
     "appleTouchIcon": "/apple-touch-verify.svg",
-    "canonical": "https://verify.deletedproof.northforgelabs.dev/",
+    "canonical": "https://handlehistory.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — HandleHistory",
     "favicon": "/favicon-verify.svg",
     "faviconIco": "/favicon-verify.svg",
@@ -194,7 +194,7 @@
     "manifest": "/manifest-verify.webmanifest",
     "metaDescription": "Before you meet them, check what they posted before. HandleHistory searches the archive for a dating profile's posts and handles — and what was deleted.",
     "name": "HandleHistory",
-    "ogImage": "https://verify.deletedproof.northforgelabs.dev/og-verify.png",
+    "ogImage": "https://handlehistory.northforgelabs.dev/og-verify.png",
     "preset": "catfish",
     "seoTitle": "HandleHistory — Is this a catfish? Check a dating profile's past posts",
     "tagline": "Is your match who they say they are? Read their handle's history before you meet.",
@@ -213,27 +213,30 @@
 
   var SUBDOMAINS = ["app", "verify", "osint", "legal"];
 
-  /* Resolve a hostname to a brand key. Works for:
-   *   production:  deletedproof.northforgelabs.dev,
-   *                app.deletedproof.northforgelabs.dev, ...
-   *   test:        deletedproof.northforgelabs.dev,
-   *                app.deletedproof.northforgelabs.dev, ...
-   *   legacy test: <project>.pages.dev, localhost, 127.0.0.1
-   * Anything unknown (or bare) falls back to the umbrella (apex).
-   * "www." is stripped; ports are stripped; case is ignored.
+  /* Resolve a hostname to a brand key. Subdomain matches brand:
+   * archivecheck=ArchiveCheck (main), deletedproof=DeletedProof,
+   * handlehistory=HandleHistory, posttrace=PostTrace,
+   * pastproof=PastProof; legacy app/verify/osint/legal.deletedproof
+   * hosts resolve to the same brands (middleware 301s them).
+   * Unknown/localhost/pages.dev -> apex. www/ports stripped.
    */
-  /* Staging = localhost or a Pages *preview* host
-   * (<branch|hash>.deletedproof.pages.dev, e.g. develop.…).
-   * deletedproof.pages.dev itself is the Pages *production* alias
-   * for main, so it must never get the preview selector / ?brand=. */
+  var BRAND_HOSTS = {
+    "archivecheck.northforgelabs.dev": "apex",
+    "deletedproof.northforgelabs.dev": "app",
+    "handlehistory.northforgelabs.dev": "verify",
+    "posttrace.northforgelabs.dev": "osint",
+    "pastproof.northforgelabs.dev": "legal",
+    "app.deletedproof.northforgelabs.dev": "app",
+    "verify.deletedproof.northforgelabs.dev": "verify",
+    "osint.deletedproof.northforgelabs.dev": "osint",
+    "legal.deletedproof.northforgelabs.dev": "legal"
+  };
   function isStagingHost(hostname) {
     var host = String(hostname || "").toLowerCase().replace(/:\d+$/, "");
     return host === "localhost" || host === "127.0.0.1" ||
       /^[a-z0-9-]+\.deletedproof\.pages\.dev$/.test(host);
   }
-  /* Staging-only brand preview: ?brand=app|verify|osint|legal|apex
-   * on Pages preview / localhost. Ignored on production hosts so a
-   * shared link can never rebrand a live subdomain. */
+  /* Staging-only brand preview: ?brand=app|verify|osint|legal|apex */
   function previewBrand(hostname, search) {
     if (!isStagingHost(hostname)) return null;
     var m = String(search || "").match(/[?&]brand=([a-z]+)(?:&|$)/);
@@ -243,24 +246,11 @@
     var preview = previewBrand(hostname, search);
     if (preview) return preview;
     var host = String(hostname || "").toLowerCase().replace(/:\d+$/, "");
-    if (host === "www.") host = "";
     if (host.indexOf("www.") === 0) host = host.slice(4);
     if (!host || host === "localhost" || host === "127.0.0.1") return "apex";
-    if (/\.pages\.dev$/.test(host)) return "apex"; // Pages preview hosts
-    // Test hosts: <sub>.deletedproof.northforgelabs.dev
-    var m = host.match(/^([a-z]+)\.deletedproof\.northforgelabs\.dev$/);
-    if (m && SUBDOMAINS.indexOf(m[1]) !== -1) return m[1];
-    if (host === "deletedproof.northforgelabs.dev") return "apex";
-    // Production hosts: <sub>.deletedproof.northforgelabs.dev
-    var p = host.match(/^([a-z]+)\.deletedproof\.northforgelabs\.dev$/);
-    if (p && SUBDOMAINS.indexOf(p[1]) !== -1) return p[1];
-    if (host === "deletedproof.northforgelabs.dev") return "apex";
-    // Generic fallback: first label, if it is a known subdomain.
-    var first = host.split(".")[0];
-    if (SUBDOMAINS.indexOf(first) !== -1 && host.split(".").length >= 3) return first;
-    return "apex";
+    if (/\.pages\.dev$/.test(host)) return "apex";
+    return BRAND_HOSTS[host] || "apex";
   }
-
   function getBrand(hostname, search) {
     return BRANDS[resolveBrand(hostname, search)] || BRANDS.apex;
   }
@@ -330,7 +320,7 @@
       setMeta('meta[name="twitter:description"]', "content", brand.metaDescription);
       // Canonical only on production hosts — test hosts keep theirs.
       var host = String(hostname || (doc.location && doc.location.hostname) || "").toLowerCase();
-      if (host === "deletedproof.northforgelabs.dev" || /\.deletedproof\.northforgelabs\.dev$/.test(host)) {
+      if (BRAND_HOSTS[host]) {
         setMeta('link[rel="canonical"]', "href", brand.canonical);
         setMeta('meta[property="og:url"]', "content", brand.canonical);
       }

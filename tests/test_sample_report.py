@@ -108,7 +108,7 @@ def test_linked_from_homepage_hero_and_sitemap():
     header = index.split("<main", 1)[0]
     assert 'href="sample.html"' in header  # hero, not just the footer
     sitemap = (WEB / "sitemap.xml").read_text()
-    assert "<loc>https://deletedproof.northforgelabs.dev/sample</loc>" in sitemap
+    assert "<loc>https://archivecheck.northforgelabs.dev/sample</loc>" in sitemap
 
 
 def test_asset_versioning_matches_homepage():
