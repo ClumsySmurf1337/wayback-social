@@ -1,0 +1,1092 @@
+{
+ "captured_at_utc": "2026-12-17T20:36:33.643682+00:00",
+ "environment": "LOCAL dev-server, stubbed Clerk signed-in admin + mocked account APIs; NOT live account/hosts",
+ "count": 39,
+ "ok": 39,
+ "manifest": [
+  {
+   "file": "apex-dashboard-signed-in-desktop.png",
+   "host": "apex",
+   "state": "dashboard-signed-in",
+   "viewport": "desktop",
+   "title": "Dashboard \u2014 DeletedProof",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 218005,
+   "ok": true
+  },
+  {
+   "file": "apex-dashboard-signed-in-mobile.png",
+   "host": "apex",
+   "state": "dashboard-signed-in",
+   "viewport": "mobile",
+   "title": "Dashboard \u2014 DeletedProof",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 217829,
+   "ok": true
+  },
+  {
+   "file": "apex-home-signed-in-desktop.png",
+   "host": "apex",
+   "state": "home-signed-in",
+   "viewport": "desktop",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 110331,
+   "ok": true
+  },
+  {
+   "file": "apex-home-signed-in-mobile.png",
+   "host": "apex",
+   "state": "home-signed-in",
+   "viewport": "mobile",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 104934,
+   "ok": true
+  },
+  {
+   "file": "apex-pricing-signed-in-desktop.png",
+   "host": "apex",
+   "state": "pricing-signed-in",
+   "viewport": "desktop",
+   "title": "Pricing \u2014 DeletedProof",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 434634,
+   "ok": true
+  },
+  {
+   "file": "apex-pricing-signed-in-mobile.png",
+   "host": "apex",
+   "state": "pricing-signed-in",
+   "viewport": "mobile",
+   "title": "Pricing \u2014 DeletedProof",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 414684,
+   "ok": true
+  },
+  {
+   "file": "app-dashboard-signed-in-desktop.png",
+   "host": "app",
+   "state": "dashboard-signed-in",
+   "viewport": "desktop",
+   "title": "Dashboard \u2014 DeletedProof",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 218005,
+   "ok": true
+  },
+  {
+   "file": "app-dashboard-signed-in-mobile.png",
+   "host": "app",
+   "state": "dashboard-signed-in",
+   "viewport": "mobile",
+   "title": "Dashboard \u2014 DeletedProof",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 217829,
+   "ok": true
+  },
+  {
+   "file": "app-home-signed-in-desktop.png",
+   "host": "app",
+   "state": "home-signed-in",
+   "viewport": "desktop",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 110331,
+   "ok": true
+  },
+  {
+   "file": "app-home-signed-in-mobile.png",
+   "host": "app",
+   "state": "home-signed-in",
+   "viewport": "mobile",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 104934,
+   "ok": true
+  },
+  {
+   "file": "app-pricing-signed-in-desktop.png",
+   "host": "app",
+   "state": "pricing-signed-in",
+   "viewport": "desktop",
+   "title": "Pricing \u2014 DeletedProof",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 434634,
+   "ok": true
+  },
+  {
+   "file": "app-pricing-signed-in-mobile.png",
+   "host": "app",
+   "state": "pricing-signed-in",
+   "viewport": "mobile",
+   "title": "Pricing \u2014 DeletedProof",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 414684,
+   "ok": true
+  },
+  {
+   "file": "verify-dashboard-signed-in-desktop.png",
+   "host": "verify",
+   "state": "dashboard-signed-in",
+   "viewport": "desktop",
+   "title": "Dashboard \u2014 HandleHistory",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 218005,
+   "ok": true
+  },
+  {
+   "file": "verify-dashboard-signed-in-mobile.png",
+   "host": "verify",
+   "state": "dashboard-signed-in",
+   "viewport": "mobile",
+   "title": "Dashboard \u2014 HandleHistory",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 217829,
+   "ok": true
+  },
+  {
+   "file": "verify-home-signed-in-desktop.png",
+   "host": "verify",
+   "state": "home-signed-in",
+   "viewport": "desktop",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 110331,
+   "ok": true
+  },
+  {
+   "file": "verify-home-signed-in-mobile.png",
+   "host": "verify",
+   "state": "home-signed-in",
+   "viewport": "mobile",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 104934,
+   "ok": true
+  },
+  {
+   "file": "verify-pricing-signed-in-desktop.png",
+   "host": "verify",
+   "state": "pricing-signed-in",
+   "viewport": "desktop",
+   "title": "Pricing \u2014 HandleHistory",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 434634,
+   "ok": true
+  },
+  {
+   "file": "verify-pricing-signed-in-mobile.png",
+   "host": "verify",
+   "state": "pricing-signed-in",
+   "viewport": "mobile",
+   "title": "Pricing \u2014 HandleHistory",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 414684,
+   "ok": true
+  },
+  {
+   "file": "osint-dashboard-signed-in-desktop.png",
+   "host": "osint",
+   "state": "dashboard-signed-in",
+   "viewport": "desktop",
+   "title": "Dashboard \u2014 PostTrace",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 218005,
+   "ok": true
+  },
+  {
+   "file": "osint-dashboard-signed-in-mobile.png",
+   "host": "osint",
+   "state": "dashboard-signed-in",
+   "viewport": "mobile",
+   "title": "Dashboard \u2014 PostTrace",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 217829,
+   "ok": true
+  },
+  {
+   "file": "osint-home-signed-in-desktop.png",
+   "host": "osint",
+   "state": "home-signed-in",
+   "viewport": "desktop",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 110331,
+   "ok": true
+  },
+  {
+   "file": "osint-home-signed-in-mobile.png",
+   "host": "osint",
+   "state": "home-signed-in",
+   "viewport": "mobile",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 104934,
+   "ok": true
+  },
+  {
+   "file": "osint-pricing-signed-in-desktop.png",
+   "host": "osint",
+   "state": "pricing-signed-in",
+   "viewport": "desktop",
+   "title": "Pricing \u2014 PostTrace",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 434634,
+   "ok": true
+  },
+  {
+   "file": "osint-pricing-signed-in-mobile.png",
+   "host": "osint",
+   "state": "pricing-signed-in",
+   "viewport": "mobile",
+   "title": "Pricing \u2014 PostTrace",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 414684,
+   "ok": true
+  },
+  {
+   "file": "legal-dashboard-signed-in-desktop.png",
+   "host": "legal",
+   "state": "dashboard-signed-in",
+   "viewport": "desktop",
+   "title": "Dashboard \u2014 PastProof",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 218005,
+   "ok": true
+  },
+  {
+   "file": "legal-dashboard-signed-in-mobile.png",
+   "host": "legal",
+   "state": "dashboard-signed-in",
+   "viewport": "mobile",
+   "title": "Dashboard \u2014 PastProof",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 217829,
+   "ok": true
+  },
+  {
+   "file": "legal-home-signed-in-desktop.png",
+   "host": "legal",
+   "state": "home-signed-in",
+   "viewport": "desktop",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 110331,
+   "ok": true
+  },
+  {
+   "file": "legal-home-signed-in-mobile.png",
+   "host": "legal",
+   "state": "home-signed-in",
+   "viewport": "mobile",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 104934,
+   "ok": true
+  },
+  {
+   "file": "legal-pricing-signed-in-desktop.png",
+   "host": "legal",
+   "state": "pricing-signed-in",
+   "viewport": "desktop",
+   "title": "Pricing \u2014 PastProof",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 434634,
+   "ok": true
+  },
+  {
+   "file": "legal-pricing-signed-in-mobile.png",
+   "host": "legal",
+   "state": "pricing-signed-in",
+   "viewport": "mobile",
+   "title": "Pricing \u2014 PastProof",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 414684,
+   "ok": true
+  },
+  {
+   "file": "preview-dashboard-signed-in-desktop.png",
+   "host": "preview",
+   "state": "dashboard-signed-in",
+   "viewport": "desktop",
+   "title": "Dashboard \u2014 DeletedProof",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 218005,
+   "ok": true
+  },
+  {
+   "file": "preview-dashboard-signed-in-mobile.png",
+   "host": "preview",
+   "state": "dashboard-signed-in",
+   "viewport": "mobile",
+   "title": "Dashboard \u2014 DeletedProof",
+   "signed_in_visible": true,
+   "body_has_sign_out": true,
+   "bytes": 217829,
+   "ok": true
+  },
+  {
+   "file": "preview-home-signed-in-desktop.png",
+   "host": "preview",
+   "state": "home-signed-in",
+   "viewport": "desktop",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 110331,
+   "ok": true
+  },
+  {
+   "file": "preview-home-signed-in-mobile.png",
+   "host": "preview",
+   "state": "home-signed-in",
+   "viewport": "mobile",
+   "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 104934,
+   "ok": true
+  },
+  {
+   "file": "preview-pricing-signed-in-desktop.png",
+   "host": "preview",
+   "state": "pricing-signed-in",
+   "viewport": "desktop",
+   "title": "Pricing \u2014 DeletedProof",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 434634,
+   "ok": true
+  },
+  {
+   "file": "preview-pricing-signed-in-mobile.png",
+   "host": "preview",
+   "state": "pricing-signed-in",
+   "viewport": "mobile",
+   "title": "Pricing \u2014 DeletedProof",
+   "signed_in_visible": null,
+   "body_has_sign_out": false,
+   "bytes": 414684,
+   "ok": true
+  },
+  {
+   "file": "apex-search_empty-desktop.png",
+   "host": "apex",
+   "state": "search_empty",
+   "viewport": "desktop",
+   "ok": true,
+   "bytes": 133813
+  },
+  {
+   "file": "apex-search_error-desktop.png",
+   "host": "apex",
+   "state": "search_error",
+   "viewport": "desktop",
+   "ok": true,
+   "bytes": 133813
+  },
+  {
+   "file": "apex-search_loading-desktop.png",
+   "host": "apex",
+   "state": "search_loading",
+   "viewport": "desktop",
+   "ok": true,
+   "bytes": 146420
+  }
+ ],
+ "behavior": {
+  "keyboard": {
+   "dashboard": {
+    "tab_sequence": [
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Skip to main content",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Deleted\nProof",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Search",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Dashboard",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Research tools",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "My account",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Search",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "New search",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Research tools",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Overview",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Recent",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Packs",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Account",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": "log-evidence",
+      "text": "Log a pack I built elsewhere",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": "billing-portal-go",
+      "text": "Manage billing",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": "account-signout",
+      "text": "Sign out",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": "unlink-plan",
+      "text": "Unlink plan from this account",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Download",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Delete",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": "clear-history",
+      "text": "Clear history",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "@jack",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "@sample",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Search",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Dashboard",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Research",
+      "outline": "solid 2px",
+      "shadow": false
+     }
+    ],
+    "focus_visible_count": 25
+   },
+   "home": {
+    "tab_sequence": [
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Skip to main content",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Deleted\nProof",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Search",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Dashboard",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Research tools",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "My account",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": "stab-handle",
+      "text": "Handle",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "DIV",
+      "id": "tab-handle",
+      "text": "Network\nAll 14 networks\nX / Twitter\nInst",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "SELECT",
+      "id": "network",
+      "text": "All 14 networks\nX / Twitter\nInstagram\nFa",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "INPUT",
+      "id": "handle",
+      "text": "",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "INPUT",
+      "id": "broad",
+      "text": "on",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "INPUT",
+      "id": null,
+      "text": "December 17, 2024",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": "from-clear",
+      "text": "\u00d7",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "INPUT",
+      "id": null,
+      "text": "December 17, 2026",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": "to-clear",
+      "text": "\u00d7",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "SUMMARY",
+      "id": null,
+      "text": "Advanced \u2014 limit",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "BUTTON",
+      "id": "go",
+      "text": "Search archive",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Search",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Dashboard",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Research",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Terms",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Privacy",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "SELECT",
+      "id": "brand-preview-select",
+      "text": "DeletedProof\nDeletedProof\nPastProof\nPost",
+      "outline": "solid 3px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Skip to main content",
+      "outline": "solid 2px",
+      "shadow": false
+     }
+    ],
+    "focus_visible_count": 24
+   },
+   "pricing": {
+    "tab_sequence": [
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Skip to main content",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Deleted\nProof",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Search",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Dashboard",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Research tools",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "My account",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Monthly",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Annual \u2014 2 months free",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "One-time packs",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Start free",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Subscribe \u2014 $9/mo",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Subscribe \u2014 $19/mo",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Subscribe \u2014 $49/mo",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Buy All-in Bundle \u2014 $59 once",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Start 7-day free trial",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Sample pass \u2014 $0.50",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Taster \u2014 $1",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": null,
+      "text": "Week Pro \u2014 $5",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "BUTTON",
+      "id": "topup-buy",
+      "text": "Buy 500 credits \u2014 $15",
+      "outline": "none 0px",
+      "shadow": true
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Search",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Dashboard",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Research",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Terms",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "A",
+      "id": null,
+      "text": "Privacy",
+      "outline": "solid 2px",
+      "shadow": false
+     },
+     {
+      "tag": "SELECT",
+      "id": "brand-preview-select",
+      "text": "DeletedProof\nDeletedProof\nPastProof\nPost",
+      "outline": "solid 3px",
+      "shadow": true
+     }
+    ],
+    "focus_visible_count": 25
+   }
+  },
+  "semantics": {
+   "dashboard": {
+    "lang": "en",
+    "title": "Dashboard \u2014 DeletedProof",
+    "landmarks": [
+     "nav:Site",
+     "header",
+     "nav:breadcrumb",
+     "nav:Dashboard sections",
+     "main",
+     "nav:Search history pages",
+     "footer",
+     "nav:Footer",
+     "nav:Primary"
+    ],
+    "h1": [
+     "Dashboard"
+    ],
+    "headings": [
+     "H1:Dashboard",
+     "H2:Search activity",
+     "H2:Evidence reports",
+     "H3:Billing",
+     "H2:My account",
+     "H2:Cloud evidence packs",
+     "H2:Recent searches"
+    ],
+    "inputs_without_label": [],
+    "buttons_without_name": 0,
+    "links_without_name": 0,
+    "imgs_without_alt": 0,
+    "focusable_in_aria_hidden": 0,
+    "positive_tabindex": 0
+   },
+   "home": {
+    "lang": "en",
+    "title": "DeletedProof \u2014 Find deleted posts & check any profile in the archive",
+    "landmarks": [
+     "nav:Site",
+     "header",
+     "main",
+     "footer",
+     "nav:Footer",
+     "nav:Primary"
+    ],
+    "h1": [
+     "What did they post \u2014 and what did they delete?"
+    ],
+    "headings": [
+     "H1:What did they post \u2014 and what did they delete?",
+     "H2:Search the archive",
+     "H2:Sample result",
+     "H2:Pricing \u2014 free search, subscriptions from $9/mo",
+     "H2:Your plan follows you",
+     "H3:"
+    ],
+    "inputs_without_label": [
+     "text",
+     "text"
+    ],
+    "buttons_without_name": 0,
+    "links_without_name": 0,
+    "imgs_without_alt": 0,
+    "focusable_in_aria_hidden": 0,
+    "positive_tabindex": 0
+   },
+   "pricing": {
+    "lang": "en",
+    "title": "Pricing \u2014 DeletedProof",
+    "landmarks": [
+     "nav:Site",
+     "header",
+     "main",
+     "footer",
+     "nav:Footer",
+     "nav:Primary"
+    ],
+    "h1": [
+     "Pricing"
+    ],
+    "headings": [
+     "H1:Pricing",
+     "H3:Free",
+     "H3:Starter",
+     "H3:Pro",
+     "H3:Studio",
+     "H3:All-in Bundle",
+     "H3:Try before you buy",
+     "H2:Compare packs \u2014 every feature, side by side",
+     "H2:Text-fetch top-up \u2014 $15 once",
+     "H3:"
+    ],
+    "inputs_without_label": [],
+    "buttons_without_name": 0,
+    "links_without_name": 0,
+    "imgs_without_alt": 0,
+    "focusable_in_aria_hidden": 0,
+    "positive_tabindex": 0
+   }
+  },
+  "runtime": {
+   "dashboard_before_signout": {
+    "account_status": "Signed in \u2014 your plan unlocks on every device.",
+    "tier_badge": "Admin \u00b7 Unlimited",
+    "billing_visible": true,
+    "packs_text": "Pack aaaaaaaa\u2026 \u00b7 12.1 KB \u00b7 uploaded 2026-12-16 \u00b7 kept until 2027-01-16 DownloadDelete"
+   },
+   "after_signout_click": {
+    "clerk_calls": [],
+    "url": "http://127.0.0.1:8917/dashboard.html",
+    "auth_state": "signed-in",
+    "body_excerpt": "Skip to main content\nDeleted\nProof\nMENU\nSearch\nDashboard\nTOOLS\nResearch tools\nRESOURCES\nMy account\n\nPublic archived posts only.\nOperated by Northforge Labs LLC\n\nSearch\nDashboard\nDashboard\n\nYour plan, ",
+    "auth_required_hidden": false
+   },
+   "search_empty": {
+    "status": "Live search didn't complete \u2014 the archive didn't answer in time. No results are shown, because none were returned.",
+    "go_disabled": false
+   },
+   "search_error": {
+    "status": "Live search didn't complete \u2014 the archive didn't answer in time. No results are shown, because none were returned.",
+    "go_disabled": false
+   },
+   "search_loading": {
+    "status": "All-network search: checking Reddit \u2014 3/14 networks done.",
+    "go_disabled": true
+   }
+  }
+ }
+}
