@@ -25,8 +25,8 @@
    "wordmarkHtml": "Deleted<span>Proof</span>",
    "favicon": "/favicon-apex.svg",
    "ogImage": "https://deletedproof.northforgelabs.dev/og-apex.png",
-   "faviconIco": "/favicon-apex.ico",
-   "appleTouchIcon": "/apple-touch-apex.png",
+   "faviconIco": "/favicon-apex.svg",
+   "appleTouchIcon": "/apple-touch-apex.svg",
    "manifest": "/manifest-apex.webmanifest"
   },
   "app": {
@@ -53,8 +53,8 @@
    "wordmarkHtml": "Deleted<span>Proof</span>",
    "favicon": "/favicon-app.svg",
    "ogImage": "https://app.deletedproof.northforgelabs.dev/og-app.png",
-   "faviconIco": "/favicon-app.ico",
-   "appleTouchIcon": "/apple-touch-app.png",
+   "faviconIco": "/favicon-app.svg",
+   "appleTouchIcon": "/apple-touch-app.svg",
    "manifest": "/manifest-app.webmanifest"
   },
   "legal": {
@@ -81,8 +81,8 @@
    "wordmarkHtml": "Past<span>Proof</span>",
    "favicon": "/favicon-legal.svg",
    "ogImage": "https://legal.deletedproof.northforgelabs.dev/og-legal.png",
-   "faviconIco": "/favicon-legal.ico",
-   "appleTouchIcon": "/apple-touch-legal.png",
+   "faviconIco": "/favicon-legal.svg",
+   "appleTouchIcon": "/apple-touch-legal.svg",
    "manifest": "/manifest-legal.webmanifest"
   },
   "osint": {
@@ -109,8 +109,8 @@
    "wordmarkHtml": "Post<span>Trace</span>",
    "favicon": "/favicon-osint.svg",
    "ogImage": "https://osint.deletedproof.northforgelabs.dev/og-osint.png",
-   "faviconIco": "/favicon-osint.ico",
-   "appleTouchIcon": "/apple-touch-osint.png",
+   "faviconIco": "/favicon-osint.svg",
+   "appleTouchIcon": "/apple-touch-osint.svg",
    "manifest": "/manifest-osint.webmanifest"
   },
   "verify": {
@@ -137,8 +137,8 @@
    "wordmarkHtml": "Handle<span>History</span>",
    "favicon": "/favicon-verify.svg",
    "ogImage": "https://verify.deletedproof.northforgelabs.dev/og-verify.png",
-   "faviconIco": "/favicon-verify.ico",
-   "appleTouchIcon": "/apple-touch-verify.png",
+   "faviconIco": "/favicon-verify.svg",
+   "appleTouchIcon": "/apple-touch-verify.svg",
    "manifest": "/manifest-verify.webmanifest"
   }
  },

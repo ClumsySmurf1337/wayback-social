@@ -30,20 +30,28 @@ def test_404_page_exists_and_is_noindex():
 def test_every_page_links_favicon_and_theme_color():
     for p in PAGES:
         html = p.read_text()
-        assert 'rel="icon" data-icon="ico" href="/favicon-apex.ico" sizes="16x16 32x32 48x48"' in html, p
+        assert 'rel="icon" data-icon="ico" type="image/svg+xml" href="/favicon-apex.svg"' in html, p
+        assert ".ico" not in html, p  # binary icons never deployed (404 live)
         assert 'sizes="any"' not in html, p  # ico sizes=any beats per-brand SVG in Chrome
-        assert 'rel="apple-touch-icon" href="/apple-touch-apex.png"' in html, p
+        assert 'rel="apple-touch-icon" href="/apple-touch-apex.svg"' in html, p
         assert 'rel="manifest" href="/manifest-apex.webmanifest"' in html, p
         assert 'name="application-name" content="DeletedProof"' in html, p
         assert 'name="theme-color"' in html, p
     assert (WEB / "favicon.ico").is_file()
     for key in ("apex", "app", "verify", "osint", "legal"):
-        for name in (f"favicon-{key}.ico", f"apple-touch-{key}.png",
-                     f"icon-{key}-192.png", f"icon-{key}-512.png",
+        # Deployed icons are SVG (vector favicon + base64-PNG wrappers);
+        # binary .ico/.png stay local until a real git checkout push.
+        for name in (f"favicon-{key}.svg", f"apple-touch-{key}.svg",
+                     f"icon-{key}-192.svg", f"icon-{key}-512.svg",
                      f"manifest-{key}.webmanifest"):
             assert (WEB / name).is_file(), name
+            if name.endswith(".svg"):
+                assert "data:image/png;base64," in (WEB / name).read_text() or name.startswith("favicon-"), name
         manifest = json.loads((WEB / f"manifest-{key}.webmanifest").read_text())
         assert manifest["short_name"] and manifest["icons"], key
+        for icon in manifest["icons"]:
+            assert icon["src"].endswith(".svg") and icon["type"] == "image/svg+xml", icon
+            assert (WEB / icon["src"].lstrip("/")).is_file(), icon
 
 
 def test_indexable_pages_have_complete_meta():

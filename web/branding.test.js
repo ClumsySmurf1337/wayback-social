@@ -197,8 +197,8 @@ check("mount selector null on prod pages.dev",
 }
 for (const [key, b] of Object.entries(BRANDS)) {
   check("brand " + key + " favicon", b.favicon, "/favicon-" + key + ".svg");
-  check("brand " + key + " faviconIco", b.faviconIco, "/favicon-" + key + ".ico");
-  check("brand " + key + " appleTouchIcon", b.appleTouchIcon, "/apple-touch-" + key + ".png");
+  check("brand " + key + " faviconIco", b.faviconIco, "/favicon-" + key + ".svg");
+  check("brand " + key + " appleTouchIcon", b.appleTouchIcon, "/apple-touch-" + key + ".svg");
   check("brand " + key + " manifest", b.manifest, "/manifest-" + key + ".webmanifest");
   check("brand " + key + " ogImage ends", b.ogImage.endsWith("/og-" + key + ".png"), true);
 }

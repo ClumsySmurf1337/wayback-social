@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#454cd0">
-<link rel="icon" data-icon="ico" href="/favicon-apex.ico" sizes="16x16 32x32 48x48">
-<link rel="apple-touch-icon" href="/apple-touch-apex.png">
+<link rel="icon" data-icon="ico" type="image/svg+xml" href="/favicon-apex.svg">
+<link rel="apple-touch-icon" href="/apple-touch-apex.svg">
 <link rel="manifest" href="/manifest-apex.webmanifest">
 <meta name="application-name" content="DeletedProof">
 <meta name="apple-mobile-web-app-title" content="DeletedProof">
@@ -31,11 +31,11 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebPage","name":"Pricing — ArchiveCheck","description":"Starter $9/mo, Pro $19/mo, Studio $49/mo — or $90/$190/$490 a year. One-time packs from $9. Free search forever, no account needed.","mainEntityOfPage":"https://deletedproof.northforgelabs.dev/pricing"}
 </script>
-<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261215j">
-<link rel="stylesheet" href="site.css?v=20261215j">
-<link rel="stylesheet" href="v5.css?v=20261215j">
-<script src="auth-hint.js?v=20261215j"></script>
-<script src="branding.js?v=20261215j"></script>
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261217a">
+<link rel="stylesheet" href="site.css?v=20261217a">
+<link rel="stylesheet" href="v5.css?v=20261217a">
+<script src="auth-hint.js?v=20261217a"></script>
+<script src="branding.js?v=20261217a"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -110,10 +110,10 @@
 
 <dialog id="dlg" class="app-dialog shadow"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn btn-primary" onclick="document.getElementById('dlg').close()">Close</button></dialog>
 
-<script src="config.js?v=20261215j"></script>
-<script src="runtime-config.js?v=20261215j"></script>
-<script src="auth.js?v=20261215j"></script>
-<script src="auth-ui.js?v=20261215j"></script>
+<script src="config.js?v=20261217a"></script>
+<script src="runtime-config.js?v=20261217a"></script>
+<script src="auth.js?v=20261217a"></script>
+<script src="auth-ui.js?v=20261217a"></script>
 <script>
 // pricing-ui.js expects the console's $ and showDlg globals, and the
 // console's cfg global (console.js defines it; this page has no
@@ -123,7 +123,7 @@ var cfg = window.WAYBACK_SOCIAL_CONFIG;
 function $(id) { return document.getElementById(id); }
 function showDlg(t, b) { $("dlgTitle").textContent = t; $("dlgBody").textContent = b; $("dlg").showModal(); }
 </script>
-<script src="pricing-ui.js?v=20261215j"></script>
+<script src="pricing-ui.js?v=20261217a"></script>
 <script>
 // Billing-period toggle: Monthly is the default (subscriptions are
 // the main model); One-time shows the packs that work today.
@@ -144,7 +144,7 @@ document.getElementById("topup-buy").addEventListener("click", function () {
   window.open(link, "_blank");
 });
 </script>
-<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261215j"></script>
-<script src="v5-ui.js?v=20261215j"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261217a"></script>
+<script src="v5-ui.js?v=20261217a"></script>
 </body>
 </html>
