@@ -34,7 +34,7 @@ def test_0015_refresh_restores_seed_preserves_admin():
     db = sqlite3.connect(":memory:")
     db.executescript((ROOT / "migrations" / "0013_site_brands.sql").read_text())
     # Simulate stale live seed + one admin edit.
-    db.execute("UPDATE site_brands SET name='ArchiveCheck' WHERE brand_key='apex'")
+    db.execute("UPDATE site_brands SET name='StaleName' WHERE brand_key='apex'")
     db.execute("UPDATE site_brands SET name='Edited', version=2, updated_at=9 WHERE brand_key='app'")
     sql = (ROOT / "migrations" / "0015_site_brands_refresh.sql").read_text()
     db.executescript(sql)

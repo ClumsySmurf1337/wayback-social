@@ -9,19 +9,19 @@ export const BRANDS = {
     "accent": "#454cd0",
     "appleTouchIcon": "/apple-touch-apex.svg",
     "canonical": "https://deletedproof.northforgelabs.dev/",
-    "dashboardTitle": "Dashboard — DeletedProof",
+    "dashboardTitle": "Dashboard — ArchiveCheck",
     "favicon": "/favicon-apex.svg",
     "faviconIco": "/favicon-apex.svg",
-    "footer": "DeletedProof by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
+    "footer": "ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "What did they post — and what did they delete?",
-    "jsonLdName": "DeletedProof by ArchiveCheck",
+    "jsonLdName": "ArchiveCheck",
     "key": "apex",
     "manifest": "/manifest-apex.webmanifest",
-    "metaDescription": "Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the DeletedProof index. Free search; packs $9+.",
-    "name": "DeletedProof",
+    "metaDescription": "Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.",
+    "name": "ArchiveCheck",
     "ogImage": "https://deletedproof.northforgelabs.dev/og-apex.png",
     "preset": null,
-    "seoTitle": "DeletedProof — Find deleted posts & check any profile in the archive",
+    "seoTitle": "ArchiveCheck — Find deleted posts & check any profile in the archive",
     "tagline": "Check the archive before you trust the profile.",
     "theme": {
       "accent": "#454cd0",
@@ -31,7 +31,7 @@ export const BRANDS = {
       "surface": "#ffffff",
       "text": "#202c44"
     },
-    "wordmarkHtml": "Deleted<span>Proof</span>"
+    "wordmarkHtml": "Archive<span>Check</span>"
   },
   "app": {
     "accent": "#53dacb",

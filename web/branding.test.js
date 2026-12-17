@@ -17,19 +17,19 @@ function check(label, actual, expected) {
 const HOSTS = [
   // production (live host, canonical option b 2026-11-27 — the old
   // archivecheck.com test/production split is gone; both are this host)
-  ["deletedproof.northforgelabs.dev", "apex", "DeletedProof"],
+  ["deletedproof.northforgelabs.dev", "apex", "ArchiveCheck"],
   ["app.deletedproof.northforgelabs.dev", "app", "DeletedProof"],
   ["verify.deletedproof.northforgelabs.dev", "verify", "HandleHistory"],
   ["osint.deletedproof.northforgelabs.dev", "osint", "PostTrace"],
   ["legal.deletedproof.northforgelabs.dev", "legal", "PastProof"],
-  ["www.deletedproof.northforgelabs.dev", "apex", "DeletedProof"],
+  ["www.deletedproof.northforgelabs.dev", "apex", "ArchiveCheck"],
   // fallbacks
-  ["localhost", "apex", "DeletedProof"],
-  ["127.0.0.1", "apex", "DeletedProof"],
-  ["localhost:8000", "apex", "DeletedProof"],
-  ["deletedproof.pages.dev", "apex", "DeletedProof"],
-  ["wayback-social.pages.dev", "apex", "DeletedProof"],
-  ["unknown.example.com", "apex", "DeletedProof"],
+  ["localhost", "apex", "ArchiveCheck"],
+  ["127.0.0.1", "apex", "ArchiveCheck"],
+  ["localhost:8000", "apex", "ArchiveCheck"],
+  ["deletedproof.pages.dev", "apex", "ArchiveCheck"],
+  ["wayback-social.pages.dev", "apex", "ArchiveCheck"],
+  ["unknown.example.com", "apex", "ArchiveCheck"],
   ["APP.DELETEDPROOF.NORTHFORGELABS.DEV", "app", "DeletedProof"], // case-insensitive
   ["verify.deletedproof.northforgelabs.dev:443", "verify", "HandleHistory"], // port stripped
 ];
