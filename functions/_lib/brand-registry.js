@@ -58,8 +58,10 @@ export function validateBrand(brand) {
   if (brand.theme.accent !== brand.accent) return "theme.accent must equal accent";
   if (!isHttpsUrl(brand.canonical)) return "canonical must be an https URL";
   if (!isHttpsUrl(brand.ogImage)) return "ogImage must be an https URL";
-  if (!/^\/[A-Za-z0-9._/-]+$/.test(brand.favicon || "")) {
-    return "favicon must be a root-relative path";
+  for (const f of ["favicon", "faviconIco", "appleTouchIcon", "manifest"]) {
+    if (!/^\/[A-Za-z0-9._/-]+$/.test(brand[f] || "")) {
+      return `${f} must be a root-relative path`;
+    }
   }
   if (!PRESETS.includes(brand.preset ?? null)) return "preset not recognised";
   const wm = brand.wordmarkHtml;
@@ -76,7 +78,8 @@ export function mergeBrand(staticBrand, rowData) {
   if (!rowData || typeof rowData !== "object") return null;
   const merged = { ...staticBrand };
   for (const f of [...Object.keys(STRING_FIELDS), "accent", "canonical",
-    "ogImage", "favicon", "preset", "wordmarkHtml"]) {
+    "ogImage", "favicon", "faviconIco", "appleTouchIcon", "manifest",
+    "preset", "wordmarkHtml"]) {
     if (f in rowData) merged[f] = rowData[f];
   }
   if (rowData.theme && typeof rowData.theme === "object") {

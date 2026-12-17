@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Push readiness — issues #20 / #21 / #22 (+ #1 rename prep)
 
 Date: 2026-11-27 ~02:40 UTC. Status: **verified locally, needs push.**

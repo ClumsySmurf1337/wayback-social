@@ -41,11 +41,15 @@ if (sel) {
   // labels in the dropdown) + an "All networks" option that drives
   // the broad search (tier-capped: Free slim preview, Pro all 14).
   const all = document.createElement("option");
-  all.value = "__all"; all.textContent = "All networks"; sel.appendChild(all);
+  all.value = "__all"; all.textContent = "All 14 networks"; sel.appendChild(all);
   for (const [id,n] of Object.entries(NETWORKS)) {
     const o = document.createElement("option"); o.value=id; o.textContent=n.name; sel.appendChild(o);
   }
-  sel.value = "x";
+  // All-networks default (v5 FLOWS / aggregator model): a first
+  // search checks all 14; picking one network unchecks broad.
+  sel.value = "__all";
+  const broadDefault = $("broad");
+  if (broadDefault) broadDefault.checked = true;
   sel.addEventListener("change", () => {
     const broad = $("broad");
     if (broad) broad.checked = sel.value === "__all";
@@ -174,7 +178,7 @@ function applyTier(){
   const tier = currentTier(), caps = currentCaps();
   const demo = isDemoKey();
   const badge = $("tier-badge");
-  if (badge) badge.textContent = `${LIC.tierLabel(tier)} plan${demo ? " (demo key)" : ""} · ${caps.archive_limit} captures/search · ${caps.find_networks} networks shown`;
+  if (badge) badge.textContent = `${LIC.tierLabel(tier)} plan${demo ? " (demo key)" : ""} · up to ${caps.archive_limit} captures/search (per network in All-networks) · ${caps.find_networks} networks shown`;
   const ll = $("limit-label");
   if (ll) ll.textContent = `Limit (${LIC.tierLabel(tier)}: up to ${caps.archive_limit})`;
   const lim = $("limit");
@@ -248,8 +252,8 @@ function recordHistory(network, handle, captures){
 // loaded after this file — same for the preset picker and the
 // search-failure UI. If modes.js fails to load, search() falls back
 // to a single-network search and says so.
-async function searchBroad(id, limit, from, to){
-  if (window.WS_MODES) { await window.WS_MODES.searchBroad(id, limit, from, to); return; }
+async function searchBroad(id, limit, from, to, clampNote){
+  if (window.WS_MODES) { await window.WS_MODES.searchBroad(id, limit, from, to, clampNote); return; }
   $("status").textContent = "All-network search is unavailable right now — try one network at a time.";
 }
 // fetchPattern / fetchSingle live in console-fetch.js now (see the
@@ -279,12 +283,35 @@ async function search(){
   }
   const caps = currentCaps();
   const limit = Math.min(parseInt($("limit").value)||20, caps.archive_limit); // tier cap
-  const from=$("from").value.trim(), to=$("to").value.trim(); // free 2y range enforced server-side in proxies
+  let from=$("from").value.trim(); const to=$("to").value.trim(); // free 2y range enforced server-side in proxies
   // Date inputs must be YYYYMMDD (the date picker writes that format;
   // a hand-typed value is checked here so a bad date never reaches CDX).
   if ((from && !/^\d{8}$/.test(from)) || (to && !/^\d{8}$/.test(to))) {
     $("status").textContent = "From/To dates must be YYYYMMDD (e.g. 20200101) — pick a date from the calendar or clear the field. No search was run.";
     return;
+  }
+  // Free 2-year clamp, surfaced (#116): the server clamps `from`
+  // silently; compute the same floor here, search the clamped
+  // range, and say so in the status line. A range ending before
+  // the floor can contain nothing — explain, don't fake-empty.
+  const typedFrom = from;
+  let effFrom = from, clampNote = "";
+  if (currentTier() === "free") {
+    const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - 2);
+    const floor = d.toISOString().slice(0, 10).replace(/-/g, "");
+    const floorFmt = floor.slice(0, 4) + "-" + floor.slice(4, 6) + "-" + floor.slice(6, 8);
+    if (to && to < floor) {
+      $("status").textContent = "That range ends before the Free plan's 2-year window (from " +
+        floorFmt + ") — no captures can fall in it. Widen the range, or Starter+ searches all-time. No search was run.";
+      return;
+    }
+    if (!from || from < floor) {
+      effFrom = floor; // server clamps; typed range kept for steps
+      clampNote = "Free plan range starts " + floorFmt +
+        " (last 2 years; all-time is Starter+).";
+      const dn = $("date-note");
+      if (dn) { dn.hidden = false; dn.textContent = clampNote; }
+    }
   }
   // Archive sources (web/arquivo.js). Every search runs ALL archives
   // and merges the results — there is no source picker on the
@@ -344,7 +371,7 @@ async function search(){
   if (window.WS_RESULTS_TABS && window.WS_RESULTS_TABS.clearResults) {
     window.WS_RESULTS_TABS.clearResults();
   }
-  if (!kwPanel && ((($("broad") && $("broad").checked) || net === "__all")) && !postUrl) { await searchBroad(id, limit, from, to); return; }
+  if (!kwPanel && ((($("broad") && $("broad").checked) || net === "__all")) && !postUrl) { await searchBroad(id, limit, from, to, clampNote); return; }
   if (net === "__all") net = "x";
   // Which sources run. Arquivo.pt CDX mode only lists X, Bluesky and
   // Mastodon per handle; other networks need a keyword (Pro) or fall
@@ -409,6 +436,14 @@ async function search(){
   // timestamps stay separate captures. If that script failed to
   // load, the exact (timestamp, URL) key is the fallback.
   function addRow(r, src){
+    // Date range applies to every dated row incl. live posts
+    // (#116); undated rows stay undated, never faked into range.
+    // Rows filter on the typed range; the free clamp itself is
+    // enforced server-side on every proxy (incl. live-posts) and
+    // surfaced via clampNote, never silent.
+    const d8 = String(r[1] || "").slice(0, 8);
+    const lo = typedFrom;
+    if (/^\d{8}$/.test(d8) && ((lo && d8 < lo) || (to && d8 > to))) return false;
     if (!postUrl && !keyword && window.WS_HANDLE &&
         !window.WS_HANDLE.rowMatchesHandle(net, id, r[2])) return false;
     const alias = window.WS_URL_ALIAS;
@@ -486,7 +521,7 @@ async function search(){
       finish(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
         failedGhostarchive, failedCommoncrawl,
         counts: (runArquivo || runGhostarchive || runCommoncrawl) ? counts : null,
-        arquivoNote, ghostarchiveNote, commoncrawlNote, stopped: false, url: postUrl || null, keyword: keyword || null});
+        arquivoNote, ghostarchiveNote, commoncrawlNote, clampNote, stopped: false, url: postUrl || null, keyword: keyword || null});
       return;
     }
     // One SearchJob step per CDX pattern (Wayback) plus the Arquivo.pt
@@ -565,7 +600,7 @@ async function search(){
       finish(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
         failedGhostarchive, failedCommoncrawl,
         counts: (runArquivo || runGhostarchive || runCommoncrawl) ? counts : null,
-        arquivoNote, ghostarchiveNote, commoncrawlNote, stopped: job.state === "stopped", url: postUrl || null, keyword: keyword || null});
+        arquivoNote, ghostarchiveNote, commoncrawlNote, clampNote, stopped: job.state === "stopped", url: postUrl || null, keyword: keyword || null});
       if (job.state !== "stopped") return;
       if (!(await job.waitForResume())) return; // a newer search started
     }

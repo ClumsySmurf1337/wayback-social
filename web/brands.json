@@ -4,15 +4,15 @@
   "apex": {
    "accent": "#454cd0",
    "canonical": "https://deletedproof.northforgelabs.dev/",
-   "dashboardTitle": "Dashboard — ArchiveCheck",
-   "footer": "ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
+   "dashboardTitle": "Dashboard — DeletedProof",
+   "footer": "DeletedProof by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
    "hero": "What did they post — and what did they delete?",
-   "jsonLdName": "ArchiveCheck",
+   "jsonLdName": "DeletedProof by ArchiveCheck",
    "key": "apex",
-   "metaDescription": "Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.",
-   "name": "ArchiveCheck",
+   "metaDescription": "Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the DeletedProof index. Free search; packs $9+.",
+   "name": "DeletedProof",
    "preset": null,
-   "seoTitle": "ArchiveCheck — Find deleted posts & check any profile in the archive",
+   "seoTitle": "DeletedProof — Find deleted posts & check any profile in the archive",
    "tagline": "Check the archive before you trust the profile.",
    "theme": {
     "accent": "#454cd0",
@@ -22,9 +22,12 @@
     "surface": "#ffffff",
     "text": "#202c44"
    },
-   "wordmarkHtml": "Archive<span>Check</span>",
+   "wordmarkHtml": "Deleted<span>Proof</span>",
    "favicon": "/favicon-apex.svg",
-   "ogImage": "https://deletedproof.northforgelabs.dev/og-apex.png"
+   "ogImage": "https://deletedproof.northforgelabs.dev/og-apex.png",
+   "faviconIco": "/favicon-apex.ico",
+   "appleTouchIcon": "/apple-touch-apex.png",
+   "manifest": "/manifest-apex.webmanifest"
   },
   "app": {
    "accent": "#53dacb",
@@ -49,7 +52,10 @@
    },
    "wordmarkHtml": "Deleted<span>Proof</span>",
    "favicon": "/favicon-app.svg",
-   "ogImage": "https://app.deletedproof.northforgelabs.dev/og-app.png"
+   "ogImage": "https://app.deletedproof.northforgelabs.dev/og-app.png",
+   "faviconIco": "/favicon-app.ico",
+   "appleTouchIcon": "/apple-touch-app.png",
+   "manifest": "/manifest-app.webmanifest"
   },
   "legal": {
    "accent": "#e3b66c",
@@ -74,7 +80,10 @@
    },
    "wordmarkHtml": "Past<span>Proof</span>",
    "favicon": "/favicon-legal.svg",
-   "ogImage": "https://legal.deletedproof.northforgelabs.dev/og-legal.png"
+   "ogImage": "https://legal.deletedproof.northforgelabs.dev/og-legal.png",
+   "faviconIco": "/favicon-legal.ico",
+   "appleTouchIcon": "/apple-touch-legal.png",
+   "manifest": "/manifest-legal.webmanifest"
   },
   "osint": {
    "accent": "#d1adff",
@@ -99,7 +108,10 @@
    },
    "wordmarkHtml": "Post<span>Trace</span>",
    "favicon": "/favicon-osint.svg",
-   "ogImage": "https://osint.deletedproof.northforgelabs.dev/og-osint.png"
+   "ogImage": "https://osint.deletedproof.northforgelabs.dev/og-osint.png",
+   "faviconIco": "/favicon-osint.ico",
+   "appleTouchIcon": "/apple-touch-osint.png",
+   "manifest": "/manifest-osint.webmanifest"
   },
   "verify": {
    "accent": "#91c5ff",
@@ -124,7 +136,10 @@
    },
    "wordmarkHtml": "Handle<span>History</span>",
    "favicon": "/favicon-verify.svg",
-   "ogImage": "https://verify.deletedproof.northforgelabs.dev/og-verify.png"
+   "ogImage": "https://verify.deletedproof.northforgelabs.dev/og-verify.png",
+   "faviconIco": "/favicon-verify.ico",
+   "appleTouchIcon": "/apple-touch-verify.png",
+   "manifest": "/manifest-verify.webmanifest"
   }
  },
  "limitsLine": "Public archived posts only. Found ≠ guilty. Not found ≠ not real.",

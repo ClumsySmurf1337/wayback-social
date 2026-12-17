@@ -269,7 +269,7 @@
   }
   function clerkOptions() {
     var info = brandInfo();
-    var brand = info.name || "ArchiveCheck";
+    var brand = info.name || "DeletedProof";
     /* Apex indigo fallback when branding.js has not loaded (or the
      * brand carries no accent); ink is the text colour on accent. */
     var accent = info.accent || "#454cd0";
@@ -317,7 +317,7 @@
         throw new Error("Clerk SDK loaded but window.Clerk has no load()");
       }
       var uiCtor = await loadUiBundle(key);
-      await clerk.load(Object.assign({ ui: { ClerkUI: uiCtor } }, clerkOptions()));
+      await clerk.load(Object.assign({ ui: { ClerkUI: uiCtor }, telemetry: false }, clerkOptions()));
       /* _setClerk AFTER load(): it syncs clerk.user immediately,
        * and pre-load user is always null — syncing then stamped
        * hint "0", wiped the linked-tier/pass cache and flashed

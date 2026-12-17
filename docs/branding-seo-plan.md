@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # DeletedProof — Branding, Pricing & SEO Plan
 
 **Product:** wayback-social (Python CLI + single-page web app; 14 networks,

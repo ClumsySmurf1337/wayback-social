@@ -19,6 +19,12 @@
 //                     source (d1|static), version, updated_at.
 //   brand_update      {brand_key, patch, reason?} — patch brand
 //                     fields in D1 (validated; see brand-registry).
+//   credit_adjust     {email, delta, idempotency_key, reason?}
+//   pass_revoke       {email | clerk_user_id, kind?, reason?}
+//   billing_lookup    {email} — subs/licences/passes/credits.
+//   suspend_user also pauses Stripe billing (pause_collection
+//   void) and unsuspend_user resumes it; result reports
+//   billing_paused honestly (docs/admin-ops.md runbook).
 //   brand_reset       {brand_key, reason?} — delete the D1 row;
 //                     static brands.json copy takes over again.
 // No GET, no user listing — the surface stays as small as the job
@@ -48,12 +54,16 @@ import {
 import { resendCheck } from "../_lib/resend-check.js";
 import { createProofSession } from "../_lib/stripe-proof.js";
 import { grantAdminStudio, passState, passesForAccount } from "../_lib/passes.js";
+import {
+  billingLookup, creditAdjust, launchStatus, passRevoke, setBillingPaused,
+} from "../_lib/admin-ops.js";
 
 const ACTIONS = [
   "suspend_user", "unsuspend_user",
   "suspend_licence", "unsuspend_licence", "status",
   "brand_list", "brand_update", "brand_reset",
   "resend_check", "stripe_proof_session", "grant_studio",
+  "credit_adjust", "pass_revoke", "billing_lookup", "launch_status",
 ];
 
 function json(body, status = 200) {
@@ -252,6 +262,27 @@ export async function onRequest(context) {
       try { await env.DB.prepare(`INSERT INTO admin_audit_log (action, target_type, target_id, reason, created_at) VALUES ('grant_studio','user',?,?,?)`).bind(cid || email, reason || "admin free Studio", Math.floor(Date.now()/1000)).run(); } catch {}
       return json({ ok: true, action, duplicate: result.duplicate, clerk_user_id: cid, email, pass: passState(result.pass) });
     }
+    if (action === "credit_adjust") {
+      if (!email) return json({ ok: false, error: "credit_adjust needs an email" }, 400);
+      const result = await creditAdjust(env.DB, {
+        email, delta: body.delta,
+        idempotencyKey: body.idempotency_key, reason });
+      return json(result, result.ok ? 200 : result.status || 400);
+    }
+    if (action === "pass_revoke") {
+      if (!email && !clerkUserId) {
+        return json({ ok: false, error: "pass_revoke needs an email or clerk_user_id" }, 400);
+      }
+      const kind = typeof body.kind === "string" ? body.kind : null;
+      return json(await passRevoke(env.DB, { email, clerkUserId, kind, reason }));
+    }
+    if (action === "billing_lookup") {
+      if (!email) return json({ ok: false, error: "billing_lookup needs an email" }, 400);
+      return json(await billingLookup(env.DB, { email }));
+    }
+    if (action === "launch_status") {
+      return json(await launchStatus(env.DB, {}));
+    }
     if (action === "status") {
       if (!email) return json({ ok: false, error: "status needs an email" }, 400);
       return json(await statusLookup(env.DB, email));
@@ -264,9 +295,13 @@ export async function onRequest(context) {
       const result = await fn(env.DB, { clerkUserId, email, reason });
       const banResult = await clerkBan(
         env, result.clerkUserId, action === "suspend_user");
+      // #122: suspension must not keep billing the subscriber.
+      const billing = await setBillingPaused(env,
+        { email, clerkUserId: result.clerkUserId || clerkUserId },
+        action === "suspend_user");
       return json({
         ok: true, action, updated: result.updated,
-        clerk_user_id: result.clerkUserId,
+        clerk_user_id: result.clerkUserId, ...billing,
         ...(action === "suspend_user"
           ? { clerk_ban: banResult } : { clerk_unban: banResult }),
       });

@@ -47,6 +47,27 @@
     studio: { monthly: 49, annual: 490, checkout_monthly: "studio_monthly", checkout_annual: "studio_annual" },
   };
   function subPricing() { return cfg.SUBSCRIPTION_PRICING || SUB_FALLBACK; }
+  // Sub-card features derive from cfg.PRICING (generated from
+  // pricing.yaml, #119) so caps cannot drift from the one-time
+  // cards; subscription-only lines (cloud packs, monthly credits)
+  // are appended, Studio evidence becomes per-month.
+  function subFeatures(tier) {
+    const entry = (cfg.PRICING || []).find(p => p.id === tier);
+    let feats = entry && entry.features ? entry.features.slice() : [];
+    feats = feats.map(f => f.replace(
+      "10 evidence-pack reports included",
+      "Evidence-pack reports — 10 per month while subscribed"));
+    if (tier !== "free") {
+      feats.push("Cloud-saved packs", "Monthly text-fetch credits");
+    }
+    if (tier === "studio") {
+      if (!feats.some(f => /evidence-pack reports/i.test(f))) {
+        feats.push("Evidence-pack reports — 10 per month while subscribed");
+      }
+      feats.push("Priority email support");
+    }
+    return feats;
+  }
   function subCards(period) {
     const sp = subPricing();
     const annual = period === "annual";
@@ -57,12 +78,13 @@
     const equiv = (tier) => annual
       ? "Two months free — works out at $" + (sp[tier].annual / 12).toFixed(2) + " a month. "
       : "";
+    const bundle = (cfg.PRICING || []).find(p => p.id === "bundle") || {};
     return [
-      { id: "free", name: "Free", price: "$0", cadence: "forever", blurb: "Try it: free search, no account needed.", features: ["10 captures per search", "All 14 networks checked, results from 2", "1 batch target", "Text fetch for 2 posts", "CSV export"], cta: "Start free", checkout: null },
-      { id: "starter-sub", name: "Starter", price: "$" + per("starter"), cadence, blurb: equiv("starter") + "For checking a few profiles a month.", features: ["250 captures per search", "All 14 networks checked, results from 7", "10 batch targets", "CSV + JSON export", "Cloud-saved packs", "Monthly text-fetch credits"], cta: cta("starter"), checkout: key("starter") },
-      { id: "pro-sub", name: "Pro", price: "$" + per("pro"), cadence, featured: true, blurb: equiv("pro") + "For regular checks: catfish, hiring, brand.", features: ["2,500 captures per search", "All 14 networks checked + shown", "50 batch targets", "CSV + JSON + JSONL + HTML export", "Keyword full-text search", "Deleted-only diff", "Citations", "Cloud-saved packs", "Monthly text-fetch credits"], cta: cta("pro"), checkout: key("pro") },
-      { id: "studio-sub", name: "Studio", price: "$" + per("studio"), cadence, blurb: equiv("studio") + "For professionals who need evidence packs.", features: ["25,000 captures per search", "All 14 networks checked + shown", "200 batch targets", "Evidence-pack reports — 10 per month while subscribed", "Priority support", "Cloud-saved packs", "Monthly text-fetch credits"], cta: cta("studio"), checkout: key("studio") },
-      { id: "bundle", name: "All-in Bundle", price: "$59", cadence: "once", blurb: "Every pack, one payment — no subscription.", features: ["Everything in Studio, one-time", "Launch price — $147 after launch"], cta: "Buy Bundle — $59 once", checkout: "bundle" },
+      { id: "free", name: "Free", price: "$0", cadence: "forever", blurb: "Try it: free search, no account needed.", features: subFeatures("free"), cta: "Start free", checkout: null },
+      { id: "starter-sub", name: "Starter", price: "$" + per("starter"), cadence, blurb: equiv("starter") + "For checking a few profiles a month.", features: subFeatures("starter"), cta: cta("starter"), checkout: key("starter") },
+      { id: "pro-sub", name: "Pro", price: "$" + per("pro"), cadence, featured: true, blurb: equiv("pro") + "For regular checks: catfish, brand, research.", features: subFeatures("pro"), cta: cta("pro"), checkout: key("pro") },
+      { id: "studio-sub", name: "Studio", price: "$" + per("studio"), cadence, blurb: equiv("studio") + "For professionals who need evidence packs.", features: subFeatures("studio"), cta: cta("studio"), checkout: key("studio") },
+      { id: "bundle", name: bundle.name || "All-in Bundle", price: bundle.price || "$59", cadence: "once", blurb: "Every pack, one payment — no subscription.", features: ["Everything in Studio, one-time", "Launch price — " + (bundle.regular || "$147") + " after launch"], cta: bundle.cta ? bundle.cta + " once" : "Buy Bundle — $59 once", checkout: "bundle" },
     ];
   }
   const SUBSCRIPTION = { monthly: subCards("monthly"), annual: subCards("annual") };
@@ -204,6 +226,16 @@
     }
     renderChart();
   }
+  // #120: once started_on + launch.days passes, the launch claim
+  // must not keep showing. Buyer-count end is checked server-side
+  // (admin launch_status) and swapped by runbook.
+  function launchEnded(now) {
+    const end = cfg.LAUNCH_END;
+    if (!end || !end.started_on) return false;
+    const start = Date.parse(end.started_on + "T00:00:00Z");
+    if (isNaN(start)) return false;
+    return (now || Date.now()) >= start + (end.days || 90) * 86400000;
+  }
   function renderChart() {
     const rows = cfg.FEATURE_CHART || [];
     const cols = ["free", "starter", "pro", "studio", "bundle"];
@@ -211,7 +243,9 @@
     if (tb) tb.innerHTML = rows.map(r => `<tr><th scope="row">${r.label}</th>${
       cols.map(t => `<td>${(r.values && r.values[t]) || "—"}</td>`).join("")}</tr>`).join("");
     const ln = $("launch-note");
-    if (ln && cfg.LAUNCH_NOTE) {
+    if (ln && launchEnded()) {
+      ln.innerHTML = "<b>Launch pricing has ended</b> — regular prices apply.";
+    } else if (ln && cfg.LAUNCH_NOTE) {
       const regs = cfg.PRICING.filter(p => p.regular)
         .map(p => `${p.name} ${p.regular}`).join(" · ");
       ln.innerHTML = `<b>${cfg.LAUNCH_NOTE}</b> Regular prices: ${regs}.`;
@@ -225,11 +259,20 @@
   // "coming soon" label — never a dead link, never a fake sale.
   // Copy stays honest: durations, once-per-account, no card for
   // the trial, lapses to free, no auto-renew/charge.
+  // Labels derive from cfg.PASSES (pricing.yaml via sync, #119);
+  // fallbacks keep the strip working if config predates PASSES.
+  function passLabel(kind, fallback) {
+    const def = cfg.PASSES && cfg.PASSES[kind];
+    if (!def) return fallback;
+    if (kind === "trial") return "Start " + def.days + "-day free trial";
+    const name = { sample: "Sample pass", taster: "Taster", week_pro: "Week Pro" }[kind];
+    return name + " — $" + (def.price_cents / 100).toFixed(2).replace(/\.00$/, "");
+  }
   const PASS_BUTTONS = {
-    trial:    { label: "Start 7-day free trial" },
-    sample:   { label: "Sample pass — $0.50", checkout: "sample" },
-    taster:   { label: "Taster — $1", checkout: "taster" },
-    week_pro: { label: "Week Pro — $5", checkout: "week_pro" },
+    trial:    { label: passLabel("trial", "Start 7-day free trial") },
+    sample:   { label: passLabel("sample", "Sample pass — $0.50"), checkout: "sample" },
+    taster:   { label: passLabel("taster", "Taster — $1"), checkout: "taster" },
+    week_pro: { label: passLabel("week_pro", "Week Pro — $5"), checkout: "week_pro" },
   };
   function passNote(text) {
     const el = document.getElementById("pass-note");
@@ -307,6 +350,6 @@
   wireTrialStrip();
 
   if (typeof window !== "undefined") {
-    window.WS_PRICING_UI = { renderPlans: renderPlans, renderChart: renderChart, renderSubscription: renderSubscription, renderPeriod: renderPeriod, activeProvider: activeProvider, SUBSCRIPTION: SUBSCRIPTION, subCards: subCards, hostClass: hostClass, resolveCheckoutLink: resolveCheckoutLink, appendClientReference: appendClientReference, checkoutUrl: checkoutUrl, PASS_BUTTONS: PASS_BUTTONS, wireTrialStrip: wireTrialStrip, startTrial: startTrial, requireSignIn: requireSignIn, signedInUser: signedInUser };
+    window.WS_PRICING_UI = { renderPlans: renderPlans, renderChart: renderChart, renderSubscription: renderSubscription, renderPeriod: renderPeriod, activeProvider: activeProvider, SUBSCRIPTION: SUBSCRIPTION, subCards: subCards, hostClass: hostClass, resolveCheckoutLink: resolveCheckoutLink, appendClientReference: appendClientReference, checkoutUrl: checkoutUrl, PASS_BUTTONS: PASS_BUTTONS, launchEnded: launchEnded, subFeatures: subFeatures, wireTrialStrip: wireTrialStrip, startTrial: startTrial, requireSignIn: requireSignIn, signedInUser: signedInUser };
   }
 })();

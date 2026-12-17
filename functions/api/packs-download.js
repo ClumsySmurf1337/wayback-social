@@ -6,6 +6,7 @@
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { resolvePackOwner } from "../_lib/pack-auth.js";
 import { ensurePackTable } from "./packs-upload.js";
+import { packView } from "./packs-list.js";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -34,9 +35,12 @@ export async function onRequest(context) {
   if (!env.DB) return json({ error: "pack storage not configured — download unavailable" }, 503);
   await ensurePackTable(env.DB);
   const pack = await env.DB.prepare(
-    "SELECT object_key, size, created_at FROM pack_uploads WHERE key_hash = ? AND sha256 = ?")
+    "SELECT object_key, size, tier, created_at FROM pack_uploads WHERE key_hash = ? AND sha256 = ?")
     .bind(owner.hash, sha256).first();
   if (!pack) return json({ error: "no pack with that sha256 for this licence" }, 404);
+  if (packView({ ...pack, sha256 }, Math.floor(Date.now() / 1000)).expired) {
+    return json({ error: "pack expired — retention period ended" }, 410);
+  }
   if (!env.PACKS) return json({ error: "pack storage not configured — download unavailable" }, 503);
   let object;
   try { object = await env.PACKS.get(pack.object_key); } catch {

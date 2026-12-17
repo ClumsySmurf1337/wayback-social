@@ -29,6 +29,7 @@
   var LINKED_EMAIL_KEY = "ws_linked_email";
   var SUBSCRIPTION_KEY = "ws_subscription";
   var PASS_KEY = "ws_pass";
+  var SEAT_KEY = "ws_seat";
   var LICENCE_TIER_KEY = "ws_licence_tier";
   var TIER_RANK = { free: 0, starter: 1, pro: 2, studio: 3, bundle: 3 };
 
@@ -143,12 +144,26 @@
     if (start && start > Date.now()) return null;
     return p.tier;
   }
+  /* Seat state cached from /api/link-licence: invited onto a
+   * Studio owner's pool. Server re-checks owner entitlement on
+   * every proxy request; this cache only drives UI caps. */
+  function seat() {
+    try {
+      var raw = getStore().get(SEAT_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function seatTier() {
+    var st = seat();
+    return st && st.tier ? st.tier : null;
+  }
   function clearAccountCache() {
     try {
       getStore().remove(LINKED_TIER_KEY);
       getStore().remove(LINKED_EMAIL_KEY);
       getStore().remove(SUBSCRIPTION_KEY);
       getStore().remove(PASS_KEY);
+      getStore().remove(SEAT_KEY);
     } catch (e) {}
   }
 
@@ -164,6 +179,8 @@
       if (sub) lt = higherTier(lt, sub);
       var ps = passTier();
       if (ps) lt = higherTier(lt, ps);
+      var st2 = seatTier();
+      if (st2) lt = higherTier(lt, st2);
     }
     return lt;
   }
@@ -244,7 +261,7 @@
       if (res.status === 401 || res.status === 403) clearAccountCache();
       return { linked: false, tier: null };
     }
-    if (!data.linked && !data.subscription && !data.pass) {
+    if (!data.linked && !data.subscription && !data.pass && !data.seat) {
       clearAccountCache();
       return { linked: false, tier: null };
     }
@@ -256,6 +273,9 @@
       else getStore().remove(SUBSCRIPTION_KEY);
       if (data.pass) getStore().set(PASS_KEY, JSON.stringify(data.pass));
       else getStore().remove(PASS_KEY);
+      if (data.seat) getStore().set(SEAT_KEY, JSON.stringify(data.seat));
+      else getStore().remove(SEAT_KEY);
+      getStore().remove(SEAT_KEY);
     } catch (e) {}
     var out = { linked: !!data.linked, tier: data.tier || null, email: data.email || null };
     if (data.subscription) out.subscription = data.subscription;
@@ -312,7 +332,7 @@
     higherTier: higherTier, resolvePublishableKey: resolvePublishableKey,
     licenceTier: licenceTier, linkedTier: linkedTier, linkedEmail: linkedEmail,
     subscription: subscription, subscriptionTier: subscriptionTier,
-    pass: pass, passTier: passTier,
+    pass: pass, passTier: passTier, seat: seat, seatTier: seatTier,
     isSignedIn: isSignedIn, effectiveTier: effectiveTier, userLabel: userLabel,
     signOut: signOut, getSessionToken: getSessionToken,
     fetchLinkedTier: fetchLinkedTier, linkLicence: linkLicence,

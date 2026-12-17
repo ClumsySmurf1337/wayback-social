@@ -2,8 +2,9 @@
  * One handle, one network; CDX rows are deduped to one row per post
  * (latest capture) and each post is live-checked through
  * /api/live-check (web/live-check.js) — live / deleted / unknown,
- * unknown never counted as deleted; every row keeps its Wayback
- * snapshot link. Non-post captures (profile / listing pages) are
+ * unknown never counted as deleted; every row keeps its own
+ * snapshot link. Captures come from the same all-sources search
+ * as the homepage (#113), not one archive. Non-post captures (profile / listing pages) are
  * skipped and counted, never live-checked — a 404 on a profile page
  * is not a deleted post (same rule as the package diff).
  *
@@ -84,6 +85,7 @@ function dedupePosts(rows, net, id, sources) {
         archived_timestamp: ts, original_post_url: orig,
         archived_post_url: ownSnapshot(snapshotCode(sources && sources[ri]), ts, orig, r[7]),
         archived_statuscode: r[4] || "", archived_mimetype: r[3] || "",
+        source: (sources && sources[ri]) || "wayback",
         first_archived_timestamp: cur ? cur.first_archived_timestamp : ts,
         live_verdict: "", live_http_status: "", live_checked_at: "",
       };
@@ -121,7 +123,8 @@ function renderDiff(posts, skipped, onlyDeleted) {
   // Evidence pack + exports see the diff rows (with verdicts).
   setOsintRows(posts.map(function (p) {
     return ["", p.archived_timestamp, p.original_post_url, p.archived_mimetype, p.archived_statuscode, "", ""];
-  }), posts.map(function (p) { return p.network; }), { mode: "diff" });
+  }), posts.map(function (p) { return p.network; }), { mode: "diff" },
+  posts.map(function (p) { return p.source || "wayback"; }));
 }
 
 async function runDiff() {
@@ -151,29 +154,42 @@ async function runDiff() {
   }
   const limit = Math.min(caps.archive_limit, 100);
   if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
-  $("diff-status").textContent = "Diff: searching the archive for @" + id + " on " + NETWORKS[net].name + "…";
+  // Free range clamp is server-side; surface it (#116) instead of
+  // silently searching a different range than the one typed.
+  let clampNote = "";
+  try {
+    if (typeof currentTier === "function" && currentTier() === "free") {
+      const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - 2);
+      const floor = d.toISOString().slice(0, 10).replace(/-/g, "");
+      if (!from || from < floor) clampNote = "Free plan range starts " +
+        floor.slice(0, 4) + "-" + floor.slice(4, 6) + "-" + floor.slice(6, 8) +
+        " (last 2 years; all-time is Starter+).";
+      if (to && to < floor) {
+        $("diff-status").textContent = "That range ends before the Free plan's 2-year window (from " +
+          floor.slice(0, 4) + "-" + floor.slice(4, 6) + "-" + floor.slice(6, 8) +
+          ") — no captures can fall in it. Widen the range, or Starter+ searches all-time.";
+        return;
+      }
+    }
+  } catch (e) {}
+  $("diff-status").textContent = "Diff: searching the archive for @" + id + " on " + NETWORKS[net].name +
+    " (newest " + limit + " captures checked)" + (clampNote ? " " + clampNote : "") + "…";
   $("diff-go").disabled = true;
   const SJ = window.WS_SEARCH_JOB;
-  const seen = {}, rows = [];
-  const fetchTimed = window.WS_MODES && window.WS_MODES.fetchPatternTimed;
-  const steps = NETWORKS[net].patterns.map(function (pat, i) {
-    return { label: NETWORKS[net].name + " — pattern " + (i + 1) + "/" + NETWORKS[net].patterns.length,
-      run: async function (signal) {
-        const out = [];
-        const res = await fetchTimed(pat, id, limit, from, to, signal);
-        res.forEach(function (r) {
-          // Same alias-aware key as console.js addRow: one capture
-          // stored under twitter.com by one pattern and x.com by the
-          // other is one post, not two.
-          const alias = window.WS_URL_ALIAS;
-          const k = alias ? alias.dedupKey(r[1], r[2]) : r[1] + "|" + r[2];
-          if (!seen[k]) { seen[k] = 1; rows.push(r); out.push(r); }
-        });
-        return out;
-      } };
-  });
+  let rows = [], rowSources = [], parts = null;
+  const steps = [{
+    label: NETWORKS[net].name + " — all index parts",
+    run: async function (signal) {
+      const collect = window.WS_MODES && window.WS_MODES.collectSourceRows;
+      if (!collect) throw new Error("search modules didn't finish loading");
+      const res = await collect({ net: net, id: id, limit: limit,
+        from: from, to: to, signal: signal });
+      rows = res.rows; rowSources = res.sources; parts = res;
+      return rows;
+    },
+  }];
   const job = new SJ.SearchJob(steps, {
-    onProgress: function (p) { $("diff-status").textContent = "Diff: searching " + NETWORKS[net].name + "… — " + rows.length + " capture(s) so far (" + p.done + "/" + p.total + " patterns)."; },
+    onProgress: function (p) { $("diff-status").textContent = "Diff: searching " + NETWORKS[net].name + " across all index parts…"; },
     onState: function (s) { if (s === "done" || s === "failed" || s === "stopped") $("diff-go").disabled = false; },
   });
   SJ.bindSearchControls(job, {
@@ -192,7 +208,7 @@ async function runDiff() {
       $("diff-go").disabled = false;
       return;
     }
-    const deduped = dedupePosts(rows, net, id);
+    const deduped = dedupePosts(rows, net, id, rowSources);
     const posts = deduped.posts;
     $("diff-status").textContent = "Diff: checking " + posts.length + " post(s) live…";
     const verdicts = await window.WS_LIVE_CHECK.checkLive(posts.map(function (p) { return p.original_post_url; }));
@@ -205,6 +221,10 @@ async function runDiff() {
     renderDiff(posts, deduped.skipped, $("diff-only-deleted").checked);
     // Live-check gate/rate-limit/suspension: verdicts stayed
     // "unknown" — say why instead of implying checked-and-unknown.
+    const phrase = parts && window.WS_MODES && window.WS_MODES.sourcePartsPhrase
+      ? window.WS_MODES.sourcePartsPhrase(parts) : "";
+    if (phrase) $("diff-status").textContent += " Captures: " + phrase + ".";
+    if (clampNote) $("diff-status").textContent += " " + clampNote;
     const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
     if (gateMsg) $("diff-status").textContent += " " + gateMsg;
     try { recordHistory(net, id, posts.length); recordUsage(); } catch (e) {}

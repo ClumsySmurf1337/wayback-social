@@ -48,6 +48,7 @@ import { activePass, claimPasses, passState } from "../_lib/passes.js";
 import { tierSeats } from "../_lib/stripe-tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { verifyClerkSession, bearerToken } from "../_lib/clerk-session.js";
+import { seatMembership } from "../_lib/seats.js";
 
 /* Seats (pricing.yaml: Studio/Bundle 5, everything else 1): a
  * licence key may be linked to at most `seats` distinct Clerk
@@ -109,7 +110,15 @@ async function subscriptionState(env, session, licenceTier) {
     const pass = await activePass(env.DB, {
       clerkUserId: session.userId, email: session.email,
     });
-    const effective = maxTier(eff ? eff.tier : licenceTier, pass ? pass.tier : "free");
+    // Seat membership (§2.3): invited onto a Studio owner's
+    // pool — claims the invite for this account on read.
+    const member = await seatMembership(env.DB, {
+      clerkUserId: session.userId, email: session.email }, { claim: true });
+    const seat = member ? { tier: "studio", status: member.status,
+      owner_email: member.owner_email } : null;
+    const effective = maxTier(
+      maxTier(eff ? eff.tier : licenceTier, pass ? pass.tier : "free"),
+      member ? "studio" : "free");
     // No entitled subscription: still report the latest row so the
     // dashboard can say "canceled / past_due / ended" instead of
     // silently showing Free. auth.js subscriptionTier() applies
@@ -128,7 +137,7 @@ async function subscriptionState(env, session, licenceTier) {
       } catch (e) { shown = null; }
     }
     if (!shown) {
-      return { effective_tier: effective, subscription: null, pass: passState(pass) };
+      return { effective_tier: effective, subscription: null, pass: passState(pass), seat };
     }
     const row2 = shown;
     return {
@@ -141,10 +150,10 @@ async function subscriptionState(env, session, licenceTier) {
         cancel_at_period_end: !!row2.cancel_at_period_end,
         grace_until: row2.grace_until || null,
       },
-      pass: passState(pass),
+      pass: passState(pass), seat,
     };
   } catch (e) {
-    return { effective_tier: licenceTier, subscription: null, pass: null };
+    return { effective_tier: licenceTier, subscription: null, pass: null, seat: null };
   }
 }
 
@@ -163,7 +172,7 @@ async function unlinkLicence(env, session) {
   ).bind(session.userId).first();
   const sub = await subscriptionState(env, session, "free");
   const state = { effective_tier: sub.effective_tier,
-    subscription: sub.subscription, pass: sub.pass };
+    subscription: sub.subscription, pass: sub.pass, seat: sub.seat || null };
   if (!row || !row.licence_key_hash) {
     return json({ ok: true, linked: false, already_unlinked: true, ...state });
   }
@@ -222,7 +231,7 @@ export async function onRequest(context) {
       if (!row) {
         return json({
           linked: false, tier: null, email: session.email,
-          effective_tier: sub.effective_tier, subscription: sub.subscription, pass: sub.pass,
+          effective_tier: sub.effective_tier, subscription: sub.subscription, pass: sub.pass, seat: sub.seat || null,
         });
       }
       const seats = row.licence_key_hash && licenceTier !== "free"
@@ -234,7 +243,7 @@ export async function onRequest(context) {
         email: row.email,
         ...(licenceStatus && licenceStatus !== "active"
           ? { licence_status: licenceStatus } : {}),
-        effective_tier: sub.effective_tier, subscription: sub.subscription, pass: sub.pass,
+        effective_tier: sub.effective_tier, subscription: sub.subscription, pass: sub.pass, seat: sub.seat || null,
         ...(seats ? { seats: { used: seats.used, included: seats.included } } : {}),
       });
     }

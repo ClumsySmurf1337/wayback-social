@@ -52,10 +52,14 @@ async function listPacks(env, owner) {
   const now = new Date();
   const monthStart = Math.floor(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) / 1000);
-  const packs = (rows?.results || []).map((r) => packView(r, Math.floor(Date.now() / 1000)));
-  const usedThisMonth = packs.filter((p) => p.uploaded_at >= monthStart).length;
+  const all = (rows?.results || []).map((r) => packView(r, Math.floor(Date.now() / 1000)));
+  const usedThisMonth = all.filter((p) => p.uploaded_at >= monthStart).length;
+  // #125: expired packs are not listed as downloadable — the R2
+  // lifecycle removes the object; the count is reported honestly.
+  const packs = all.filter((p) => !p.expired);
   return json({
     ok: true, tier: owner.tier, via: owner.via, packs,
+    expired_count: all.length - packs.length,
     quota: { used: usedThisMonth,
              included: owner.admin ? null
                : (PACK_QUOTA_MONTHLY[owner.tier] ?? PACK_QUOTA_MONTHLY.free),

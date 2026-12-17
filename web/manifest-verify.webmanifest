@@ -1,0 +1,22 @@
+{
+  "name": "HandleHistory by ArchiveCheck",
+  "short_name": "HandleHistory",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1727",
+  "theme_color": "#0b1727",
+  "icons": [
+    {
+      "src": "/icon-verify-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-verify-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

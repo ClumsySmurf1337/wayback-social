@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # SEO plan — wayback-social (v1.2, 2026-11-26)
 
 Goal: rank for people searching for deleted posts, not for "Wayback

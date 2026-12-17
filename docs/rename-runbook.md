@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Rename runbook — wayback-social → ArchiveCheck (issue #1)
 
 Status: **PREP ONLY — do not rename anything until John locks the

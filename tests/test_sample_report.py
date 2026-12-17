@@ -36,7 +36,8 @@ def test_sample_is_labelled_dated_and_not_live():
     assert "No search was run to build it" in HTML
     assert 'datetime="2026-12-14"' in HTML
     assert "14 December 2026" in HTML
-    assert "fully unlocked" in HTML.lower()
+    assert "fully unlocked" not in HTML.lower()  # no overclaim (verifier sev2-6)
+    assert "one verified capture in an illustrative layout" in HTML
     # Nothing blurred/locked: the locked-stack pattern is for real
     # results over a plan cap, never for the sample.
     assert "locked-stack" not in HTML

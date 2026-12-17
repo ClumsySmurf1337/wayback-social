@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Canonical decision — ready to apply once John picks
 
 Status: **DECIDED — option (b), 2026-11-27 10:10 EST (John, main chat).

@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # DeletedProof — Cloudflare Hosting Plan
 
 **Decision (John, 26 Nov 2026): Cloudflare hosts it.** Static first,

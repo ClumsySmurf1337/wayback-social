@@ -91,7 +91,66 @@ html[data-auth-hint="1"]:not([data-auth-state="signed-out"]) .v5-get-started{dis
   .search-tabs button,.results-tabs button{font-size:13px}
   .pro-badge{font-size:9.5px;padding:1px 4px}
 }
-/* Staging brand-preview: compact pill, never covers the task */
-.brand-preview{max-width:230px;padding:6px 8px;font-size:12px;opacity:.94}
-.brand-preview select{max-width:130px;padding:4px 6px;font-size:12px}
-@media(max-width:430px){.brand-preview label{display:none}.brand-preview{max-width:150px}}
+/* Staging brand-preview: in-flow at page end, never overlays
+   content (preview verifier sev2-4: fixed pill covered labels
+   and card text at 320 on the host John reviews). */
+.brand-preview{position:static;max-width:fit-content;margin:12px 16px 20px auto;
+  padding:6px 8px;font-size:12px;flex-wrap:wrap}
+.brand-preview select{max-width:170px;padding:4px 6px;font-size:12px}
+@media(max-width:430px){.brand-preview{margin:12px 12px 20px auto}}
+/* Desktop signed-out shell = v5 top header (sev2-1/2): brand left,
+   nav inline, Sign in + Get started top-right. Signed-in keeps
+   the TailAdmin sidebar (v5 dashboard mockup). Hint=1 (likely
+   signed-in, unconfirmed) keeps the sidebar to avoid shell flash. */
+@media(min-width:992px){
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) body{padding-left:0}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) .app-shell-nav{
+    position:sticky;top:0;inset:auto;width:auto;z-index:1040;
+    background:var(--brand-surface);border-right:0;
+    border-bottom:1px solid var(--line);padding:0;overflow:visible}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) .app-shell-nav .topnav-inner{
+    flex-direction:row;align-items:center;max-width:1240px;margin:0 auto;
+    padding:0 20px;min-height:60px;gap:8px}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) .app-shell-nav .navbar-brand{
+    font-size:20px;margin:0 14px 0 0}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) .app-shell-nav .navbar-toggler{display:none}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) .app-shell-nav .navbar-collapse{
+    display:flex!important;flex-direction:row;align-items:center;width:auto;flex:1}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) .app-shell-nav .navbar-nav{
+    flex-direction:row;gap:2px;width:auto}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) .app-shell-nav .nav-link{
+    padding:8px 12px;min-height:42px;font-size:14.5px}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) .app-shell-nav .nav-signin{
+    margin:0 0 0 auto;justify-content:center;min-height:42px;width:auto}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) .app-shell-nav .v5-get-started{
+    margin:0 0 0 8px;min-height:42px;display:inline-flex;align-items:center}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) .sidebar-note{display:none}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) header,
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) main,
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) footer{max-width:1240px}
+}
+/* Home sample panel beside search (v5 home, sev2-2): search left,
+   illustrative sample right on desktop; stacked after search on
+   compact so the task stays first. Other home sections full width. */
+.home-sample-rows{list-style:none;margin:0;padding:0}
+.home-sample-rows li{padding:12px 0;border-top:1px solid var(--line)}
+.home-sample-rows p{margin:6px 0 0}
+.home-sample-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between}
+.home-sample-head h2{margin:0}
+.home-sample-meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted)}
+@media(min-width:992px){
+  .home-main{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);
+    gap:16px;align-items:start}
+  .home-main>#search{grid-column:1;margin:0}
+  .home-main>.home-sample{grid-column:2;grid-row:1;margin:0}
+  .home-main>*:not(#search):not(.home-sample){grid-column:1/-1}
+  html[data-auth-state="signed-in"] .home-main,
+  html[data-auth-hint="1"]:not([data-auth-state="signed-out"]) .home-main{display:block}
+}
+/* Top header: sidebar group labels (MENU/TOOLS/RESOURCES) hide */
+@media(min-width:992px){
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) .app-shell-nav .nav-group{display:none}
+}
+/* Search rows: legacy grid gap + Bootstrap 50% cols wrapped the
+   second field under the first, leaving half the card empty. */
+#search .row{gap:0}

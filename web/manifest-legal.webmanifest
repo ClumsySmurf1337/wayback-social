@@ -1,0 +1,22 @@
+{
+  "name": "PastProof by ArchiveCheck",
+  "short_name": "PastProof",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#191b1a",
+  "theme_color": "#191b1a",
+  "icons": [
+    {
+      "src": "/icon-legal-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-legal-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

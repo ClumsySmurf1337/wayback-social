@@ -17,19 +17,19 @@ function check(label, actual, expected) {
 const HOSTS = [
   // production (live host, canonical option b 2026-11-27 — the old
   // archivecheck.com test/production split is gone; both are this host)
-  ["deletedproof.northforgelabs.dev", "apex", "ArchiveCheck"],
+  ["deletedproof.northforgelabs.dev", "apex", "DeletedProof"],
   ["app.deletedproof.northforgelabs.dev", "app", "DeletedProof"],
   ["verify.deletedproof.northforgelabs.dev", "verify", "HandleHistory"],
   ["osint.deletedproof.northforgelabs.dev", "osint", "PostTrace"],
   ["legal.deletedproof.northforgelabs.dev", "legal", "PastProof"],
-  ["www.deletedproof.northforgelabs.dev", "apex", "ArchiveCheck"],
+  ["www.deletedproof.northforgelabs.dev", "apex", "DeletedProof"],
   // fallbacks
-  ["localhost", "apex", "ArchiveCheck"],
-  ["127.0.0.1", "apex", "ArchiveCheck"],
-  ["localhost:8000", "apex", "ArchiveCheck"],
-  ["deletedproof.pages.dev", "apex", "ArchiveCheck"],
-  ["wayback-social.pages.dev", "apex", "ArchiveCheck"],
-  ["unknown.example.com", "apex", "ArchiveCheck"],
+  ["localhost", "apex", "DeletedProof"],
+  ["127.0.0.1", "apex", "DeletedProof"],
+  ["localhost:8000", "apex", "DeletedProof"],
+  ["deletedproof.pages.dev", "apex", "DeletedProof"],
+  ["wayback-social.pages.dev", "apex", "DeletedProof"],
+  ["unknown.example.com", "apex", "DeletedProof"],
   ["APP.DELETEDPROOF.NORTHFORGELABS.DEV", "app", "DeletedProof"], // case-insensitive
   ["verify.deletedproof.northforgelabs.dev:443", "verify", "HandleHistory"], // port stripped
 ];
@@ -197,6 +197,9 @@ check("mount selector null on prod pages.dev",
 }
 for (const [key, b] of Object.entries(BRANDS)) {
   check("brand " + key + " favicon", b.favicon, "/favicon-" + key + ".svg");
+  check("brand " + key + " faviconIco", b.faviconIco, "/favicon-" + key + ".ico");
+  check("brand " + key + " appleTouchIcon", b.appleTouchIcon, "/apple-touch-" + key + ".png");
+  check("brand " + key + " manifest", b.manifest, "/manifest-" + key + ".webmanifest");
   check("brand " + key + " ogImage ends", b.ogImage.endsWith("/og-" + key + ".png"), true);
 }
 console.log(failures === 0 ? "\nAll branding checks passed." : "\n" + failures + " check(s) FAILED.");

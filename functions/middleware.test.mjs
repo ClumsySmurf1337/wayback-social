@@ -96,18 +96,18 @@ function check(label, actual, expected) {
 // Same host matrix as web/branding.test.js — the two resolvers must agree.
 // Production host (live, canonical option b 2026-11-27).
 const HOSTS = [
-  ["deletedproof.northforgelabs.dev", "apex", "ArchiveCheck"],
+  ["deletedproof.northforgelabs.dev", "apex", "DeletedProof"],
   ["app.deletedproof.northforgelabs.dev", "app", "DeletedProof"],
   ["verify.deletedproof.northforgelabs.dev", "verify", "HandleHistory"],
   ["osint.deletedproof.northforgelabs.dev", "osint", "PostTrace"],
   ["legal.deletedproof.northforgelabs.dev", "legal", "PastProof"],
-  ["www.deletedproof.northforgelabs.dev", "apex", "ArchiveCheck"],
-  ["localhost", "apex", "ArchiveCheck"],
-  ["127.0.0.1", "apex", "ArchiveCheck"],
-  ["localhost:8000", "apex", "ArchiveCheck"],
-  ["deletedproof.pages.dev", "apex", "ArchiveCheck"],
-  ["wayback-social.pages.dev", "apex", "ArchiveCheck"],
-  ["unknown.example.com", "apex", "ArchiveCheck"],
+  ["www.deletedproof.northforgelabs.dev", "apex", "DeletedProof"],
+  ["localhost", "apex", "DeletedProof"],
+  ["127.0.0.1", "apex", "DeletedProof"],
+  ["localhost:8000", "apex", "DeletedProof"],
+  ["deletedproof.pages.dev", "apex", "DeletedProof"],
+  ["wayback-social.pages.dev", "apex", "DeletedProof"],
+  ["unknown.example.com", "apex", "DeletedProof"],
   ["APP.DELETEDPROOF.NORTHFORGELABS.DEV", "app", "DeletedProof"],
   ["verify.deletedproof.northforgelabs.dev:443", "verify", "HandleHistory"],
 ];
@@ -339,10 +339,10 @@ for (const slug of GUIDE_SLUGS) {
   );
   const verifyTitle = unescapeAttr(titleOf(verify.text));
   check(`guide ${slug} title pattern recognised`,
-    staticTitle.endsWith(" — ArchiveCheck") || staticTitle.startsWith("ArchiveCheck vs "),
+    staticTitle.endsWith(" — DeletedProof") || staticTitle.startsWith("ArchiveCheck vs "),
     true);
-  const expected = staticTitle.endsWith(" — ArchiveCheck")
-    ? staticTitle.slice(0, -"ArchiveCheck".length) + "HandleHistory"
+  const expected = staticTitle.endsWith(" — DeletedProof")
+    ? staticTitle.slice(0, -"DeletedProof".length) + "HandleHistory"
     : staticTitle;
   check(`guide ${slug} title on verify host`, verifyTitle, expected);
   check(`guide ${slug} og:title matches title`,
@@ -407,25 +407,29 @@ check("404-status unknown path title branded", unknown.text.includes("<title>Pag
 check("static index <title> has no wayback-social", titleOf(INDEX_HTML).includes("wayback-social"), false);
 check("static index <title> is the apex brand", titleOf(INDEX_HTML), serverBrands.BRANDS.apex.seoTitle);
 check("static index meta is the apex brand", metaContent(INDEX_HTML, "description"), serverBrands.BRANDS.apex.metaDescription);
-check("static index JSON-LD name is the apex brand", jsonLd(INDEX_HTML).name, "ArchiveCheck");
+check("static index JSON-LD name is the apex brand", jsonLd(INDEX_HTML).name, "DeletedProof by ArchiveCheck");
 check("static dashboard <title> has no wayback-social", titleOf(DASHBOARD_HTML).includes("wayback-social"), false);
 check("static dashboard <title> is the apex brand", titleOf(DASHBOARD_HTML), serverBrands.BRANDS.apex.dashboardTitle);
 check("static pricing <title> has no wayback-social", titleOf(PRICING_HTML).includes("wayback-social"), false);
-check("static pricing <title> is the apex brand", titleOf(PRICING_HTML), "Pricing — ArchiveCheck");
+check("static pricing <title> is the apex brand", titleOf(PRICING_HTML), "Pricing — DeletedProof");
 check("static research <title> has no wayback-social", titleOf(RESEARCH_HTML).includes("wayback-social"), false);
-check("static research <title> is the apex brand", titleOf(RESEARCH_HTML), "Research tools — ArchiveCheck");
+check("static research <title> is the apex brand", titleOf(RESEARCH_HTML), "Research tools — DeletedProof");
 check("static trust <title> has no wayback-social", titleOf(TRUST_HTML).includes("wayback-social"), false);
-check("static trust <title> is the apex brand", unescapeAttr(titleOf(TRUST_HTML)), "Trust & safety — ArchiveCheck");
+check("static trust <title> is the apex brand", unescapeAttr(titleOf(TRUST_HTML)), "Trust & safety — DeletedProof");
 check("static guides <title> has no wayback-social", titleOf(GUIDES_HTML).includes("wayback-social"), false);
-check("static guides <title> is the apex brand", titleOf(GUIDES_HTML), "ArchiveCheck guides — deleted posts, catfish, evidence");
+check("static guides <title> is the apex brand", titleOf(GUIDES_HTML), "DeletedProof guides — deleted posts, catfish, evidence");
 check("static 404 <title> has no wayback-social", titleOf(NOT_FOUND_HTML).includes("wayback-social"), false);
-check("static 404 <title> is the apex brand", titleOf(NOT_FOUND_HTML), "Page not found — ArchiveCheck");
+check("static 404 <title> is the apex brand", titleOf(NOT_FOUND_HTML), "Page not found — DeletedProof");
 
 {
   const app = await served("app.deletedproof.northforgelabs.dev", "/", INDEX_HTML);
   check("app og:image per-brand", metaContent(app.text, "og:image"), serverBrands.BRANDS.app.ogImage);
   check("app twitter:image per-brand", metaContent(app.text, "twitter:image"), serverBrands.BRANDS.app.ogImage);
   check("app favicon per-brand", app.text.includes('href="/favicon-app.svg"'), true);
+  check("app ico per-brand", app.text.includes('href="/favicon-app.ico"'), true);
+  check("app apple-touch per-brand", app.text.includes('href="/apple-touch-app.png"'), true);
+  check("app manifest per-brand", app.text.includes('href="/manifest-app.webmanifest"'), true);
+  check("app application-name per-brand", app.text.includes('name="application-name" content="DeletedProof"'), true);
   check("app theme-color per-brand", metaContent(app.text, "theme-color"), serverBrands.BRANDS.app.theme.bg);
   const prev = await served("develop.deletedproof.pages.dev", "/?brand=legal", INDEX_HTML);
   check("staging preview title", titleOf(prev.text), serverBrands.BRANDS.legal.seoTitle);
