@@ -46,7 +46,8 @@ BRAND_KEYS = ("apex", "app", "verify", "osint", "legal")
 REQUIRED_FIELDS = (
     "key", "name", "wordmarkHtml", "tagline", "hero", "accent", "theme",
     "preset", "seoTitle", "metaDescription", "jsonLdName", "canonical",
-    "footer", "dashboardTitle", "favicon", "ogImage",
+    "footer", "dashboardTitle", "favicon", "faviconIco", "appleTouchIcon",
+    "manifest", "ogImage",
 )
 THEME_FIELDS = ("bg", "surface", "accent", "ink", "text", "muted")
 HEX_RE = re.compile(r"#[0-9A-Fa-f]{6}")
@@ -143,6 +144,12 @@ def load_brands(path: Path = BRANDS_JSON) -> dict:
                 f"accent {b['accent']!r}")
         if b["favicon"] != f"/favicon-{key}.svg":
             raise ValueError(f"brand {key} favicon must be /favicon-{key}.svg")
+        if b["faviconIco"] != f"/favicon-{key}.ico":
+            raise ValueError(f"brand {key} faviconIco must be /favicon-{key}.ico")
+        if b["appleTouchIcon"] != f"/apple-touch-{key}.png":
+            raise ValueError(f"brand {key} appleTouchIcon must be /apple-touch-{key}.png")
+        if b["manifest"] != f"/manifest-{key}.webmanifest":
+            raise ValueError(f"brand {key} manifest must be /manifest-{key}.webmanifest")
         if b["ogImage"] != b["canonical"].rstrip("/") + f"/og-{key}.png":
             raise ValueError(f"brand {key} ogImage must be canonical origin + /og-{key}.png")
         if b["preset"] is not None and b["preset"] not in PRESETS:

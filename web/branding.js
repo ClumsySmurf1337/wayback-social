@@ -70,18 +70,21 @@
   var BRANDS = {
   "apex": {
     "accent": "#454cd0",
+    "appleTouchIcon": "/apple-touch-apex.png",
     "canonical": "https://deletedproof.northforgelabs.dev/",
-    "dashboardTitle": "Dashboard — ArchiveCheck",
+    "dashboardTitle": "Dashboard — DeletedProof",
     "favicon": "/favicon-apex.svg",
-    "footer": "ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
+    "faviconIco": "/favicon-apex.ico",
+    "footer": "DeletedProof by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "What did they post — and what did they delete?",
-    "jsonLdName": "ArchiveCheck",
+    "jsonLdName": "DeletedProof by ArchiveCheck",
     "key": "apex",
-    "metaDescription": "Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.",
-    "name": "ArchiveCheck",
+    "manifest": "/manifest-apex.webmanifest",
+    "metaDescription": "Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the DeletedProof index. Free search; packs $9+.",
+    "name": "DeletedProof",
     "ogImage": "https://deletedproof.northforgelabs.dev/og-apex.png",
     "preset": null,
-    "seoTitle": "ArchiveCheck — Find deleted posts & check any profile in the archive",
+    "seoTitle": "DeletedProof — Find deleted posts & check any profile in the archive",
     "tagline": "Check the archive before you trust the profile.",
     "theme": {
       "accent": "#454cd0",
@@ -91,17 +94,20 @@
       "surface": "#ffffff",
       "text": "#202c44"
     },
-    "wordmarkHtml": "Archive<span>Check</span>"
+    "wordmarkHtml": "Deleted<span>Proof</span>"
   },
   "app": {
     "accent": "#53dacb",
+    "appleTouchIcon": "/apple-touch-app.png",
     "canonical": "https://app.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — DeletedProof",
     "favicon": "/favicon-app.svg",
+    "faviconIco": "/favicon-app.ico",
     "footer": "DeletedProof by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "The full console — broad search, batch, deleted-only diff and evidence packs.",
     "jsonLdName": "DeletedProof by ArchiveCheck",
     "key": "app",
+    "manifest": "/manifest-app.webmanifest",
     "metaDescription": "The ArchiveCheck console: broad search across 14 networks, batch searches, deleted-only diff and evidence-pack export.",
     "name": "DeletedProof",
     "ogImage": "https://app.deletedproof.northforgelabs.dev/og-app.png",
@@ -120,13 +126,16 @@
   },
   "legal": {
     "accent": "#e3b66c",
+    "appleTouchIcon": "/apple-touch-legal.png",
     "canonical": "https://legal.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — PastProof",
     "favicon": "/favicon-legal.svg",
+    "faviconIco": "/favicon-legal.ico",
     "footer": "PastProof by ArchiveCheck · Triage, not court-ready. Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "For lawyers and paralegals — evidence packs, citation format, replay links. Triage, not court-ready.",
     "jsonLdName": "PastProof by ArchiveCheck",
     "key": "legal",
+    "manifest": "/manifest-legal.webmanifest",
     "metaDescription": "PastProof by ArchiveCheck: archived posts, dated and sourced, for legal triage. Evidence packs with SHA-256 manifests. Triage, not court-ready.",
     "name": "PastProof",
     "ogImage": "https://legal.deletedproof.northforgelabs.dev/og-legal.png",
@@ -145,13 +154,16 @@
   },
   "osint": {
     "accent": "#d1adff",
+    "appleTouchIcon": "/apple-touch-osint.png",
     "canonical": "https://osint.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — PostTrace",
     "favicon": "/favicon-osint.svg",
+    "faviconIco": "/favicon-osint.ico",
     "footer": "PostTrace by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "For researchers and journalists — batch, date ranges, deleted-only diff, evidence packs.",
     "jsonLdName": "PostTrace by ArchiveCheck",
     "key": "osint",
+    "manifest": "/manifest-osint.webmanifest",
     "metaDescription": "PostTrace by ArchiveCheck: trace a handle's posts across 14 networks. Batch, deleted-only diff, replay text and citable evidence packs for researchers.",
     "name": "PostTrace",
     "ogImage": "https://osint.deletedproof.northforgelabs.dev/og-osint.png",
@@ -170,13 +182,16 @@
   },
   "verify": {
     "accent": "#91c5ff",
+    "appleTouchIcon": "/apple-touch-verify.png",
     "canonical": "https://verify.deletedproof.northforgelabs.dev/",
     "dashboardTitle": "Dashboard — HandleHistory",
     "favicon": "/favicon-verify.svg",
+    "faviconIco": "/favicon-verify.ico",
     "footer": "HandleHistory by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
     "hero": "Check their past before you meet them — old posts, old bios, old handles.",
     "jsonLdName": "HandleHistory by ArchiveCheck",
     "key": "verify",
+    "manifest": "/manifest-verify.webmanifest",
     "metaDescription": "Before you meet them, check what they posted before. HandleHistory searches the archive for a dating profile's posts and handles — and what was deleted.",
     "name": "HandleHistory",
     "ogImage": "https://verify.deletedproof.northforgelabs.dev/og-verify.png",
@@ -295,6 +310,11 @@
     // Per-brand icon / social image / browser chrome colour on
     // every page (middleware does the same server-side).
     setMeta('link[rel="icon"][type="image/svg+xml"]', "href", brand.favicon);
+    setMeta('link[data-icon="ico"]', "href", brand.faviconIco);
+    setMeta('link[rel="apple-touch-icon"]', "href", brand.appleTouchIcon);
+    setMeta('link[rel="manifest"]', "href", brand.manifest);
+    setMeta('meta[name="application-name"]', "content", brand.name);
+    setMeta('meta[name="apple-mobile-web-app-title"]', "content", brand.name);
     setMeta('meta[property="og:image"]', "content", brand.ogImage);
     setMeta('meta[name="twitter:image"]', "content", brand.ogImage);
     setMeta('meta[property="og:image:alt"]', "content",

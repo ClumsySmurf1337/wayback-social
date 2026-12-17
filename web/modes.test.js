@@ -364,7 +364,7 @@ async function main() {
       patternsFor: () => ["twitter.com/{id}/status/"],
       fetchGhostarchiveTimed: async () => [],
     };
-    const r = await api.checkNetwork("x", "jack", 10, "20241212", "20261212", undefined, 200);
+    const r = await api.checkNetwork("x", "jack", 10, "20221212", "20261212", undefined, 200);
     check("parity: both X patterns queried", queried.length, 2);
     check("parity: x.com rows counted despite twitter hang", r.count, 1);
     check("parity: not failed", r.failed, false);

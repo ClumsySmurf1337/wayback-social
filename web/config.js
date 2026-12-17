@@ -75,7 +75,7 @@ window.WAYBACK_SOCIAL_CONFIG = {
     },
   },
   // __PRICING_BEGIN__ — generated from pricing.yaml by scripts/sync_pricing.py. DO NOT EDIT BY HAND.
-  LAUNCH_NOTE: "Launch pricing — early-bird offer for our first buyers: launch prices end after the first 90 days or the first 500 buyers, whichever comes first — then regular prices apply.",
+  LAUNCH_NOTE: "Launch pricing — early-bird offer for our first buyers: launch prices end 90 days after launch or after the first 500 buyers, whichever comes first — then the regular prices shown apply.",
   TOPUP: { price: 15, credits: 500 },
   // Net kept (fee math — generated; Paddle 5%+50c, Stripe 2.9%+30c):
   //   Starter $9 launch: Paddle keeps $8.05 | Stripe keeps $8.44
@@ -144,8 +144,17 @@ window.WAYBACK_SOCIAL_CONFIG = {
     {label: "Evidence-pack reports included", values: {free: "—", starter: "—", pro: "—", studio: "10", bundle: "10"}},
     {label: "Seats", values: {free: "1", starter: "1", pro: "1", studio: "5", bundle: "5"}},
     {label: "Commercial use", values: {free: "—", starter: "—", pro: "—", studio: "✓", bundle: "✓"}},
-    {label: "Support", values: {free: "Community", starter: "Community", pro: "Community", studio: "Priority (human inbox, 48h)", bundle: "Priority (human inbox, 48h)"}},
+    {label: "Support", values: {free: "Email support", starter: "Email support", pro: "Email support", studio: "Priority email support", bundle: "Priority email support"}},
+    {label: "Cloud-saved packs (uploads/month)", values: {free: "5", starter: "20", pro: "50", studio: "100", bundle: "100"}},
+    {label: "Cloud pack retention", values: {free: "30 days", starter: "12 months", pro: "12 months", studio: "12 months", bundle: "12 months"}},
+    {label: "Date range", values: {free: "Last 2 years", starter: "All time", pro: "All time", studio: "All time", bundle: "All time"}},
   ],
+  // Trial/passes, cloud packs, rate limits, date gate (#119).
+  LAUNCH_END: {"days": 90, "buyers": 500, "started_on": ""},
+  PASSES: {"trial": {"tier": "starter", "days": 7, "reports": 0, "once_per_account": true, "price_cents": 0}, "sample": {"tier": "starter", "days": 1, "reports": 1, "once_per_account": true, "price_cents": 50}, "taster": {"tier": "starter", "days": 7, "reports": 1, "once_per_account": true, "price_cents": 100}, "week_pro": {"tier": "pro", "days": 7, "reports": 1, "once_per_account": false, "price_cents": 500}},
+  CLOUD_PACKS: {"max_mb": 10, "quota_monthly": {"free": 5, "starter": 20, "pro": 50, "studio": 100}, "retention_days": {"free": 30, "starter": 365, "pro": 365, "studio": 365}},
+  RATE_LIMITS_PER_HOUR: {"anonymous": 600, "free": 1200, "starter": 3000, "pro": 10000, "studio": 30000},
+  FREE_DATE_RANGE_YEARS: 2,
   // __PRICING_END__
   FREE_LIMIT: 10, // = pricing.yaml free archive_limit (test_pricing_sync pins it)
   CDX_BASE: "https://web.archive.org/cdx/search/cdx",

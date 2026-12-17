@@ -9,9 +9,10 @@
  * the package batch file), capped to the tier's batch_targets. Each
  * target is one SearchJob step (progress + Pause / Stop / Resume
  * reuse web/search-job.js — no second job machine). Results are
- * grouped per target with CSV/JSON download. Batch checks the
- * Wayback Machine only (one archive per target); the merged
- * all-archives search lives on the homepage, and the per-source
+ * grouped per target with CSV/JSON download. Batch runs the same
+ * all-sources search as the homepage per target (#113, via
+ * modes.js collectSourceRows) and reports per-target how many
+ * index parts answered; the per-source
  * filter on this page narrows the rows the citations and evidence
  * pack below include — it does not change what batch runs.
  *
@@ -80,40 +81,37 @@ var WS_OSINT = { rows: [], nets: [], meta: null, diffRows: null };
 function currentCapsLocal() {
   try { return currentCaps(); } catch (e) { return { archive_limit: 10, batch_targets: 1 }; } // pricing.yaml free limits
 }
-function setOsintRows(rows, nets, meta) {
+function setOsintRows(rows, nets, meta, sources) {
   WS_OSINT.rows = rows; WS_OSINT.nets = nets; WS_OSINT.meta = meta;
-  try { setLastRows(rows, nets); } catch (e) {}
+  WS_OSINT.sources = sources || rows.map(function () { return "wayback"; });
+  try { setLastRows(rows, nets, WS_OSINT.sources); } catch (e) {}
   // Cross-page rows (web/state.js): batch runs on research.html, so
   // its rows are already where the tools are — but persisting them
   // means a return visit (or a reload) still sees the last batch.
   if (typeof window !== "undefined" && window.WS_STATE) {
-    try { window.WS_STATE.saveRows(rows, nets, rows.map(function () { return "wayback"; }), { id: null, net: null, url: null, mode: "batch", targets: (meta && meta.targets) || null }); } catch (e) {}
+    try { window.WS_STATE.saveRows(rows, nets, WS_OSINT.sources, { id: null, net: null, url: null, mode: "batch", targets: (meta && meta.targets) || null }); } catch (e) {}
   }
 }
 
-// One batch target: all its CDX patterns, deduped rows, failures counted.
+// One batch target: the same all-sources search as the homepage
+// (#113) — every index part that covers the network, merged and
+// deduped, with the per-source outcome kept for the status line.
+// A target "didn't answer" only when NO part answered and none
+// produced rows; partial answers are labelled, never zeroed.
 async function checkTarget(net, id, limit, from, to, signal) {
-  const fetchTimed = window.WS_MODES && window.WS_MODES.fetchPatternTimed;
-  const patterns = NETWORKS[net].patterns;
-  const seen = {}, rows = [];
-  let failed = 0;
-  for (const pat of patterns) {
-    let out;
-    try { out = await fetchTimed(pat, id, limit, from, to, signal); }
-    catch (e) { if (e && e.name === "AbortError") throw e; failed += 1; continue; }
-    out.forEach(function (r) {
-      // Same alias-aware key as console.js addRow: one capture
-      // stored under twitter.com by one pattern and x.com by the
-      // other is one row, not two.
-      const alias = window.WS_URL_ALIAS;
-      const k = alias ? alias.dedupKey(r[1], r[2]) : r[1] + "|" + r[2];
-      if (!seen[k]) { seen[k] = 1; rows.push(r); }
-    });
-    if (rows.length >= limit) break;
-  }
-  rows.sort(function (a, b) { return a[1].localeCompare(b[1]); });
-  return { net: net, id: id, count: rows.length, rows: rows,
-    failed: rows.length === 0 && failed > 0, failedPatterns: failed };
+  const collect = window.WS_MODES && window.WS_MODES.collectSourceRows;
+  if (!collect) throw new Error("search modules didn't finish loading");
+  const res = await collect({ net: net, id: id, limit: limit,
+    from: from || "", to: to || "", signal: signal });
+  const order = res.rows.map(function (r, i) { return i; })
+    .sort(function (a, b) { return String(res.rows[a][1]).localeCompare(String(res.rows[b][1])); });
+  return { net: net, id: id, count: res.rows.length,
+    rows: order.map(function (i) { return res.rows[i]; }),
+    sources: order.map(function (i) { return res.sources[i]; }),
+    partsAnswered: res.partsAnswered, partsTotal: res.partsTotal,
+    partsFailed: res.partsFailed,
+    failed: res.rows.length === 0 && res.partsAnswered === 0,
+    failedPatterns: res.partsFailed };
 }
 
 function renderBatch(perTarget, totalTargets, stopped, skippedNote) {
@@ -127,16 +125,21 @@ function renderBatch(perTarget, totalTargets, stopped, skippedNote) {
   const gateMsg = window.WS_API_AUTH ? window.WS_API_AUTH.gateMessage() : "";
   if (gateMsg) bits.push(gateMsg);
   $("batch-status").textContent = bits.join(" ");
-  const flat = [], nets = [];
-  perTarget.forEach(function (p) { p.rows.forEach(function (r) { flat.push(r); nets.push(p.net); }); });
-  setOsintRows(flat, nets, { mode: "batch", targets: perTarget.length });
+  const flat = [], nets = [], flatSources = [];
+  perTarget.forEach(function (p) { p.rows.forEach(function (r, i) {
+    flat.push(r); nets.push(p.net);
+    flatSources.push((p.sources || [])[i] || "wayback"); }); });
+  setOsintRows(flat, nets, { mode: "batch", targets: perTarget.length }, flatSources);
   $("batch-results").innerHTML = perTarget.map(function (p) {
+    const phrase = window.WS_MODES && window.WS_MODES.sourcePartsPhrase
+      ? window.WS_MODES.sourcePartsPhrase(p) : "";
     const head = "<h3>" + esc(NETWORKS[p.net].name) + " @" + esc(p.id) + " — " +
-      (p.failed ? "didn't answer" : p.count + " capture" + (p.count === 1 ? "" : "s")) + "</h3>";
+      (p.failed ? "didn't answer" : p.count + " capture" + (p.count === 1 ? "" : "s")) +
+      (phrase ? ' <span class="muted">(' + esc(phrase) + ")</span>" : "") + "</h3>";
     if (!p.rows.length) return head + '<p class="muted">No captures for this target.</p>';
-    const rowsHtml = p.rows.slice(0, 5).map(function (r) {
+    const rowsHtml = p.rows.slice(0, 5).map(function (r, i) {
       return "<tr><td>" + fmtTs(r[1]) + "</td><td><a href=\"" + esc(r[2]) + "\" target=\"_blank\" rel=\"noopener\">" + esc(r[2]) + "</a></td>" +
-        "<td><a href=\"" + esc(ownSnapshot("1", r[1], r[2])) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td></tr>";
+        "<td><a href=\"" + esc(ownSnapshot(snapshotCode((p.sources || [])[i]), r[1], r[2], r[7])) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td></tr>";
     }).join("");
     return head + '<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Snapshot</th></tr></thead><tbody>' + rowsHtml + "</tbody></table></div>" +
       (p.rows.length > 5 ? '<p class="muted">Showing 5 of ' + p.rows.length + ' — download the CSV/JSON for all of them.</p>' : "");
@@ -224,13 +227,13 @@ function downloadBatch(fmt) {
   if (fmt === "csv") {
     const head = "network,identifier,archived_timestamp,original_post_url,archived_post_url,archived_statuscode,archived_mimetype\n";
     const body = rows.map(function (r, i) {
-      return [nets[i] || "", "", r[1], r[2], ownSnapshot("1", r[1], r[2]), r[4], r[3]].map(csvCell).join(",");
+      return [nets[i] || "", "", r[1], r[2], ownSnapshot(snapshotCode((WS_OSINT.sources || [])[i]), r[1], r[2], r[7]), r[4], r[3]].map(csvCell).join(",");
     }).join("\n");
     download("archivecheck-batch.csv", head + body, "text/csv");
   } else {
     download("archivecheck-batch.json", JSON.stringify(rows.map(function (r, i) {
       return { network: nets[i] || "", archived_timestamp: r[1], original_post_url: r[2],
-        archived_post_url: ownSnapshot("1", r[1], r[2]),
+        archived_post_url: ownSnapshot(snapshotCode((WS_OSINT.sources || [])[i]), r[1], r[2], r[7]),
         archived_statuscode: r[4], archived_mimetype: r[3] };
     }), null, 2), "application/json");
   }

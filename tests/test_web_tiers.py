@@ -275,7 +275,7 @@ def test_cdx_proxy_function(tmp_path):
     for lib in ("turnstile.js", "tier.js", "rate-limit.js",
                 "verify-key.js", "dp2.js", "clerk-session.js", "broad-gate.js", "broad-gate.js",
                 "subscription.js", "suspension.js", "credits.js",
-                "stripe-tier.js", "passes.js"):
+                "stripe-tier.js", "passes.js", "seats.js"):
         (lib_dir / lib).write_text(
             (ROOT / "functions" / "_lib" / lib).read_text(encoding="utf-8"),
             encoding="utf-8")

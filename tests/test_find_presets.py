@@ -11,6 +11,8 @@ def test_presets():
     assert catfish and "instagram" in catfish.networks
     assert catfish.ethics  # catfish/relationship presets must carry limits
     assert get_preset("relationship").ethics
+    # #128: hiring preset must carry the FCRA limit wherever it prints.
+    assert "not a consumer report" in get_preset("hiring").ethics
     assert get_preset("nope") is None
 
 

@@ -40,7 +40,7 @@
   function render(data) {
     box.innerHTML = "";
     if (!data.packs || !data.packs.length) {
-      say("No cloud packs yet. Evidence packs you upload from Research tools will list here. " + quotaText(data));
+      say("No cloud packs yet. Build an evidence pack from search results or Research tools and choose “Save pack to cloud” — it will list here (10 MB max per pack). " + quotaText(data));
       return;
     }
     say(quotaText(data));
@@ -52,6 +52,10 @@
         btn.className = "btn btn-outline-secondary btn2"; btn.textContent = "Download";
         btn.onclick = function () { download(p.sha256, btn); };
         row.appendChild(btn);
+        var del = document.createElement("button");
+        del.className = "btn btn-outline-danger btn2"; del.textContent = "Delete";
+        del.onclick = function () { deletePack(p.sha256, del); };
+        row.appendChild(del);
       }
       box.appendChild(row);
     });
@@ -76,6 +80,26 @@
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
       }).catch(function (e) { say("Download unavailable: " + (e && e.message ? e.message : "network error")); })
       .then(function () { btn.disabled = false; btn.textContent = "Download"; });
+  }
+  function deletePack(sha256, btn) {
+    if (typeof confirm === "function" &&
+        !confirm("Delete this cloud pack permanently? This cannot be undone.")) return;
+    btn.disabled = true; btn.textContent = "Deleting…";
+    window.WS_AUTH.getSessionToken().then(function (token) {
+      return fetch("/api/packs-delete", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ sha256: sha256 }),
+      });
+    }).then(function (res) {
+      return res.json().then(function (d) {
+        if (!res.ok) throw new Error(d.error || "unknown error");
+        loadedFor = null; load();
+      });
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = "Delete";
+      say("Delete unavailable: " + (e && e.message ? e.message : "network error"));
+    });
   }
   function load() {
     var A = window.WS_AUTH;

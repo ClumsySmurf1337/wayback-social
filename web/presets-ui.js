@@ -49,6 +49,8 @@ function activatePreset(id) {
     b.setAttribute("aria-pressed", b.dataset.preset === id ? "true" : "false"));
   const broad = $("broad");
   if (broad) broad.checked = true; // every preset is an all-network search
+  const net = $("network");
+  if (net) net.value = "__all"; // keep select + checkbox in sync
   try { document.body.setAttribute("data-preset", id); } catch (e) {}
   return true;
 }

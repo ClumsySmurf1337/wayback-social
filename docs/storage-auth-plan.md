@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # DeletedProof — Storage (R2), Users, Login & Tracking Plan
 
 **Date:** 2026-11-26. **Status:** plan only — no code, no accounts.

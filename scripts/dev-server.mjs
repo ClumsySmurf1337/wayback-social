@@ -76,6 +76,9 @@ import { onRequest as runtimeConfig } from "../functions/api/config.js";
 import { onRequest as trial } from "../functions/api/trial.js";
 import { onRequest as admin } from "../functions/api/admin.js";
 import { onRequest as linkLicence } from "../functions/api/link-licence.js";
+import { onRequest as replayText } from "../functions/api/replay-text.js";
+import { onRequest as seatsApi } from "../functions/api/seats.js";
+import { onRequest as snapshotApi } from "../functions/api/snapshot.js";
 
 globalThis.HTMLRewriter = HTMLRewriter;
 
@@ -304,6 +307,22 @@ const server = http.createServer(async (req, res) => {
           CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY || "",
           LICENCE_ED25519_PUBLIC_KEY: process.env.LICENCE_ED25519_PUBLIC_KEY || "",
           LICENCE_SECRET: process.env.LICENCE_SECRET || "",
+        } });
+      return;
+    }
+    if (url.pathname === "/api/replay-text" || url.pathname === "/api/seats"
+        || url.pathname === "/api/snapshot") {
+      // Replay-text charging / seat invites / snapshot viewer.
+      // No D1 here -> replay-text and seats answer honest 503;
+      // snapshot fetches the real capture.
+      const handler = url.pathname === "/api/replay-text" ? replayText
+        : url.pathname === "/api/seats" ? seatsApi : snapshotApi;
+      await callFunction(req, res, handler, { body: true,
+        headers: ["authorization", "x-licence-key"], env: {
+          CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY || "",
+          LICENCE_ED25519_PUBLIC_KEY: process.env.LICENCE_ED25519_PUBLIC_KEY || "",
+          RESEND_API_KEY: process.env.RESEND_API_KEY || "",
+          RESEND_FROM: process.env.RESEND_FROM || "",
         } });
       return;
     }

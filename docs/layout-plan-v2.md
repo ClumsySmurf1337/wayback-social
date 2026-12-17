@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Layout plan v2 (competitor + OSS research, 2026-12-11)
 Competitors: Social Catfish (hero promise + search-type tabs + trust strip,
 teaser-then-plan-wall), Spokeo/BeenVerified/TruthFinder (free search ->

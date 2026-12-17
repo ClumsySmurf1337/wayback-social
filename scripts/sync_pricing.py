@@ -29,7 +29,9 @@ CAP_KEYS = ("archive_limit", "find_networks", "batch_targets",
 
 def load_pricing(path: Path = PRICING_YAML) -> dict:
     data = parse_yaml_subset(path.read_text(encoding="utf-8"))
-    for section in ("launch", "fees", "tiers"):
+    for section in ("launch", "fees", "tiers", "passes",
+                    "cloud_packs", "rate_limits_per_hour",
+                    "free_date_range_years"):
         if section not in data:
             raise ValueError(f"pricing.yaml missing section: {section}")
     for tier in TIER_ORDER:
@@ -145,6 +147,17 @@ def build_chart(data: dict) -> list[dict]:
         ("Seats", {t: str(cap(t, "seats")) for t in TIER_ORDER}),
         ("Commercial use", {t: check(feat(t, "commercial_use")) for t in TIER_ORDER}),
         ("Support", {t: feat(t, "support") for t in TIER_ORDER}),
+        ("Cloud-saved packs (uploads/month)",
+         {t: str(data["cloud_packs"]["quota_monthly"]
+                 ["studio" if t == "bundle" else t])
+          for t in TIER_ORDER}),
+        ("Cloud pack retention",
+         {t: ("30 days" if data["cloud_packs"]["retention_days"]
+              ["studio" if t == "bundle" else t] == 30 else "12 months")
+          for t in TIER_ORDER}),
+        ("Date range",
+         {t: (f"Last {data['free_date_range_years']} years"
+              if t == "free" else "All time") for t in TIER_ORDER}),
     ]
     return [{"label": label, "values": values} for label, values in rows]
 
@@ -203,6 +216,14 @@ def gen_plans_block(data: dict) -> str:
         lines.append(f"    {t!r}: {{'monthly': {sub['monthly']}, "
                      f"'annual': {sub['annual']}}},")
     lines.append("}")
+    lines.append("# Trial/passes, cloud packs, rate limits, date gate (#119).")
+    lines.append(f"LAUNCH_END = {{'days': {data['launch']['days']}, "
+                 f"'buyers': {data['launch']['buyers']}, "
+                 f"'started_on': {data['launch'].get('started_on', '')!r}}}")
+    lines.append(f"PASSES = {data['passes']!r}")
+    lines.append(f"CLOUD_PACKS = {data['cloud_packs']!r}")
+    lines.append(f"RATE_LIMITS_PER_HOUR = {data['rate_limits_per_hour']!r}")
+    lines.append(f"FREE_DATE_RANGE_YEARS = {data['free_date_range_years']}")
     lines.append("# __GENERATED_END__")
     return "\n".join(lines) + "\n"
 
@@ -285,6 +306,13 @@ def gen_config_block(data: dict) -> str:
         vals = ", ".join(f"{t}: {_js_str(row['values'][t])}" for t in TIER_ORDER)
         lines.append(f"    {{label: {_js_str(row['label'])}, values: {{{vals}}}}},")
     lines.append("  ],")
+    import json as _json
+    lines.append("  // Trial/passes, cloud packs, rate limits, date gate (#119).")
+    lines.append(f"  LAUNCH_END: {_json.dumps({'days': data['launch']['days'], 'buyers': data['launch']['buyers'], 'started_on': data['launch'].get('started_on', '')})},")
+    lines.append(f"  PASSES: {_json.dumps(data['passes'])},")
+    lines.append(f"  CLOUD_PACKS: {_json.dumps(data['cloud_packs'])},")
+    lines.append(f"  RATE_LIMITS_PER_HOUR: {_json.dumps(data['rate_limits_per_hour'])},")
+    lines.append(f"  FREE_DATE_RANGE_YEARS: {data['free_date_range_years']},")
     lines.append("  // __PRICING_END__")
     return "\n".join(lines) + "\n"
 

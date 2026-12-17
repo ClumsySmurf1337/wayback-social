@@ -71,9 +71,17 @@
       out.push({ label: "Live posts — " + ctx.net, run: async function (signal) {
         var rows = await timed(function (s) {
           return fetchRows("/api/live-posts",
-            { network: ctx.net, handle: ctx.id, limit: ctx.limit }, s);
+            { network: ctx.net, handle: ctx.id, limit: ctx.limit,
+              from: ctx.from, to: ctx.to }, s);
         }, signal, 20_000);
-        return rows.filter(function (r) { return ctx.addRow(r, "live"); });
+        // Client belt (#116): dated live rows outside from/to drop
+        // even if a proxy ignored the range.
+        return rows.filter(function (r) {
+          var d = String(r[1] || "").slice(0, 8);
+          if (/^\d{8}$/.test(d) &&
+              ((ctx.from && d < ctx.from) || (ctx.to && d > ctx.to))) return false;
+          return ctx.addRow(r, "live");
+        });
       }});
     }
     return out;

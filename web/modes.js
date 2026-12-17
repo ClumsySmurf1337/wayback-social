@@ -149,6 +149,11 @@ async function checkNetwork(net, rawId, limit, from, to, signal, timeoutMs, broa
     // cap (YouTube showed 20 at limit 10, 2026-12-14 benchmark).
     if (rows.lockedCount) { count = Math.min(limit, count + rows.lockedCount); lockedPosts += rows.lockedCount; }
     for (const r of rows) {
+      // Date range applies to EVERY row incl. live posts (#116):
+      // a dated row outside from/to never renders. Undated rows
+      // stay undated (never faked into range).
+      const d8 = String(r[1] || "").slice(0, 8);
+      if (/^\d{8}$/.test(d8) && ((from && d8 < from) || (to && d8 > to))) continue;
       if (typeof window !== "undefined" && window.WS_HANDLE &&
           !window.WS_HANDLE.rowMatchesHandle(net, id, r[2])) continue;
       const alias = (typeof window !== "undefined") && window.WS_URL_ALIAS;
@@ -249,15 +254,17 @@ async function checkNetwork(net, rawId, limit, from, to, signal, timeoutMs, broa
     }
     await Promise.all(jobs);
   };
-  if (count < limit && Date.now() < deadline) {
-    // ALL sources against EVERY network (John 2026-12-14): the
-    // broad crawl runs in parallel with the specialists, not
-    // zero-only — a network with primary rows can still have
-    // captures only another archive holds.
+  if (Date.now() < deadline) {
+    // ALL sources against EVERY network (John 2026-12-14, #114):
+    // fallbacks + live run UNCONDITIONALLY (not only while
+    // count < limit) — a network whose primary filled the cap can
+    // still hold captures only another archive has, and skipping
+    // them made "all sources" conditional. The per-network
+    // deadline still bounds total time/cost; count stays capped.
     if (fallbacks.length) { fallbackAttempted = true; await runFallbacks(fallbacks); }
     // Live posts merge into broad too (Bluesky/Mastodon/Reddit/RSS nets).
     if (["bluesky","mastodon","reddit","tumblr","medium","pinterest","youtube"].includes(net) && window.WS_EXTRA_SOURCES
-        && count < limit && Date.now() < deadline) {
+        && Date.now() < deadline) {
       fallbackAttempted = true; fallbacksTried += 1;
       try {
         for (const st of window.WS_EXTRA_SOURCES.steps({
@@ -282,6 +289,109 @@ async function checkNetwork(net, rawId, limit, from, to, signal, timeoutMs, broa
       (!answered || (incomplete && !primaryAnswered)),
     failedPatterns };
 }
+
+// --- All-sources collector for batch + deleted diff (#113) -------
+// Batch/diff used to query the primary patterns only while copy
+// said "same archive search". This runs the SAME source set as
+// single search for one handle: primary patterns + every
+// per-handle source module that covers the network + live posts
+// where published, merged + alias-deduped, date-filtered.
+// Per-source outcome is returned (answered / didn't-answer / rows)
+// so callers can say "N of M index parts answered" — upstream
+// names never reach the UI. Sources run in parallel; one failing
+// source never kills the rest; a user Stop (AbortError) does.
+async function collectSourceRows(opts) {
+  const { net, id, limit, from, to, signal } = opts;
+  const rows = [], sources = [], seen = new Set();
+  const perSource = {};
+  const add = (r, source) => {
+    const d8 = String(r[1] || "").slice(0, 8);
+    if (/^\d{8}$/.test(d8) && ((from && d8 < from) || (to && d8 > to))) return false;
+    if (typeof window !== "undefined" && window.WS_HANDLE &&
+        !window.WS_HANDLE.rowMatchesHandle(net, id, r[2])) return false;
+    const alias = (typeof window !== "undefined") && window.WS_URL_ALIAS;
+    const k = alias ? alias.dedupKey(r[1], r[2]) : r[1] + "|" + r[2];
+    if (seen.has(k)) return false;
+    seen.add(k); rows.push(r); sources.push(source);
+    perSource[source].rows += 1;
+    return true;
+  };
+  const jobs = [];
+  const runSource = (source, fetchers) => {
+    perSource[source] = { answered: false, failed: 0, rows: 0 };
+    jobs.push((async () => {
+      await Promise.all(fetchers.map(async (fn) => {
+        try {
+          const out = await fn();
+          perSource[source].answered = true;
+          (out || []).forEach((r) => add(r, source));
+        } catch (e) {
+          if (e && e.name === "AbortError") throw e;
+          perSource[source].failed += 1;
+        }
+      }));
+    })());
+  };
+  runSource("wayback", NETWORKS[net].patterns.map((pat) => () =>
+    fetchPatternTimed(pat, id, limit, from, to, signal)));
+  if (typeof window !== "undefined") {
+    for (const [mod, fn, source] of [
+      [window.WS_ARQUIVO, "fetchArquivoTimed", "arquivo"],
+      [window.WS_GHOSTARCHIVE, "fetchGhostarchiveTimed", "ghostarchive"],
+      [window.WS_COMMONCRAWL, "fetchCommoncrawlTimed", "commoncrawl"],
+    ]) {
+      if (!mod || !mod.patternsFor || !mod[fn]) continue;
+      const pats = mod.patternsFor(net) || [];
+      if (!pats.length) continue;
+      runSource(source, pats.map((pat) => () =>
+        mod[fn]({ mode: "cdx", pattern: pat, handle: id, limit, from, to }, signal)));
+    }
+    // Live posts (networks that publish a feed) — same step the
+    // single/broad searches merge; date-filtered in add() + server.
+    if (window.WS_EXTRA_SOURCES) {
+      const liveSteps = window.WS_EXTRA_SOURCES.steps({
+        net, id, limit, from, to, urlPattern: null,
+        addRow: (r) => add(r, "live"),
+      });
+      if (liveSteps.length) {
+        perSource.live = { answered: false, failed: 0, rows: 0 };
+        jobs.push((async () => {
+          for (const st of liveSteps) {
+            try { await st.run(signal); perSource.live.answered = true; }
+            catch (e) {
+              if (e && e.name === "AbortError") throw e;
+              perSource.live.failed += 1;
+            }
+          }
+        })());
+      }
+    }
+  }
+  await Promise.all(jobs);
+  // Cap keeps the NEWEST rows (truncation never hides newest).
+  const order = rows.map((r, i) => i)
+    .sort((a, b) => String(rows[b][1] || "").localeCompare(String(rows[a][1] || "")))
+    .slice(0, limit);
+  const parts = Object.values(perSource);
+  return {
+    rows: order.map((i) => rows[i]),
+    sources: order.map((i) => sources[i]),
+    perSource,
+    partsAnswered: parts.filter((x) => x.answered).length,
+    partsTotal: parts.length,
+    partsFailed: parts.filter((x) => !x.answered).length,
+  };
+}
+// "4 of 5 index parts answered" — honest per-source outcome
+// without naming any upstream archive in the UI.
+function sourcePartsPhrase(res) {
+  if (!res || !res.partsTotal) return "";
+  return res.partsFailed
+    ? res.partsAnswered + " of " + res.partsTotal +
+      " index parts answered — results may be incomplete"
+    : "all " + res.partsTotal + " index parts answered";
+}
+
 // All 14 networks are CHECKED for every tier (John 2026-12-11);
 // find_networks now caps how many networks' RESULTS are shown:
 // Free 2, Starter 7, Pro/Studio all. Locked networks contribute
@@ -307,7 +417,7 @@ function splitBroad(perNet, showMax){
     visible: found.filter(p => visibleSet.has(p)),
     locked: found.filter(p => !visibleSet.has(p)) };
 }
-async function searchBroad(id, limit, from, to){
+async function searchBroad(id, limit, from, to, clampNote){
   if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
   // Server-authoritative tier + locked-row session (P1): localStorage
   // tier is display only; caps/slots come from /api/search-session.
@@ -344,7 +454,9 @@ async function searchBroad(id, limit, from, to){
     const failedNets = perNet.filter(p => p.failed);
     const failedPatterns = perNet.reduce((a, p) => a + (p.failedPatterns || 0), 0);
     const stopped = job && job.state === "stopped";
-    const bits = [`Handle @${id} found on ${found.length}/${nets.length} networks checked (all 14, every tier).`];
+    const bits = [`Handle @${id} found on ${found.length}/${nets.length} networks checked (all 14, every tier).`,
+      `Up to ${limit} captures per network; newest ${SAMPLES_PER_NETWORK} per network shown — downloads contain those shown samples only. Run a single-network search for a network's full list.`];
+    if (clampNote) bits.push(clampNote);
     if (locked.length) bits.push(`🔒 ${lockedCount} capture${lockedCount === 1 ? "" : "s"} on ${locked.length} more network${locked.length === 1 ? "" : "s"} — ${currentTier()} shows ${caps.find_networks} networks; Starter shows 7, Pro shows all 14.`);
     if (stopped) bits.push("Search stopped early — partial results.");
     if (failedNets.length) bits.push(failedNets.length + " network(s) didn't answer (" + failedNets.map(p => NETWORKS[p.net].name).join(", ") + ") — results may be incomplete.");
@@ -484,8 +596,8 @@ async function searchBroad(id, limit, from, to){
 
 // fetchPatternTimed is shared: console.js reuses it for single search
 // (fetchSingle) so both search paths have the same 120s stall bound.
-window.WS_MODES = { searchBroad, showFailure, loadSample, activatePreset, PRESETS, LIMITS_LINE, fetchPatternTimed };
+window.WS_MODES = { searchBroad, showFailure, loadSample, activatePreset, PRESETS, LIMITS_LINE, fetchPatternTimed, collectSourceRows, sourcePartsPhrase };
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { fetchPatternTimed, checkNetwork, FETCH_TIMEOUT_MS, BROAD_NETWORK_TIMEOUT_MS, BROAD_CONCURRENCY, BROAD_STAGGER_MS, BROAD_PRIMARY_SHARE, broadJobOpts, searchBroad, SAMPLES_PER_NETWORK, splitBroad };
+  module.exports = { fetchPatternTimed, checkNetwork, FETCH_TIMEOUT_MS, BROAD_NETWORK_TIMEOUT_MS, BROAD_CONCURRENCY, BROAD_STAGGER_MS, BROAD_PRIMARY_SHARE, broadJobOpts, searchBroad, SAMPLES_PER_NETWORK, splitBroad, collectSourceRows, sourcePartsPhrase };
 }

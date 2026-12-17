@@ -9,10 +9,16 @@
  * crypto.subtle is unavailable (non-secure context), the button
  * says so honestly instead of building an unverifiable pack.
  *
- * Gating: the log happens BEFORE the pack is built, so a blocked
- * report never downloads. One-time Studio counts local-first
- * (web/evidence-usage.js); pass holders and Studio subscribers
- * consume the server account allowance (/api/evidence-usage).
+ * Gating (#118): the log happens BEFORE the pack is built, so a
+ * blocked report never downloads. Signed-in accounts and stored
+ * licence keys ALWAYS consume the server allowance
+ * (POST /api/evidence-usage — account path covers pass, Studio
+ * subscription month and linked one-time licence; key path covers
+ * a stored key). Clearing localStorage therefore cannot reset the
+ * 10-report allowance and local+server allowances never stack.
+ * The local counter (web/evidence-usage.js) is only a display hint
+ * now; with neither sign-in nor key there is no paid entitlement
+ * to count, so the build is refused with a sign-in prompt.
  *
  * No build step. Browser + Node for the pure parts (CRC32, ZIP
  * structure, manifest shape) — module.exports guard at the bottom.
@@ -71,7 +77,8 @@ function recordsCsv(records) {
 }
 function reportHtml(records, meta, fileHashes) {
   const rows = records.map(function (r) {
-    return "<tr><td><a href=\"" + escHtml(r.original_post_url) + "\">" + escHtml(r.original_post_url) + "</a></td>" +
+    return "<tr><td><a href=\"" + escHtml(r.original_post_url) + "\">" + escHtml(r.original_post_url) + "</a>" +
+      (r.available_post_text ? "<br><em>" + escHtml(r.available_post_text) + "</em>" : "") + "</td>" +
       "<td><a href=\"" + escHtml(r.archived_post_url) + "\">" + escHtml(r.archived_post_url) + "</a></td>" +
       "<td>" + escHtml(r.archived_timestamp) + "</td><td>" + escHtml(r.live_verdict || "not checked") + "</td></tr>";
   }).join("\n");
@@ -90,7 +97,7 @@ function reportHtml(records, meta, fileHashes) {
     "<p><strong>What this proves:</strong> that each post below existed and was archived on the date shown. " +
     "It does <em>not</em> prove who wrote it, why it was deleted, or intent. Live verdicts (live / deleted / unknown) " +
     "are best-effort: \"unknown\" means login-walled or errored, never \"deleted\". " +
-    "Post text is not fetched in the browser — recovered text is included where the archive captured it.</p>" +
+    "Recovered post text is included where Fetch text recovered it before this pack was built.</p>" +
     "<table class='table table-hover align-middle'><thead><tr><th scope='col'>Post</th><th scope='col'>Archived snapshot</th><th scope='col'>Archived at</th><th scope='col'>Live</th></tr></thead>" +
     "<tbody>" + rows + "</tbody></table>" +
     "<h2>File hashes (SHA-256)</h2><ul>" + hashes + "</ul>" +
@@ -185,84 +192,89 @@ async function buildEvidencePack(records, meta) {
 }
 
 /* --- Browser wiring --------------------------------------------------- */
+function withFetchedText(records) {
+  var map = (typeof window !== "undefined" && window.WS_REPLAY_TEXT) || {};
+  return (records || []).map(function (r) {
+    var text = map[r.original_post_url + "|" + r.archived_timestamp] ||
+      map[r.original_post_url];
+    return text ? Object.assign({}, r, { available_post_text: text }) : r;
+  });
+}
 function currentRecords() {
   if (typeof window !== "undefined" && window.WS_OSINT && window.WS_OSINT.diffRows && window.WS_OSINT.diffRows.length) {
-    return window.WS_OSINT.diffRows.slice();
+    return withFetchedText(window.WS_OSINT.diffRows.slice());
   }
   if (typeof window !== "undefined" && window.WS_CITATIONS) {
     const got = window.WS_CONSOLE ? window.WS_CONSOLE.getRows() : { rows: [], nets: [] };
-    return window.WS_CITATIONS.recordsFromRows(got.rows, got.nets, got.sources);
+    return withFetchedText(window.WS_CITATIONS.recordsFromRows(got.rows, got.nets, got.sources));
   }
   return [];
 }
 function licenceKey() {
   try { return localStorage.getItem("ws_licence") || ""; } catch (e) { return ""; }
 }
-// Account allowance consume (pass / Studio-sub month / linked
-// licence) via POST /api/evidence-usage. Returns {ok, error?}.
-async function consumeAccountReport() {
+// Server allowance consume (#118) via POST /api/evidence-usage.
+// Signed in: account path (pass / Studio-sub month / linked
+// one-time licence — one server count, no local stacking).
+// Key only: licence path. Neither: refused (no entitlement).
+// Fail-closed: any server/network refusal blocks the build —
+// never fall back to the forgeable localStorage counter.
+function evidenceRoute(hasToken, hasKey) {
+  if (hasToken) return "account";
+  if (hasKey) return "licence";
+  return "none";
+}
+async function consumeServerReport() {
   const A = window.WS_AUTH;
-  const token = A && A.getSessionToken ? await A.getSessionToken() : null;
-  if (!token) return { ok: false, error: "Sign in first — your evidence reports live on your account." };
+  let token = null;
+  try { token = A && A.getSessionToken ? await A.getSessionToken() : null; }
+  catch (e) { token = null; }
+  const key = licenceKey();
+  const route = evidenceRoute(!!token, !!key);
+  if (route === "none") {
+    return { ok: false, error: "Sign in first — your evidence reports live on your account (a stored licence key also works)." };
+  }
   const idem = (window.crypto && window.crypto.randomUUID)
     ? window.crypto.randomUUID()
     : ("pack-" + Date.now() + "-" + Math.random().toString(36).slice(2));
   try {
+    const headers = { "content-type": "application/json" };
+    if (token) headers.Authorization = "Bearer " + token;
     const res = await fetch("/api/evidence-usage", {
       method: "POST",
-      headers: { "content-type": "application/json",
-        Authorization: "Bearer " + token },
-      body: JSON.stringify({ idempotency_key: idem }),
+      headers: headers,
+      body: JSON.stringify(route === "licence"
+        ? { key: key, idempotency_key: idem }
+        : { idempotency_key: idem }),
     });
     const data = await res.json().catch(function () { return {}; });
     if (!res.ok) return { ok: false, error: data.error || "Evidence reports are not available on this account." };
-    return { ok: true, source: data.allowance_source || "account" };
+    return { ok: true, source: data.allowance_source || route };
   } catch (e) {
     return { ok: false, error: "Could not reach the server to count this report — the pack was not built." };
   }
 }
 async function onEvidenceClick(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
+  // "Save pack to cloud" (web/cloud-pack.js) flags the
+  // destination, then triggers this same build — allowance
+  // counted once either way.
+  var destination = "download";
+  try {
+    if (window.__WS_PACK_DESTINATION === "cloud") destination = "cloud";
+    window.__WS_PACK_DESTINATION = null;
+  } catch (e) {}
   const records = currentRecords();
   if (!records.length) {
     showDlg("Nothing to pack yet", "Run a search, a batch, or a deleted diff first — the evidence pack is built from the results on screen.");
     return;
   }
-  const LIC = window.WAYBACK_LICENCE;
-  const caps = LIC.planCaps(currentTier());
-  const EV = window.WS_EVIDENCE;
-  // Pass holders (tier caps include 0, pass includes 1) and
-  // Studio subscribers (10/month server-side, no licence key)
-  // consume the account allowance; one-time Studio keeps the
-  // local-first count mirrored to the server from the dashboard.
-  let accountSource = null;
-  try {
-    const A = window.WS_AUTH;
-    const pass = A && A.pass && A.passTier && A.passTier() ? A.pass() : null;
-    const subTier = A && A.subscriptionTier ? A.subscriptionTier() : null;
-    const passOnly = !caps.evidence_reports && pass && pass.reports_included > 0;
-    const subOnly = caps.evidence_reports > 0 && subTier === "studio" && !licenceKey();
-    if (passOnly || subOnly) {
-      const res = await consumeAccountReport();
-      if (!res.ok) {
-        showDlg("Evidence pack unavailable", res.error + " See the Pricing page for Studio (10 reports) and pass options.");
-        return;
-      }
-      accountSource = res.source;
-    }
-  } catch (e) { /* fall through to local gating */ }
-  if (accountSource) {
-    // counted on the server above
-  } else if (EV) {
-    const res = EV.logReport(localStorage, licenceKey(), caps.evidence_reports);
-    if (!res.ok) {
-      showDlg("Evidence pack unavailable", res.reason + " See the Pricing page for Studio (10 reports) and extra-report options.");
-      return;
-    }
-  } else if (caps.evidence_reports <= 0) {
-    showDlg("Evidence packs are a Studio feature", "Your tier includes 0 reports. Studio includes 10 evidence-pack reports per month while subscribed (10 total on the one-time pack) — see the Pricing page.");
+  const consumed = await consumeServerReport();
+  if (!consumed.ok) {
+    showDlg("Evidence pack unavailable", consumed.error + " See the Pricing page for Studio (10 reports) and pass options.");
     return;
   }
+  const accountSource = consumed.source;
   const meta = (window.WS_OSINT && window.WS_OSINT.meta) || {};
   try {
     // Batch packs span many handles — the pack is named for the batch,
@@ -271,19 +283,29 @@ async function onEvidenceClick(ev) {
       network: meta.mode === "batch" ? "" : (records[0].network || ""),
       identifier: meta.mode === "batch" ? "batch" : (records[0].identifier || ""),
     });
+    var cloudLine = "";
+    if (destination === "cloud" && window.WS_CLOUD_PACK) {
+      var up = await window.WS_CLOUD_PACK.uploadPack(pack,
+        window.WS_CLOUD_PACK.browserDeps());
+      if (up.ok) {
+        showDlg("Evidence pack saved to cloud", pack.filename + " — " +
+          pack.manifest.counts.records + " record(s). " + up.message);
+        return;
+      }
+      cloudLine = " Cloud save failed: " + up.error +
+        " The pack downloaded locally instead, so nothing was lost.";
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(pack.blob);
     a.download = pack.filename;
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
-    showDlg("Evidence pack downloaded", pack.filename + " — " + pack.manifest.counts.records + " record(s)" +
+    showDlg("Evidence pack downloaded", pack.filename + " — " + pack.manifest.counts.records + " record(s)" + cloudLine +
       (pack.manifest.counts.deleted ? ", " + pack.manifest.counts.deleted + " deleted" : "") +
       ". Verify it with sha256sum -c manifest.sha256 after unzipping. " +
       (accountSource === "pass"
         ? "The report was counted against your pass on the server."
-        : accountSource
-          ? "The report was counted against your account allowance on the server."
-          : "The report was logged against your Studio pack (counted on this device)."));
+        : "The report was counted against your server allowance."));
   } catch (e) {
     showDlg("Evidence pack could not be built", e.message);
   }
@@ -305,8 +327,8 @@ function initEvidencePack() {
 if (typeof window !== "undefined") {
   // crc32 / zipStore live in zip-store.js (WS_ZIP_STORE); the pack
   // builder calls them as globals at runtime.
-  window.WS_EVIDENCE_PACK = { buildEvidencePack: buildEvidencePack, sourceLabel: sourceLabel, sha256Hex: sha256Hex, PACK_FILES: PACK_FILES };
+  window.WS_EVIDENCE_PACK = { buildEvidencePack: buildEvidencePack, sourceLabel: sourceLabel, sha256Hex: sha256Hex, PACK_FILES: PACK_FILES, evidenceRoute: evidenceRoute };
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { buildEvidencePack: buildEvidencePack, sourceLabel: sourceLabel, sha256Hex: sha256Hex, PACK_FILES: PACK_FILES };
+  module.exports = { buildEvidencePack: buildEvidencePack, sourceLabel: sourceLabel, sha256Hex: sha256Hex, PACK_FILES: PACK_FILES, evidenceRoute: evidenceRoute };
 }

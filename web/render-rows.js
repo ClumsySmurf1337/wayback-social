@@ -124,7 +124,7 @@ function finishSearch(rows, rowSources, limit, meta){
     // Keyword search has no network (and the handle is only an
     // optional URL filter): never claim the selected network.
     const bits = [meta.keyword
-      ? `Found ${rows.length} capture(s) matching that keyword${meta.id ? " for @" + meta.id : ""}.${shownNote}`
+      ? `Found ${rows.length} capture(s) matching that keyword${meta.id ? " for @" + meta.id : ""}.${shownNote} Keyword search checks the full-text part of the index — any site, not only the 14 networks${meta.id ? ", and the handle filter matches the post URL, not authorship" : ""}.`
       : meta.url
       ? `Found ${rows.length} capture(s) of this post on ${NETWORKS[meta.net].name}.${shownNote}`
       : `Found ${rows.length} capture(s) for @${meta.id} on ${NETWORKS[meta.net].name}.${shownNote}`];
@@ -147,6 +147,7 @@ function finishSearch(rows, rowSources, limit, meta){
     if (meta.commoncrawlNote) bits.push(meta.commoncrawlNote);
     $("status").textContent = [...new Set(bits)].join(" ");
   }
+  if (meta.clampNote) $("status").textContent += " " + meta.clampNote;
   const shownRows = rows.slice(0, limit);
   const shownSources = rowSources.slice(0, limit);
   renderRows(shownRows, shownSources);

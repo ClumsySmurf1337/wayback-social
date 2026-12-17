@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Naming v2 — a better name than DeletedProof
 
 **Date:** 2026-11-26. **Status:** recommendation for John's approval — no code,

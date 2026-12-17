@@ -119,7 +119,7 @@ class SetText {
  *  " — ArchiveCheck", or the guides index's leading
  *  "ArchiveCheck guides — ". Any other title (comparison guides
  *  where ArchiveCheck is the subject) is returned unchanged. */
-const APEX_NAME = "ArchiveCheck";
+const APEX_NAME = "DeletedProof";
 function brandTitle(value, brand) {
   if (value.endsWith(` — ${APEX_NAME}`)) {
     return value.slice(0, -APEX_NAME.length) + brand.name;
@@ -259,6 +259,11 @@ export async function onRequest(context) {
     .on("title", title ? new SetText(title) : new BrandTitleText(brand))
     .on('meta[property="og:site_name"]', new SetAttr("content", brand.name))
     .on('link[rel="icon"][type="image/svg+xml"]', new SetAttr("href", brand.favicon))
+    .on('link[data-icon="ico"]', new SetAttr("href", brand.faviconIco))
+    .on('link[rel="apple-touch-icon"]', new SetAttr("href", brand.appleTouchIcon))
+    .on('link[rel="manifest"]', new SetAttr("href", brand.manifest))
+    .on('meta[name="application-name"]', new SetAttr("content", brand.name))
+    .on('meta[name="apple-mobile-web-app-title"]', new SetAttr("content", brand.name))
     .on('meta[property="og:image"]', new SetAttr("content", brand.ogImage))
     .on('meta[name="twitter:image"]', new SetAttr("content", brand.ogImage))
     .on('meta[property="og:image:alt"]',

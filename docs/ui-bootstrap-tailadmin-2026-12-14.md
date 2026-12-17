@@ -72,7 +72,7 @@ Element pass from audit: `data-bs-theme` dark for dark brands +
 per-brand `--bs-primary-rgb`, native dialog (not modal classes),
 research Bootstrap grid columns, pricing badge/toggle, table scroll
 containment, TailAdmin sidebar active tint + sign-in pinned bottom.
-Screenshots `docs/ui-screenshots-20261214r/` (28, zero overflow);
+Screenshots `archive/docs-cleanup-2026-12-15/screenshots-20261214-middle.tar.gz (ui-screenshots-20261214r/)` (28, zero overflow);
 local dashboard shot shows guest card only because Clerk is
 unreachable in dev (unconfigured = confirmed state, not a flash) —
 loading-state proof: hint=in, state=loading, skeleton shown, no

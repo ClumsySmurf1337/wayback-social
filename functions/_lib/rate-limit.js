@@ -10,9 +10,16 @@
 // UTC hour —
 //   ip:<sha256(cf-connecting-ip)>   never the raw IP (privacy promise)
 //   lic:<licence key_hash>          when a licence resolved
-// Limits are proxy hits/hour (one search fans out to ~5 proxies):
-//   anonymous 300 · free (key/account) 600 · starter 3,000 ·
+// Limits are proxy hits/hour (one search fans out to ~5 proxies;
+// one broad all-networks search is ~150-250 hits, #123):
+//   anonymous 600 · free (key/account) 1,200 · starter 3,000 ·
 //   pro 10,000 · studio 30,000.
+// Anonymous 600 = at least two full broad searches/hour for a
+// fresh visitor before any 429 (the old 300 could 429 mid-second-
+// search, returning partial networks). Shared-IP (NAT) users
+// share the IP bucket — stated in pricing.yaml rate_limits and
+// the pricing page FAQ. Fail-open without D1 stays: limiting
+// must never fail a search (WAF is the outer layer).
 // The same limit applies to each bucket the request touches.
 //
 // Best-effort by design: no D1 binding, a missing table, or any
@@ -24,8 +31,8 @@
 // Functions router (underscore prefix) — this is not a route.
 
 export const RATE_LIMITS_PER_HOUR = {
-  anonymous: 300,
-  free: 600,
+  anonymous: 600,
+  free: 1200,
   starter: 3000,
   pro: 10000,
   studio: 30000,

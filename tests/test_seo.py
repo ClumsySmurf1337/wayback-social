@@ -30,9 +30,20 @@ def test_404_page_exists_and_is_noindex():
 def test_every_page_links_favicon_and_theme_color():
     for p in PAGES:
         html = p.read_text()
-        assert 'rel="icon" href="/favicon.ico"' in html, p
+        assert 'rel="icon" data-icon="ico" href="/favicon-apex.ico" sizes="16x16 32x32 48x48"' in html, p
+        assert 'sizes="any"' not in html, p  # ico sizes=any beats per-brand SVG in Chrome
+        assert 'rel="apple-touch-icon" href="/apple-touch-apex.png"' in html, p
+        assert 'rel="manifest" href="/manifest-apex.webmanifest"' in html, p
+        assert 'name="application-name" content="DeletedProof"' in html, p
         assert 'name="theme-color"' in html, p
     assert (WEB / "favicon.ico").is_file()
+    for key in ("apex", "app", "verify", "osint", "legal"):
+        for name in (f"favicon-{key}.ico", f"apple-touch-{key}.png",
+                     f"icon-{key}-192.png", f"icon-{key}-512.png",
+                     f"manifest-{key}.webmanifest"):
+            assert (WEB / name).is_file(), name
+        manifest = json.loads((WEB / f"manifest-{key}.webmanifest").read_text())
+        assert manifest["short_name"] and manifest["icons"], key
 
 
 def test_indexable_pages_have_complete_meta():
