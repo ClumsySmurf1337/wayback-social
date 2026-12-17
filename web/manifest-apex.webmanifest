@@ -1,6 +1,6 @@
 {
-  "name": "DeletedProof by ArchiveCheck",
-  "short_name": "DeletedProof",
+  "name": "ArchiveCheck",
+  "short_name": "ArchiveCheck",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

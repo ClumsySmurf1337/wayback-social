@@ -119,7 +119,7 @@ class SetText {
  *  " — ArchiveCheck", or the guides index's leading
  *  "ArchiveCheck guides — ". Any other title (comparison guides
  *  where ArchiveCheck is the subject) is returned unchanged. */
-const APEX_NAME = "DeletedProof";
+const APEX_NAME = "ArchiveCheck";
 function brandTitle(value, brand) {
   if (value.endsWith(` — ${APEX_NAME}`)) {
     return value.slice(0, -APEX_NAME.length) + brand.name;

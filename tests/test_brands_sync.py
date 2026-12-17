@@ -74,7 +74,7 @@ def test_no_wayback_social_in_static_titles():
         import re
         title = re.search(r"<title[^>]*>(.*?)</title>", html, re.S).group(1)
         assert "wayback-social" not in title, page
-        assert "DeletedProof" in title, page
+        assert "ArchiveCheck" in title, page
 
 
 def test_static_index_matches_apex_brand():
