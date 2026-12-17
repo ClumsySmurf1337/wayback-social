@@ -426,8 +426,9 @@ check("static 404 <title> is the apex brand", titleOf(NOT_FOUND_HTML), "Page not
   check("app og:image per-brand", metaContent(app.text, "og:image"), serverBrands.BRANDS.app.ogImage);
   check("app twitter:image per-brand", metaContent(app.text, "twitter:image"), serverBrands.BRANDS.app.ogImage);
   check("app favicon per-brand", app.text.includes('href="/favicon-app.svg"'), true);
-  check("app ico per-brand", app.text.includes('href="/favicon-app.ico"'), true);
-  check("app apple-touch per-brand", app.text.includes('href="/apple-touch-app.png"'), true);
+  check("app ico per-brand", app.text.includes('href="/favicon-app.svg"'), true);
+  check("app no binary ico link", app.text.includes(".ico"), false);
+  check("app apple-touch per-brand", app.text.includes('href="/apple-touch-app.svg"'), true);
   check("app manifest per-brand", app.text.includes('href="/manifest-app.webmanifest"'), true);
   check("app application-name per-brand", app.text.includes('name="application-name" content="DeletedProof"'), true);
   check("app theme-color per-brand", metaContent(app.text, "theme-color"), serverBrands.BRANDS.app.theme.bg);
@@ -445,6 +446,16 @@ check("static 404 <title> is the apex brand", titleOf(NOT_FOUND_HTML), "Page not
   check("prod pages.dev /api not redirected", aliasApi.status, 200);
   const previewHost = await served("develop.deletedproof.pages.dev", "/", INDEX_HTML);
   check("preview pages.dev not redirected", previewHost.status, 200);
+}
+{
+  const registry = await import("./_lib/brand-registry.js");
+  const legacy = registry.mergeBrand(serverBrands.BRANDS.apex, {
+    ...serverBrands.BRANDS.apex,
+    faviconIco: "/favicon-apex.ico",
+    appleTouchIcon: "/apple-touch-apex.png",
+  });
+  check("legacy D1 ico normalised to svg", legacy && legacy.faviconIco, "/favicon-apex.svg");
+  check("legacy D1 apple-touch normalised to svg", legacy && legacy.appleTouchIcon, "/apple-touch-apex.svg");
 }
 console.log(`\n${passed}/${passed + failed} checks passed.`);
 if (failed) {

@@ -89,6 +89,19 @@ export function mergeBrand(staticBrand, rowData) {
     }
   }
   merged.key = staticBrand.key;
+  // Legacy D1 seeds point at binary icons (/favicon-*.ico,
+  // /apple-touch-*.png) that never deployed (UTF-8 snapshot push
+  // cannot carry binaries; they 404 live, 2026-12-16). The deployed
+  // icons are the SVG forms, so normalise those two fields on read:
+  // an untouched stale seed then serves live icons even before
+  // migration 0015 refreshes the row. Other fields (name/title)
+  // still come from D1 exactly as stored.
+  if (/^\/favicon-[a-z]+\.ico$/.test(merged.faviconIco || "")) {
+    merged.faviconIco = merged.faviconIco.replace(/\.ico$/, ".svg");
+  }
+  if (/^\/apple-touch-[a-z]+\.png$/.test(merged.appleTouchIcon || "")) {
+    merged.appleTouchIcon = merged.appleTouchIcon.replace(/\.png$/, ".svg");
+  }
   return validateBrand(merged) ? null : merged;
 }
 

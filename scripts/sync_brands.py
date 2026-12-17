@@ -144,10 +144,15 @@ def load_brands(path: Path = BRANDS_JSON) -> dict:
                 f"accent {b['accent']!r}")
         if b["favicon"] != f"/favicon-{key}.svg":
             raise ValueError(f"brand {key} favicon must be /favicon-{key}.svg")
-        if b["faviconIco"] != f"/favicon-{key}.ico":
-            raise ValueError(f"brand {key} faviconIco must be /favicon-{key}.ico")
-        if b["appleTouchIcon"] != f"/apple-touch-{key}.png":
-            raise ValueError(f"brand {key} appleTouchIcon must be /apple-touch-{key}.png")
+        # Binary .ico/.png icons cannot ride the UTF-8 snapshot push and
+        # 404'd live (2026-12-16); SVG (vector favicon + base64-PNG
+        # wrappers) is the deployed form until binaries land via a
+        # real git checkout. faviconIco keeps its field name for the
+        # D1/admin schema but points at the live SVG.
+        if b["faviconIco"] != f"/favicon-{key}.svg":
+            raise ValueError(f"brand {key} faviconIco must be /favicon-{key}.svg")
+        if b["appleTouchIcon"] != f"/apple-touch-{key}.svg":
+            raise ValueError(f"brand {key} appleTouchIcon must be /apple-touch-{key}.svg")
         if b["manifest"] != f"/manifest-{key}.webmanifest":
             raise ValueError(f"brand {key} manifest must be /manifest-{key}.webmanifest")
         if b["ogImage"] != b["canonical"].rstrip("/") + f"/og-{key}.png":
