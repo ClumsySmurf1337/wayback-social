@@ -169,7 +169,7 @@ body[data-brand-page="full"]:has(#results:not([hidden])) .home-sample { display:
  #results thead { display: table-header-group; position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
  #results tbody tr:not(.replay-text-row) > td::before { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
  #results tbody tr:not(.replay-text-row) > td:nth-child(1)::before { content: 'Archived'; }
- #results tbody tr:not(.replay-text-row) > td:nth-child(2)::before { content: 'Post'; }
+ #results tbody tr:not(.replay-text-row) > td:nth-child(2)::before { content: 'Original URL'; }
  #results tbody tr:not(.replay-text-row) > td:nth-child(3)::before { content: 'Archived snapshot'; }
  #results tbody tr:not(.replay-text-row) > td:nth-child(4)::before { content: 'Status'; }
  #results tbody tr:not(.replay-text-row) > td:nth-child(5)::before { content: 'Source'; }

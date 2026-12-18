@@ -64,7 +64,7 @@ def test_no_source_names_or_archive_links_in_public_copy():
         text = read(f)
         assert "web.archive.org/web/" not in text
     assert "No longer live" in read("web/render-rows.js")
-    assert "unique posts" in read("web/render-rows.js")
+    assert "unique URLs" in read("web/render-rows.js")
 
 
 def test_package_patterns_sync():

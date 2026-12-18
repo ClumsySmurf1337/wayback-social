@@ -94,6 +94,11 @@ function loadRenderRows() {
   sandbox.finishSearch([], [], 10, { net: "x", id: "jack", failed: 2 });
   check("empty + didn't-answer is NOT confirmed empty",
     /not a confirmed empty/.test(els.status.textContent), els.status.textContent);
+  sandbox.finishSearch([["", "20260101000000", "https://x.com/example/status/connect.sid", "text/html", "200"]], ["wayback"], 10, { net: "x", id: "example", failed: 1 });
+  check("index URL is not claimed to be a verified post",
+    /unique URL/.test(els.status.textContent) && !/unique post/.test(els.status.textContent) &&
+    /may be incomplete/.test(els.status.textContent), els.status.textContent);
+  check("result stats count URLs rather than verified posts", /unique URLs/.test(els.stats.innerHTML), els.stats.innerHTML);
   sandbox.finishSearch([], [], 10, { net: "x", id: "jack", failed: 0 });
   check("clean empty says no captures found",
     /No captures found/.test(els.status.textContent), els.status.textContent);
@@ -179,7 +184,7 @@ function loadRenderRows() {
       check(f + " dialog has accessible name", /aria-(label|labelledby)=/.test(m[0]), m[0]));
   });
   check("single asset version across pages", versions.size === 1, [...versions].join(","));
-  check("asset version is 20261218a", versions.has("20261218a"));
+  check("asset version is 20261218b", versions.has("20261218b"));
   const css = read("site.css") + read("v5.css");
   check("responsive: table scroll + dialog viewport cap + img cap",
     /\.table-responsive\{[^}]*overflow-x:auto/.test(css) &&

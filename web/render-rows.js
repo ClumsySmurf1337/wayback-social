@@ -45,7 +45,7 @@ function renderRows(rows, sources){
   setLastRows(rows, null, sources);
   const br = $("broad-results"); if (br) br.innerHTML = "";
   const tb = document.querySelector("#results tbody"); tb.innerHTML="";
-  // Snapshot depth: duplicates grouped by unique post URL.
+  // Snapshot depth: duplicates grouped by original URL.
   const depth = {};
   rows.forEach((r) => { const k = String(r[2] || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, ""); depth[k] = (depth[k] || 0) + 1; });
   rows.forEach((r, i)=>{
@@ -85,7 +85,7 @@ function renderRows(rows, sources){
   lastRowsSource.forEach(s => { if (counts[s] !== undefined) counts[s] += 1; });
   const multi = counts.arquivo + counts.ghostarchive + counts.commoncrawl > 0;
   $("stats").innerHTML = rows.length
-    ? `<div><b>${rows.length}</b>captures</div><div><b>${Object.keys(depth).length}</b>unique posts</div>`
+    ? `<div><b>${rows.length}</b>captures</div><div><b>${Object.keys(depth).length}</b>unique URLs</div>`
       + (dates.length
         ? `<div><b>${dates[0].slice(0,4)}</b>earliest</div><div><b>${dates[dates.length-1].slice(0,4)}</b>latest</div>`
         : `<div><b>—</b>no dated captures</div>`)
@@ -126,7 +126,7 @@ function finishSearch(rows, rowSources, limit, meta){
       + (meta.ghostarchiveNote ? " " + meta.ghostarchiveNote : "")
       + (meta.commoncrawlNote ? " " + meta.commoncrawlNote : "");
   } else {
-    const uniq = new Set(rows.map(r=>String(r[2]||"").toLowerCase())).size; const shownNote = ` (${uniq} unique post${uniq===1?"":"s"})` + (rows.length > limit ? ` Showing the newest ${limit} captures.` : "");
+    const uniq = new Set(rows.map(r=>String(r[2]||"").toLowerCase())).size; const shownNote = ` (${uniq} unique URL${uniq===1?"":"s"})` + (rows.length > limit ? ` Showing the newest ${limit} captures.` : "");
     // Keyword search has no network (and the handle is only an
     // optional URL filter): never claim the selected network.
     const bits = [meta.keyword
@@ -135,7 +135,7 @@ function finishSearch(rows, rowSources, limit, meta){
       ? `Found ${rows.length} capture(s) of this post on ${NETWORKS[meta.net].name}.${shownNote}`
       : `Found ${rows.length} capture(s) for @${meta.id} on ${NETWORKS[meta.net].name}.${shownNote}`];
     if (meta.stopped) bits.push("Search stopped early — partial results.");
-    if (meta.failed) bits.push(meta.failed + " check(s) still didn't answer after an automatic retry — shown captures are real, but more may exist. Search again for the full picture.");
+    if (meta.failed) bits.push(meta.failed + " check(s) still didn't answer after an automatic retry — the results may be incomplete. Search again to retry.");
     // "Showing X only" is only true when the failed source
     // contributed no rows; a partial failure (one pattern of
     // several) must not claim the other source is all there is.

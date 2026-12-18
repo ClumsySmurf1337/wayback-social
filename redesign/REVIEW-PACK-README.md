@@ -24,6 +24,6 @@ The local server can serve the website and archive proxy routes, but it does not
 
 ## Remaining work
 
-Real signed-in search, Clerk return, billing and research workflows need testing in the deployed preview. The per-page visual and accessibility audit is not complete; screenshots and reflow checks are not a substitute for a full audit. The branch has not yet been submitted or deployed. Production changes require the user's go after the develop preview is verified.
+A draft PR against develop and a Cloudflare branch preview are available. A real Free search on the preview completed and showed ten rows plus an incomplete-index warning. One returned URL had a non-post-looking identifier, so the results wording now says unique URLs rather than asserting that each index entry is a verified post. Archive URL classification still needs investigation; an indexed URL alone does not establish its content. Real signed-in search, Clerk return, billing and research workflows still need testing in the deployed preview. The per-page visual and accessibility audit is not complete; screenshots and reflow checks are not a substitute for a full audit. Production changes require the user's go after the develop preview is verified.
 
 The existing Terms and Privacy document text and links are retained from the repository. Pricing and plan data are sourced from the repository configuration. Proposed visual references may contain inaccurate generated copy and must not be treated as product or legal facts.
