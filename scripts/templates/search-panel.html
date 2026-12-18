@@ -1,0 +1,56 @@
+  <section class="card shadow-sm" id="search">
+    <h2 id="search-hero">Search the archive</h2><p class="muted home-search-note">Search public archives using the Free plan’s limits, including its date range.</p><p class="muted full-search-note">Handle, exact post URL, or keyword — results are dated captures. Open one and check the actual content: a saved date alone doesn't prove the post survived.</p>
+    <div class="search-tabs nav nav-pills" role="tablist" aria-label="Search type">
+      <button type="button" role="tab" id="stab-handle" aria-selected="true" data-search-tab="handle" aria-controls="tab-handle" tabindex="0">Handle</button>
+      <button type="button" role="tab" id="stab-url" aria-selected="false" data-search-tab="url" aria-controls="tab-url" tabindex="-1">Post URL</button>
+      <button type="button" role="tab" id="stab-keyword" aria-selected="false" data-search-tab="keyword" aria-controls="tab-keyword" tabindex="-1">Keyword<span class="badge text-bg-warning pro-badge">Pro</span></button>
+    </div>
+    <div id="tab-handle" role="tabpanel" aria-labelledby="stab-handle" tabindex="0">
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="network">Network</label><select class="form-select" id="network"></select></div>
+        <div class="col-md-6"><label class="form-label" for="handle">Handle / username (no @)</label><input class="form-control" id="handle" placeholder="e.g. jack"></div>
+      </div>
+      <div class="form-check mt-3"><input class="form-check-input" type="checkbox" id="broad" checked><label class="form-check-label" for="broad"><strong>All networks</strong> <span class="text-body-secondary">— checks all 14 (Free shows 2 · Starter 7 · Pro/Studio all)</span></label></div>
+    </div>
+    <div id="tab-url" role="tabpanel" aria-labelledby="stab-url" tabindex="0" hidden>
+      <div><label class="form-label" for="post-url">Single post URL — check one post, any network</label><input class="form-control" id="post-url" placeholder="https://x.com/jack/status/20" autocomplete="off"></div>
+      <p class="muted">The network is detected from the link.</p>
+    </div>
+    <div id="tab-keyword" role="tabpanel" aria-labelledby="stab-keyword" tabindex="0" hidden>
+      <div><label class="form-label" for="keyword">Keyword — full-text search (Pro)</label><input class="form-control" id="keyword" placeholder="e.g. twttr"></div>
+      <div class="mt-2"><label class="form-label" for="keyword-handle">Handle filter <span class="text-body-secondary">(optional)</span></label><input class="form-control" id="keyword-handle" placeholder="Only posts from this handle"></div>
+      <p class="muted">No network or handle needed — keyword searches archived post text across the index (Pro). Add a handle only to narrow it.</p>
+    </div>
+    <div class="row g-3 mt-1">
+      <div class="col-md-6"><label class="form-label" for="from">From date</label><div class="date-wrap"><input class="form-control" id="from" placeholder="20240101" inputmode="numeric"><button type="button" class="btn btn-outline-secondary btn2 date-clear" id="from-clear" title="Clear the From date" aria-label="Clear the From date">×</button></div></div>
+      <div class="col-md-6"><label class="form-label" for="to">To date</label><div class="date-wrap"><input class="form-control" id="to" placeholder="20261231" inputmode="numeric"><button type="button" class="btn btn-outline-secondary btn2 date-clear" id="to-clear" title="Clear the To date" aria-label="Clear the To date">×</button></div></div>
+    </div>
+    <p class="muted" id="date-note" hidden>Free: last 2 years · 🔒 All-time range: Starter+</p>
+    <details class="advanced">
+      <summary>Advanced — limit</summary>
+      <div class="row">
+        <div><label class="form-label" id="limit-label" for="limit">Limit (Free: up to 10)</label><input class="form-control" id="limit" type="number" value="10" min="1" max="1000"></div>
+      </div>
+    </details>
+    <p><button class="btn btn-primary w-100" id="go">Search archive</button></p>
+    <p class="home-search-note"><a href="/dashboard.html#search">Open the full search workspace</a></p>
+    <div id="turnstile-widget"></div>
+    <div id="job-progress" hidden>
+      <div class="progress" id="job-bar" role="progressbar" aria-label="Search progress" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="job-fill" class="progress-bar progress-bar-striped progress-bar-animated"></div></div>
+      <p id="job-text"></p>
+      <button type="button" class="btn btn-outline-secondary btn2" id="job-pause">Pause</button>
+      <button type="button" class="btn btn-outline-secondary btn2" id="job-stop">Stop</button>
+      <button type="button" class="btn btn-outline-secondary btn2" id="job-resume">Resume</button>
+    </div>
+    <p id="status" class="muted" aria-live="polite"></p>
+    <p id="notice"></p>
+    <div id="fail-actions" hidden><button class="btn btn-outline-secondary btn2" id="retry">Retry search</button><button class="btn btn-outline-secondary btn2" id="sample">Load a verified sample instead</button></div>
+    <div class="stats" id="stats"></div>
+    <div id="search-skeleton" class="skeleton" hidden aria-hidden="true"><div></div><div></div><div></div></div>
+    <div class="results-tabs nav nav-pills" id="results-tabs" role="tablist" aria-label="Results" hidden></div>
+    <div class="facet-chips" id="facet-chips" aria-label="Filter shown captures" hidden></div>
+    <div id="locked-stack" hidden></div>
+    <div id="broad-results"></div>
+    <div class="table-wrap table-responsive"><table class="table table-hover align-middle" id="results" hidden><thead><tr><th scope="col">Archived</th><th scope="col">Original URL</th><th scope="col">Archived snapshot</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead><tbody></tbody></table></div>
+    <p id="actions" hidden><button class="btn btn-outline-secondary btn2" id="csv">Download CSV</button> <button class="btn btn-outline-secondary btn2" id="json">Download JSON</button> <button class="btn btn-outline-secondary btn2" id="jsonl">Download JSONL (Pro)</button> <button class="btn btn-outline-secondary btn2" id="html-export">Download HTML (Pro)</button> <button class="btn btn-outline-secondary btn2 evidence-pack-btn">Evidence pack (Studio)</button></p>
+  </section>

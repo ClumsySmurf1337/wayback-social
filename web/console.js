@@ -40,16 +40,19 @@ if (sel) {
   // Plain network names only (John, 2026-12-11: no archive-quality
   // labels in the dropdown) + an "All networks" option that drives
   // the broad search (tier-capped: Free slim preview, Pro all 14).
-  const all = document.createElement("option");
-  all.value = "__all"; all.textContent = "All 14 networks"; sel.appendChild(all);
+  const isHomeSearch = document.body && document.body.getAttribute && document.body.getAttribute("data-brand-page") === "full";
+  if (!isHomeSearch) {
+    const all = document.createElement("option");
+    all.value = "__all"; all.textContent = "All 14 networks"; sel.appendChild(all);
+  }
   for (const [id,n] of Object.entries(NETWORKS)) {
     const o = document.createElement("option"); o.value=id; o.textContent=n.name; sel.appendChild(o);
   }
-  // All-networks default (v5 FLOWS / aggregator model): a first
-  // search checks all 14; picking one network unchecks broad.
-  sel.value = "__all";
+  // The public entry point starts with one network; the full Dashboard
+  // keeps the existing all-networks option and plan-specific limits.
+  sel.value = isHomeSearch ? "x" : "__all";
   const broadDefault = $("broad");
-  if (broadDefault) broadDefault.checked = true;
+  if (broadDefault) broadDefault.checked = !isHomeSearch;
   sel.addEventListener("change", () => {
     const broad = $("broad");
     if (broad) broad.checked = sel.value === "__all";
@@ -163,6 +166,7 @@ function isDemoKey(){
   } catch(e){ return false; }
 }
 function currentTier(){
+  if (location.pathname === "/" || location.pathname === "/index.html") return "free";
   // Server-resolved tier wins once known (api-auth fetchServerTier /
   // proxy x-archivecheck-tier): localStorage is forgeable display state.
   try { const st = window.WS_API_AUTH && window.WS_API_AUTH.serverTier();
@@ -177,8 +181,11 @@ function currentCaps(){ return LIC.planCaps(currentTier()); }
 function applyTier(){
   const tier = currentTier(), caps = currentCaps();
   const demo = isDemoKey();
+  const isHome = document.body && document.body.getAttribute && document.body.getAttribute("data-brand-page") === "full";
   const badge = $("tier-badge");
-  if (badge) badge.textContent = `${LIC.tierLabel(tier)} plan${demo ? " (demo key)" : ""} · up to ${caps.archive_limit} captures/search (per network in All-networks) · ${caps.find_networks} networks shown`;
+  if (badge) badge.textContent = isHome
+    ? `Free search · up to ${caps.archive_limit} captures per search`
+    : `${LIC.tierLabel(tier)} plan${demo ? " (demo key)" : ""} · up to ${caps.archive_limit} captures/search (per network in All-networks) · ${caps.find_networks} networks shown`;
   const ll = $("limit-label");
   if (ll) ll.textContent = `Limit (${LIC.tierLabel(tier)}: up to ${caps.archive_limit})`;
   const lim = $("limit");
@@ -186,7 +193,11 @@ function applyTier(){
   const jb = $("json");
   if (jb) jb.disabled = !caps.exports.includes("json");
   const up = $("upgrade-cta"); if (up) up.hidden = tier !== "free";
-  const dn = $("date-note"); if (dn) dn.hidden = tier !== "free";
+  const dn = $("date-note");
+  if (dn) {
+    dn.hidden = tier !== "free";
+    if (isHome) dn.textContent = `Free searches cover the last ${cfg.FREE_DATE_RANGE_YEARS} years.`;
+  }
   const ls = $("licence-status");
   if (ls && tier !== "free") ls.textContent = demo
     ? `${LIC.tierLabel(tier)} plan preview active on this device.`

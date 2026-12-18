@@ -151,8 +151,8 @@ async function main() {
     await ctx.sandbox.search(false);
     const elapsed = Date.now() - t0;
     check("stalled search finishes promptly (ms)", elapsed < 5000, true);
-    check("timeout status says the archive didn't answer in time",
-      ctx.status().includes("didn't answer in time"), true);
+    check("timeout status says the result is not a confirmed empty search",
+      ctx.status().includes("not a confirmed empty result"), true);
     check("timeout shows the failure actions (retry)", ctx.failHidden(), false);
     check("timeout renders no rows as results", ctx.renderedRows(), 0);
     check("timeout hides the results table", ctx.resultsHidden(), true);

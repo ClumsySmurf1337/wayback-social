@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHmac, createHash } from "node:crypto";
 import {
-  CAPS, resolveTier, tierGate, clampLimit, clampFromDate, corsOrigin,
+  CAPS, resolveTier, resolveSearchTier, tierGate, clampLimit, clampFromDate, corsOrigin,
 } from "./tier.js";
 import { makeClerkToken, isJwksUrl, jwksResponse } from "../api/clerk-jwt-harness.mjs";
 
@@ -30,6 +30,7 @@ function fakeDb({ licences = {}, users = {}, fail = false } = {}) {
   return {
     prepare(sql) {
       return {
+        async run() { if (fail) throw new Error("no such table"); },
         bind(...args) {
           return {
             async first() {
@@ -140,6 +141,12 @@ test("Clerk session resolves users-table tier; suspended licence drops it", asyn
   const info = await resolveTier(env, req(undefined, headers));
   assert.equal(info.tier, "starter");
   assert.equal(info.source, "clerk");
+  const freeMode = await resolveSearchTier(env, req(undefined, {
+    ...headers, "x-archivecheck-search-mode": "free",
+  }));
+  assert.equal(freeMode.tier, "free");
+  assert.equal(freeMode.caps.find_networks, CAPS.free.find_networks);
+  assert.equal(freeMode.clerkUserId, "user_1");
 
   const hash = sha256(dp1("starter"));
   const env2 = { CLERK_SECRET_KEY: "sk_test",
@@ -191,4 +198,38 @@ test("clampFromDate: free last 2 years, paid all-time", () => {
   assert.equal(clampFromDate("free", "20260101", now), "20260101");
   assert.equal(clampFromDate("starter", "20130101", now), "20130101");
   assert.equal(clampFromDate("pro", "", now), "");
+});
+
+
+test("free search mode restricts a paid licence without altering identity", async () => {
+  const key = dp1("pro");
+  const hash = sha256(key);
+  const env = { LICENCE_SECRET: SECRET, DB: fakeDb({ licences: { [hash]: { tier: "pro", status: "active" } } }) };
+  const ordinary = await resolveSearchTier(env, req(undefined, { "x-licence-key": key }));
+  const limited = await resolveSearchTier(env, req(undefined, { "x-licence-key": key, "x-archivecheck-search-mode": "free" }));
+  assert.equal(ordinary.tier, "pro");
+  assert.equal(limited.tier, "free");
+  assert.equal(limited.caps.archive_limit, CAPS.free.archive_limit);
+  assert.equal(limited.licenceKeyHash, ordinary.licenceKeyHash);
+});
+
+test("search session applies Free limits only when requested", async () => {
+  const { onRequest } = await import("../api/search-session.js");
+  const key = dp1("pro");
+  const env = { LICENCE_SECRET: SECRET, DB: fakeDb() };
+  async function create(mode) {
+    const headers = { "x-licence-key": key };
+    if (mode) headers["x-archivecheck-search-mode"] = mode;
+    const request = new Request("https://example.com/api/search-session", { method: "POST", headers });
+    const response = await onRequest({ request, env });
+    assert.equal(response.status, 200);
+    return response.json();
+  }
+  const paid = await create();
+  const free = await create("free");
+  assert.equal(paid.tier, "pro");
+  assert.equal(paid.caps.find_networks, CAPS.pro.find_networks);
+  assert.equal(free.tier, "free");
+  assert.equal(free.caps.find_networks, CAPS.free.find_networks);
+  assert.equal(free.caps.archive_limit, CAPS.free.archive_limit);
 });

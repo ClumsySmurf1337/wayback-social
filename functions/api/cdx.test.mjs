@@ -163,3 +163,14 @@ test("credentialed answer is no-store + Vary, never public-cached", async () => 
   assert.match(cred.res.headers.get("vary") || "", /Authorization/);
   assert.match(cred.res.headers.get("vary") || "", /x-broad-session/);
 });
+
+test("Free search mode clamps a paid request and varies cache by mode", async () => {
+  const calls = stubFetch();
+  const result = await call("https://example.com/api/cdx?url=x&limit=100000",
+    { LICENCE_SECRET: SECRET },
+    { "x-licence-key": dp1("pro"), "x-archivecheck-search-mode": "free" });
+  assert.equal(result.status, 200);
+  assert.match(calls[0], /[?&]limit=-10(&|$)/);
+  assert.match(result.res.headers.get("vary"), /x-archivecheck-search-mode/i);
+  assert.match(result.res.headers.get("cache-control"), /no-store/);
+});

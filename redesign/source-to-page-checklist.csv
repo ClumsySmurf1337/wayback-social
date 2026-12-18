@@ -1,0 +1,14 @@
+Page or state,Repository source,Reference coverage,Implementation status,Unresolved verification
+Home/search,web/index.html; web/console.js,homepage reference; issue captures,Single-network Free-tier search and handoff implemented,"Default and mock-response tests pass; real API flow with a signed-in paid account needs end-to-end verification"
+Search states,web/console.js; web/search-job.js,issue state captures,Existing logic and labeled simulated previews,"Homepage empty, partial, failure and keyboard retry tested at mobile and desktop widths with simulated providers; real API coverage needs verification"
+Dashboard,web/dashboard.html; web/dashboard-ui.js,issue captures; signed-in live,Full search and workflow links implemented,"Mocked search and history tested; signed-in real API and complete responsive audit remain"
+Research,web/research.html,issue captures; signed-in live,Guest overview and signed-in tools,"15 local workflow and responsive checks passed with simulated services; real account and provider behavior remain unverified"
+Pricing,web/pricing.html; web/pricing-ui.js; pricing.yaml,issue captures; user references,Compact configuration-backed layout,"19 browser checks passed with the local Pages-function server; live checkout and preview environment remain unverified"
+Sample report,web/sample.html,issue captures; user reference,CSS draft,Actual sample content and mobile flow need review
+Guides and articles,web/guides/index.html; web/guides/*/index.html,issue index captures; live articles,Shared responsive layout,"22 desktop/mobile route reflow checks passed; detailed visual and content review remains"
+Trust and safety,web/trust.html,issue captures; user reference,Shared CSS draft,Content and responsive layout need verification
+Terms,web/terms.html,issue captures; user reference,Reading layout,"Text and links match develop; contents links keyboard-tested at 320 and 1280px; sample text and contents-link contrast passed five themes; full accessibility audit remains"
+Privacy,web/privacy.html,issue captures,Reading layout,"Text and links match develop; contents links keyboard-tested at 320 and 1280px; sample text and contents-link contrast passed five themes; full accessibility audit remains"
+404,web/404.html,issue captures,Shared CSS draft,Recovery links corrected for local server; browser interaction review remains
+Sign-in,web/auth-ui.js,issue capture; live dialog,Existing provider UI,"Simulated guest-to-sign-in handoff restores and focuses the query; real provider return and complete keyboard flows need validation"
+Branding,web/brands.json; web/branding.js,six-host captures,Existing shared configuration,"Host resolution, content and contrast need end-to-end validation"

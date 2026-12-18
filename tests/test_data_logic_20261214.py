@@ -42,8 +42,8 @@ def test_admin_uncapped_display():
     assert "admin" in read("functions/_lib/pack-auth.js")
 
 def test_timing_copy_on_pricing():
-    assert "How long a search takes" in read("web/pricing.html")
-    assert "never notified" in read("web/pricing.html")
+    assert "Search duration varies by source" in read("web/pricing.html")
+    assert "never notified" not in read("web/pricing.html")
 
 def test_public_errors_hide_sources():
     for f in ("functions/api/arquivo.js", "functions/api/cdx.js",

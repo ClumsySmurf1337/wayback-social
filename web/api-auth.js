@@ -70,6 +70,10 @@
    * failure just means the licence key (or anonymous) applies. */
   async function credentialHeaders(extra) {
     var headers = {};
+    // The public homepage intentionally uses the Free search experience.
+    if (typeof location !== "undefined" && (location.pathname === "/" || location.pathname === "/index.html")) {
+      headers["x-archivecheck-search-mode"] = "free";
+    }
     if (extra) for (var k in extra) headers[k] = extra[k];
     var key = storedLicenceKey();
     if (key) headers["x-licence-key"] = key;

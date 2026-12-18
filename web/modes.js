@@ -48,8 +48,8 @@ function loadSample(){
 // --- Search failure: retry + labelled sample only ------------------
 let lastDemo = false;
 function showFailure(q){
-  $("status").textContent = "Live search didn't complete — the archive didn't answer in time. No results are shown, because none were returned.";
-  $("notice").textContent = "The index is slow or unreachable right now, even after retries. Tap Retry search — partial results from other sources are shown whenever any source answers.";
+  $("status").textContent = "Search didn't complete — no results were returned. This is not a confirmed empty result.";
+  $("notice").textContent = "Some sources may be unavailable. Try the search again; partial results are shown when available.";
   const fa = $("fail-actions");
   if (fa) fa.hidden = false;
   lastDemo = !!q.demo;
@@ -587,7 +587,13 @@ async function searchBroad(id, limit, from, to, clampNote){
     search(lastDemo);
   });
   const sample = $("sample");
-  if (sample) sample.addEventListener("click", loadSample);
+  if (sample) {
+    const home = document.body && document.body.getAttribute && document.body.getAttribute("data-brand-page") === "full";
+    if (home) {
+      sample.textContent = "View sample report";
+      sample.addEventListener("click", () => location.assign("/sample.html"));
+    } else sample.addEventListener("click", loadSample);
+  }
   const go = $("go");
   if (go) go.addEventListener("click", () => { lastDemo = false; });
   const demo = $("demo");

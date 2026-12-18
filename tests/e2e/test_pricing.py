@@ -91,6 +91,7 @@ def test_trial_strip_present_with_disabled_buttons(page):
     production hosts keep them disabled until live links exist."""
     goto_pricing(page)
     strip = page.locator(".trial-strip")
+    strip.locator("summary").click()
     assert "7-day free trial" in strip.inner_text()
     for label in ("$0.50", "$1", "$5"):
         assert label in strip.inner_text(), strip.inner_text()[:300]
@@ -101,8 +102,9 @@ def test_trial_strip_present_with_disabled_buttons(page):
 def test_feature_chart(page):
     goto_pricing(page)
     rows = page.locator("#chart tbody tr")
-    assert rows.count() == 13, f"expected 13 chart rows, got {rows.count()}"
-    text = page.locator("#chart").inner_text()
+    expected = page.evaluate("window.WAYBACK_SOCIAL_CONFIG.FEATURE_CHART.length")
+    assert rows.count() == expected
+    text = page.locator("#chart").text_content()
     assert "Evidence-pack reports included" in text
     # Studio evidence cell must be the finite pack (10), never "unlimited".
     studio_cell = page.locator(
@@ -147,7 +149,8 @@ def test_checkout_ab_split_is_sticky(page):
     assert prov1 in note2, f"A/B pick not sticky within session: {note1!r} -> {note2!r}"
 
 
-def test_buy_placeholder_shows_not_connected_dialog(page):
+def test_buy_placeholder_shows_not_connected_dialog(signed_in_page):
+    page = signed_in_page
     # The placeholder dialog only exists for the UNCONNECTED provider.
     # The default is now live Stripe (real checkout popup), so the
     # test must run under ?checkout=paddle — the Paddle links are still
@@ -172,16 +175,19 @@ def test_buy_placeholder_shows_not_connected_dialog(page):
     assert "Pro Pack" in body and "Paddle" in body, body
 
 
-def test_free_plan_dialog(page):
+@pytest.mark.parametrize('period', ['monthly', 'onetime'])
+def test_free_plan_opens_search(page, period):
     goto_pricing(page)
-    show_onetime(page)
-    page.click('[data-plan="free"]')
-    dlg = page.locator("#dlg")
-    assert "already in" in dlg.locator("#dlgTitle").inner_text(), dlg.inner_text()
+    if period == 'onetime':
+        show_onetime(page)
+    page.click('[data-plan="free"]' if period == 'onetime' else '[data-sub-plan="free"]')
+    page.wait_for_url("**/#search")
+    assert page.locator("#search").is_visible()
 
 
-def test_lemon_is_never_a_working_checkout(page):
+def test_lemon_is_never_a_working_checkout(signed_in_page):
     """?checkout=lemon must surface the closure warning, never a buy flow."""
+    page = signed_in_page
     goto_pricing(page, "?checkout=lemon")
     show_onetime(page)
     note = plans_note(page)
@@ -255,3 +261,30 @@ def test_mobile_no_horizontal_overflow(browser):
     assert all(b and b["width"] <= 391 for b in boxes), boxes
     pg.screenshot(path="tests/e2e/screenshots/pricing-mobile.png", full_page=True)
     ctx.close()
+
+
+@pytest.mark.parametrize("width", [320, 390])
+@pytest.mark.parametrize("period", ["monthly", "annual", "onetime"])
+def test_compact_plan_cards_fit_phone_viewport(page, width, period):
+    page.set_viewport_size({"width": width, "height": 844})
+    goto_pricing(page)
+    page.locator(f'[data-period="{period}"]').click()
+    page.wait_for_function("document.querySelectorAll('#plans .plan').length >= 5")
+    for card in page.locator("#plans .plan").all():
+        box = card.bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= width + 1
+        title = card.locator("h3").bounding_box()
+        price = card.locator(".price").bounding_box()
+        assert title["x"] + title["width"] <= price["x"] + 1, (period, width, title, price)
+        assert card.locator("button").is_visible()
+
+
+def test_mobile_comparison_scrolls_by_keyboard(page):
+    page.set_viewport_size({"width": 320, "height": 844})
+    goto_pricing(page)
+    region = page.get_by_role("region", name="Plan feature comparison; scroll horizontally to see all plans")
+    region.scroll_into_view_if_needed()
+    region.focus()
+    assert region.evaluate("el => document.activeElement === el")
+    region.press("ArrowRight")
+    page.wait_for_function("document.querySelector('#compare [role=region]').scrollLeft > 0", timeout=3000)

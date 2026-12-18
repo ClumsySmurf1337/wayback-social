@@ -47,10 +47,13 @@ function activatePreset(id) {
   activePreset = id;
   document.querySelectorAll("button[data-preset]").forEach(b =>
     b.setAttribute("aria-pressed", b.dataset.preset === id ? "true" : "false"));
-  const broad = $("broad");
-  if (broad) broad.checked = true; // every preset is an all-network search
-  const net = $("network");
-  if (net) net.value = "__all"; // keep select + checkbox in sync
+  const home = document.body && document.body.getAttribute && document.body.getAttribute("data-brand-page") === "full";
+  if (!home) {
+    const broad = $("broad");
+    if (broad) broad.checked = true; // dashboard presets use all networks
+    const net = $("network");
+    if (net) net.value = "__all"; // keep select + checkbox in sync
+  }
   try { document.body.setAttribute("data-preset", id); } catch (e) {}
   return true;
 }

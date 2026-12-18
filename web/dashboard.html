@@ -14,11 +14,13 @@
 <meta name="description" content="Your ArchiveCheck dashboard: your plan, usage this month, passes, credits and search history in one place.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://archivecheck.northforgelabs.dev/dashboard">
-<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261217c">
-<link rel="stylesheet" href="site.css?v=20261217c">
-<link rel="stylesheet" href="v5.css?v=20261217c">
-<script src="auth-hint.js?v=20261217c"></script>
-<script src="branding.js?v=20261217c"></script>
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261218b">
+<link rel="stylesheet" href="site.css?v=20261218b">
+<link rel="stylesheet" href="v5.css?v=20261218b">
+<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261218b">
+<link rel="stylesheet" href="redesign.css?v=20261218b">
+<script src="auth-hint.js?v=20261218b"></script>
+<script src="branding.js?v=20261218b"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -45,19 +47,87 @@
   <div>
     <nav aria-label="breadcrumb"><ol class="breadcrumb dash-crumb"><li class="breadcrumb-item"><a href="index.html?search=1">Search</a></li><li class="breadcrumb-item active" aria-current="page">Dashboard</li></ol></nav>
     <h1>Dashboard</h1>
-    <p class="sub" data-auth-required hidden>Your plan, usage and history at a glance.</p>
+    <p class="sub" data-auth-required hidden>Search archives and continue your research.</p>
     <p data-auth-required hidden><span class="badge rounded-pill pill" id="tier-badge"></span></p>
   </div>
   <div class="dash-actions" data-auth-required hidden>
-    <a class="btn btn-primary" href="index.html?search=1">New search</a>
-    <a class="btn btn-outline-secondary" href="research.html">Research tools</a>
     <a class="btn btn-outline-primary" id="dashboard-upgrade" href="pricing.html" hidden>Upgrade</a>
   </div>
 </header>
 <nav class="dash-tabs nav nav-pills" aria-label="Dashboard sections" data-auth-required hidden>
-  <a class="nav-link active" href="#overview">Overview</a><a class="nav-link" href="#recent">Recent</a><a class="nav-link" href="#packs">Packs</a><a class="nav-link" href="#account-card">Account</a>
+  <a class="nav-link" href="#search">Search</a><a class="nav-link" href="#overview">Usage</a><a class="nav-link" href="#recent">Recent</a><a class="nav-link" href="#packs">Packs</a>
 </nav>
 <main id="main">
+  <div class="dashboard-primary">
+  <section class="card dashboard-workflows" data-auth-required hidden aria-labelledby="workflow-title">
+    <h2 id="workflow-title">Start a workflow</h2>
+    <p class="muted">Search public archives or open the research tools available on your plan.</p>
+    <div class="dashboard-workflow-links">
+      <a class="workflow-link" href="#search"><strong>Search the archive</strong><span>Search by handle, post URL, or keyword.</span></a>
+      <a class="workflow-link" href="/research.html"><strong>Research tools</strong><span>Open batch, deleted diff, and citations.</span></a>
+    </div>
+  </section>
+  <div data-auth-required hidden>
+  <!-- SEARCH-PANEL:START -->
+  <section class="card shadow-sm" id="search">
+    <h2 id="search-hero">Search the archive</h2><p class="muted home-search-note">Search public archives using the Free plan’s limits, including its date range.</p><p class="muted full-search-note">Handle, exact post URL, or keyword — results are dated captures. Open one and check the actual content: a saved date alone doesn't prove the post survived.</p>
+    <div class="search-tabs nav nav-pills" role="tablist" aria-label="Search type">
+      <button type="button" role="tab" id="stab-handle" aria-selected="true" data-search-tab="handle" aria-controls="tab-handle" tabindex="0">Handle</button>
+      <button type="button" role="tab" id="stab-url" aria-selected="false" data-search-tab="url" aria-controls="tab-url" tabindex="-1">Post URL</button>
+      <button type="button" role="tab" id="stab-keyword" aria-selected="false" data-search-tab="keyword" aria-controls="tab-keyword" tabindex="-1">Keyword<span class="badge text-bg-warning pro-badge">Pro</span></button>
+    </div>
+    <div id="tab-handle" role="tabpanel" aria-labelledby="stab-handle" tabindex="0">
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="network">Network</label><select class="form-select" id="network"></select></div>
+        <div class="col-md-6"><label class="form-label" for="handle">Handle / username (no @)</label><input class="form-control" id="handle" placeholder="e.g. jack"></div>
+      </div>
+      <div class="form-check mt-3"><input class="form-check-input" type="checkbox" id="broad" checked><label class="form-check-label" for="broad"><strong>All networks</strong> <span class="text-body-secondary">— checks all 14 (Free shows 2 · Starter 7 · Pro/Studio all)</span></label></div>
+    </div>
+    <div id="tab-url" role="tabpanel" aria-labelledby="stab-url" tabindex="0" hidden>
+      <div><label class="form-label" for="post-url">Single post URL — check one post, any network</label><input class="form-control" id="post-url" placeholder="https://x.com/jack/status/20" autocomplete="off"></div>
+      <p class="muted">The network is detected from the link.</p>
+    </div>
+    <div id="tab-keyword" role="tabpanel" aria-labelledby="stab-keyword" tabindex="0" hidden>
+      <div><label class="form-label" for="keyword">Keyword — full-text search (Pro)</label><input class="form-control" id="keyword" placeholder="e.g. twttr"></div>
+      <div class="mt-2"><label class="form-label" for="keyword-handle">Handle filter <span class="text-body-secondary">(optional)</span></label><input class="form-control" id="keyword-handle" placeholder="Only posts from this handle"></div>
+      <p class="muted">No network or handle needed — keyword searches archived post text across the index (Pro). Add a handle only to narrow it.</p>
+    </div>
+    <div class="row g-3 mt-1">
+      <div class="col-md-6"><label class="form-label" for="from">From date</label><div class="date-wrap"><input class="form-control" id="from" placeholder="20240101" inputmode="numeric"><button type="button" class="btn btn-outline-secondary btn2 date-clear" id="from-clear" title="Clear the From date" aria-label="Clear the From date">×</button></div></div>
+      <div class="col-md-6"><label class="form-label" for="to">To date</label><div class="date-wrap"><input class="form-control" id="to" placeholder="20261231" inputmode="numeric"><button type="button" class="btn btn-outline-secondary btn2 date-clear" id="to-clear" title="Clear the To date" aria-label="Clear the To date">×</button></div></div>
+    </div>
+    <p class="muted" id="date-note" hidden>Free: last 2 years · 🔒 All-time range: Starter+</p>
+    <details class="advanced">
+      <summary>Advanced — limit</summary>
+      <div class="row">
+        <div><label class="form-label" id="limit-label" for="limit">Limit (Free: up to 10)</label><input class="form-control" id="limit" type="number" value="10" min="1" max="1000"></div>
+      </div>
+    </details>
+    <p><button class="btn btn-primary w-100" id="go">Search archive</button></p>
+    <p class="home-search-note"><a href="/dashboard.html#search">Open the full search workspace</a></p>
+    <div id="turnstile-widget"></div>
+    <div id="job-progress" hidden>
+      <div class="progress" id="job-bar" role="progressbar" aria-label="Search progress" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="job-fill" class="progress-bar progress-bar-striped progress-bar-animated"></div></div>
+      <p id="job-text"></p>
+      <button type="button" class="btn btn-outline-secondary btn2" id="job-pause">Pause</button>
+      <button type="button" class="btn btn-outline-secondary btn2" id="job-stop">Stop</button>
+      <button type="button" class="btn btn-outline-secondary btn2" id="job-resume">Resume</button>
+    </div>
+    <p id="status" class="muted" aria-live="polite"></p>
+    <p id="notice"></p>
+    <div id="fail-actions" hidden><button class="btn btn-outline-secondary btn2" id="retry">Retry search</button><button class="btn btn-outline-secondary btn2" id="sample">Load a verified sample instead</button></div>
+    <div class="stats" id="stats"></div>
+    <div id="search-skeleton" class="skeleton" hidden aria-hidden="true"><div></div><div></div><div></div></div>
+    <div class="results-tabs nav nav-pills" id="results-tabs" role="tablist" aria-label="Results" hidden></div>
+    <div class="facet-chips" id="facet-chips" aria-label="Filter shown captures" hidden></div>
+    <div id="locked-stack" hidden></div>
+    <div id="broad-results"></div>
+    <div class="table-wrap table-responsive"><table class="table table-hover align-middle" id="results" hidden><thead><tr><th scope="col">Archived</th><th scope="col">Original URL</th><th scope="col">Archived snapshot</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead><tbody></tbody></table></div>
+    <p id="actions" hidden><button class="btn btn-outline-secondary btn2" id="csv">Download CSV</button> <button class="btn btn-outline-secondary btn2" id="json">Download JSON</button> <button class="btn btn-outline-secondary btn2" id="jsonl">Download JSONL (Pro)</button> <button class="btn btn-outline-secondary btn2" id="html-export">Download HTML (Pro)</button> <button class="btn btn-outline-secondary btn2 evidence-pack-btn">Evidence pack (Studio)</button></p>
+  </section>
+  <!-- SEARCH-PANEL:END -->
+  </div>
+  </div>
   <section class="dash-kpis" id="overview" data-auth-required hidden aria-label="Usage this month">
     <div class="stats" id="usage"></div>
   </section>
@@ -113,11 +183,10 @@
   </section>
 
   <section class="card shadow-sm" data-auth-required hidden>
-    <div class="card-head"><div><h2 id="recent">Recent searches</h2><p class="muted">Latest 50 on this browser — click a handle to run it again.</p></div></div>
-    <p><button class="btn btn-outline-secondary btn2" id="clear-history">Clear history</button></p>
-    <div class="table-wrap table-responsive"><table class="table table-hover align-middle" id="history"><thead><tr><th scope="col">When</th><th scope="col">Network</th><th scope="col">Handle</th><th scope="col">Captures</th></tr></thead><tbody></tbody></table></div>
-    <nav aria-label="Search history pages"><ul class="pagination pagination-sm"><li class="page-item disabled"><span class="page-link">Previous</span></li><li class="page-item active" aria-current="page"><span class="page-link">1</span></li><li class="page-item disabled"><span class="page-link">Next</span></li></ul></nav>
-    <p id="history-empty" class="muted">No searches yet on this device — <a href="index.html?search=1">run one</a>.</p>
+    <div class="card-head"><div><h2 id="recent">Recent searches</h2><p class="muted">Latest 50 on this browser — select a handle to prepare another search.</p></div></div>
+    <p id="history-actions" hidden><button class="btn btn-outline-secondary btn2" id="clear-history">Clear history</button></p>
+    <div class="table-wrap table-responsive" id="history-table-wrap" hidden><table class="table table-hover align-middle" id="history"><thead><tr><th scope="col">When</th><th scope="col">Network</th><th scope="col">Handle</th><th scope="col">Captures</th></tr></thead><tbody></tbody></table></div>
+    <p id="history-empty" class="muted">No searches yet on this device — <a href="#search">run one</a>.</p>
   </section>
 
 </main>
@@ -127,18 +196,18 @@
   <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
 </footer>
 
-<script src="config.js?v=20261217c"></script>
-<script src="runtime-config.js?v=20261217c"></script>
-<script src="analytics.js?v=20261217c"></script>
-<script src="licence.js?v=20261217c"></script>
-<script src="evidence-usage.js?v=20261217c"></script>
-<script src="dashboard-server.js?v=20261217c"></script>
-<script src="auth.js?v=20261217c"></script>
-<script src="credits-ui.js?v=20261217c"></script>
-<script src="packs-ui.js?v=20261217c"></script>
-<script src="seats-ui.js?v=20261217c"></script>
-<script src="auth-ui.js?v=20261217c"></script>
-<script src="dashboard-ui.js?v=20261217c"></script>
+<script src="config.js?v=20261218b"></script>
+<script src="runtime-config.js?v=20261218b"></script>
+<script src="analytics.js?v=20261218b"></script>
+<script src="licence.js?v=20261218b"></script>
+<script src="evidence-usage.js?v=20261218b"></script>
+<script src="dashboard-server.js?v=20261218b"></script>
+<script src="auth.js?v=20261218b"></script>
+<script src="credits-ui.js?v=20261218b"></script>
+<script src="packs-ui.js?v=20261218b"></script>
+<script src="seats-ui.js?v=20261218b"></script>
+<script src="auth-ui.js?v=20261218b"></script>
+<script src="dashboard-ui.js?v=20261218b"></script>
 <script>
 // Dashboard account card (auth.js / auth-ui.js must have loaded).
 // Signed out: shows Sign in / Sign up buttons. Signed in: shows the
@@ -313,12 +382,13 @@
     renderAccount();
     // Account-first: a linked/subscription tier re-renders the
     // badge + usage caps (render is defined by the next script).
-    if (typeof render === "function") render();
+    if (typeof window.renderDashboard === "function") window.renderDashboard();
   });
   renderAccount();
 })();
 </script>
 <script>
+(function () {
 const LIC = window.WAYBACK_LICENCE;
 const cfg = window.WAYBACK_SOCIAL_CONFIG;
 const $ = id => document.getElementById(id);
@@ -433,17 +503,37 @@ function render(){
   try { history = JSON.parse(localStorage.getItem("ws_history") || "[]"); } catch(e) {}
   const tb = document.querySelector("#history tbody");
   const escH = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-  tb.innerHTML = history.map(h =>
+  tb.innerHTML = history.map((h, index) =>
     `<tr><td>${escH((h.at || "").slice(0, 10))} ${escH((h.at || "").slice(11, 16))}</td>` +
     `<td>${escH(h.network || "")}</td>` +
-    `<td><a href="index.html?network=${encodeURIComponent(h.network || "")}&handle=${encodeURIComponent(h.handle || "")}">${escH(/^https?:\/\//.test(h.handle || "") ? (h.handle || "") : "@" + (h.handle || ""))}</a></td>` +
+    `<td><a href="#search" data-history-index="${index}">${escH(/^https?:\/\//.test(h.handle || "") ? (h.handle || "") : "@" + (h.handle || ""))}</a></td>` +
     `<td>${escH(h.captures == null ? "—" : h.captures)}</td></tr>`).join("");
   $("history-empty").style.display = history.length ? "none" : "";
+  $("history-actions").hidden = !history.length;
+  $("history-table-wrap").hidden = !history.length;
   // Server usage (web/dashboard-server.js): patches the evidence
   // stat to the honest combined count after every render, so a
   // re-render never loses the server view.
   if (window.WS_DASHBOARD_SERVER) window.WS_DASHBOARD_SERVER.applyServerUsage();
 }
+document.querySelector("#history tbody").addEventListener("click", function (event) {
+  const link = event.target.closest("[data-history-index]");
+  if (!link) return;
+  let history = [];
+  try { history = JSON.parse(localStorage.getItem("ws_history") || "[]"); } catch (e) {}
+  const item = history[Number(link.dataset.historyIndex)];
+  if (!item || typeof item.handle !== "string") return;
+  const isUrl = /^https?:\/\//.test(item.handle);
+  const tab = document.getElementById(isUrl ? "stab-url" : "stab-handle");
+  if (tab) tab.click();
+  const field = document.getElementById(isUrl ? "post-url" : "handle");
+  if (field) field.value = item.handle.replace(isUrl ? /^$/ : /^@/, "");
+  const network = document.getElementById("network");
+  if (!isUrl && network && Array.from(network.options).some(option => option.value === item.network)) {
+    network.value = item.network;
+    network.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+});
 $("clear-history").onclick = () => {
   try { localStorage.removeItem("ws_history"); } catch(e) {}
   render();
@@ -481,9 +571,40 @@ $("log-evidence").onclick = async () => {
       ' <a href="index.html#pricing">See pricing</a> — extra reports are not sold separately; the top-up adds text-fetch credits only.';
   }
 };
+window.renderDashboard = render;
 render();
+})();
 </script>
-<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261217c"></script>
-<script src="v5-ui.js?v=20261217c"></script>
+<dialog id="dlg" class="app-dialog shadow" aria-labelledby="dlgTitle"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn btn-primary" onclick="document.getElementById('dlg').close()">Close</button></dialog>
+<script src="state.js?v=20261218b"></script>
+<script src="vendor/flatpickr/flatpickr.min.js?v=20261218b"></script>
+<script src="search-job.js?v=20261218b"></script>
+<script src="turnstile.js?v=20261218b"></script>
+<script src="api-auth.js?v=20261218b"></script>
+<script src="url-alias.js?v=20261218b"></script>
+<script src="url-mode.js?v=20261218b"></script>
+<script src="handle-filter.js?v=20261218b"></script>
+<script src="console-fetch.js?v=20261218b"></script>
+<script src="console.js?v=20261218b"></script>
+<script src="render-rows.js?v=20261218b"></script>
+<script src="results-tabs.js?v=20261218b"></script>
+<script src="datepickers.js?v=20261218b"></script>
+<script src="presets-ui.js?v=20261218b"></script>
+<script src="modes.js?v=20261218b"></script>
+<script src="search-handoff.js?v=20261218b"></script>
+<script src="arquivo-parse.js?v=20261218b"></script>
+<script src="arquivo.js?v=20261218b"></script>
+<script src="ghostarchive.js?v=20261218b"></script>
+<script src="commoncrawl.js?v=20261218b"></script>
+<script src="extra-sources.js?v=20261218b"></script>
+<script src="live-check.js?v=20261218b"></script>
+<script src="citations.js?v=20261218b"></script>
+<script src="zip-store.js?v=20261218b"></script>
+<script src="evidence-pack.js?v=20261218b"></script>
+<script src="cloud-pack.js?v=20261218b"></script>
+<script src="replay-text-ui.js?v=20261218b"></script>
+<script src="exports-ui.js?v=20261218b"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261218b"></script>
+<script src="v5-ui.js?v=20261218b"></script>
 </body>
 </html>

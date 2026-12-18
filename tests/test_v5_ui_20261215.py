@@ -44,8 +44,8 @@ def test_site_v5_wiring():
     for page in ["index.html","pricing.html","dashboard.html","sample.html",
                  "research.html","trust.html","terms.html","privacy.html","404.html"]:
         html = (WEB / page).read_text()
-        assert "v5.css?v=20261217c" in html, page
-        assert "v5-ui.js?v=20261217c" in html, page
+        assert "v5.css?v=20261218b" in html, page
+        assert "v5-ui.js?v=20261218b" in html, page
         assert "Get started" in html.split("</nav>")[0], page  # sign-up top
     css = (WEB / "v5.css").read_text()
     assert ".period-toggle button{flex:1 1 0" in css  # all 3 visible

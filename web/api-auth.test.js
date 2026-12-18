@@ -17,6 +17,13 @@ function fakeStore(initial) {
 }
 
 async function main() {
+  global.location = { pathname: "/" };
+  let modeHeaders = await AA.credentialHeaders();
+  check("homepage requests Free search mode", modeHeaders["x-archivecheck-search-mode"] === "free");
+  global.location.pathname = "/dashboard.html";
+  modeHeaders = await AA.credentialHeaders();
+  check("dashboard retains account search tier", !("x-archivecheck-search-mode" in modeHeaders));
+  delete global.location;
   /* --- credential headers --- */
   AA._setStore(fakeStore({}));
   AA._setAuth(null);

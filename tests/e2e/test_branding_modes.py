@@ -16,7 +16,8 @@ def test_branding_applies_per_hostname(page):
     goto(page)
     require_feature(page, "#search-hero", "Branding wiring (v1.5+branding)")
     cases = {
-        "deletedproof.northforgelabs.dev": ("apex", "ArchiveCheck", None),
+        "archivecheck.northforgelabs.dev": ("apex", "ArchiveCheck", None),
+        "deletedproof.northforgelabs.dev": ("app", "DeletedProof", None),
         "app.deletedproof.northforgelabs.dev": ("app", "DeletedProof", None),
         "verify.deletedproof.northforgelabs.dev": ("verify", "HandleHistory", "catfish"),
         "osint.deletedproof.northforgelabs.dev": ("osint", "PostTrace", "journalist"),
@@ -39,12 +40,9 @@ def test_branding_applies_per_hostname(page):
         assert state["brand"] == key, (host, state)
         assert "Found ≠ guilty" in state["footer"], (host, state)
         assert state["accent"], (host, state)
+        assert state["broad"] is False, (host, state)
         if preset:
-            assert state["broad"] is True, (host, state)
-            pressed = page.evaluate(
-                f"document.querySelector('button[data-preset=\"{preset}\"]')"
-                ".getAttribute('aria-pressed')")
-            assert pressed == "true", (host, preset, pressed)
+            assert page.locator("body").get_attribute("data-default-preset") == preset
     shot(page, "branding-legal.png")
 
 
@@ -152,3 +150,38 @@ def test_broad_search_renders_grouped_results(page):
     links = page.locator("#broad-results tbody tr td a").all_inner_texts()
     assert any("web.archive.org/web/" in h for h in links), links
     assert "twitter.com/jack/status/20" in page.locator("#broad-results").inner_text()
+
+
+def test_primary_button_uses_each_brand_with_readable_text(page):
+    from conftest import BASE_URL
+    for brand in ("apex", "app", "verify", "osint", "legal"):
+        page.goto(BASE_URL + "/?brand=" + brand, wait_until="domcontentloaded")
+        page.locator("#go").wait_for(state="visible")
+        page.wait_for_function("""(brand) => {
+          if (document.body.dataset.brand !== brand) return false;
+          const button = document.querySelector('#go');
+          const accent = getComputedStyle(document.body).getPropertyValue('--brand-accent').trim();
+          const expected = accent.match(/^#([0-9a-f]{6})$/i);
+          if (!expected) return false;
+          const rgb = expected[1].match(/../g).map(c => parseInt(c, 16));
+          return getComputedStyle(button).backgroundColor === `rgb(${rgb.join(', ')})`;
+        }""", arg=brand, timeout=5000)
+        colors = page.evaluate("""() => {
+          const button = document.querySelector('#go');
+          const style = getComputedStyle(button);
+          return { bg: style.backgroundColor, fg: style.color,
+            accent: getComputedStyle(document.body).getPropertyValue('--brand-accent').trim(),
+            disabled: button.disabled, inline: button.getAttribute("style"), ownAccent: style.getPropertyValue("--brand-accent").trim(), sheets: Array.from(document.styleSheets).map(s => s.href) };
+        }""")
+        import re
+        def rgb(value):
+            if value.startswith("#"):
+                return [int(value[i:i+2], 16) for i in (1, 3, 5)]
+            return [int(n) for n in re.findall(r"\d+", value)[:3]]
+        def luminance(color):
+            channels = [c / 255 for c in color]
+            linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in channels]
+            return sum(a * b for a, b in zip(linear, (.2126, .7152, .0722)))
+        assert rgb(colors["bg"]) == rgb(colors["accent"]), brand + " " + repr(colors)
+        light, dark = sorted([luminance(rgb(colors["fg"])), luminance(rgb(colors["bg"]))], reverse=True)
+        assert (light + .05) / (dark + .05) >= 4.5, (brand, colors)

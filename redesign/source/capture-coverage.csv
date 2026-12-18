@@ -1,0 +1,162 @@
+source_capture,host,surface_and_state,viewport,redesign_status,notes
+docs/old-layout-2026-12-16/screenshots/apex-dashboard-signed-out-desktop.svg,apex,dashboard-signed-out,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-dashboard-signed-out-mobile.svg,apex,dashboard-signed-out,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-guides-desktop.svg,apex,guides,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-guides-mobile.svg,apex,guides,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-home-desktop.svg,apex,home,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-home-mobile.svg,apex,home,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-not-found-404-desktop.svg,apex,not-found-404,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-not-found-404-mobile.svg,apex,not-found-404,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-pricing-desktop.svg,apex,pricing,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-pricing-mobile.svg,apex,pricing,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-privacy-desktop.svg,apex,privacy,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-privacy-mobile.svg,apex,privacy,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-research-desktop.svg,apex,research,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-research-mobile.svg,apex,research,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-sample-desktop.svg,apex,sample,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-sample-mobile.svg,apex,sample,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-search-results-desktop.svg,apex,search-results,desktop,not yet implemented or verified,"Capture depicts bot-check failure, not successful results."
+docs/old-layout-2026-12-16/screenshots/apex-signin-modal-desktop.svg,apex,signin-modal,desktop,not yet implemented or verified,Capture depicts sign-in load failure; live initial modal observed separately.
+docs/old-layout-2026-12-16/screenshots/apex-terms-desktop.svg,apex,terms,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-terms-mobile.svg,apex,terms,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-trust-desktop.svg,apex,trust,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/apex-trust-mobile.svg,apex,trust,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-dashboard-signed-out-desktop.svg,app,dashboard-signed-out,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-dashboard-signed-out-mobile.svg,app,dashboard-signed-out,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-guides-desktop.svg,app,guides,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-guides-mobile.svg,app,guides,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-home-desktop.svg,app,home,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-home-mobile.svg,app,home,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-not-found-404-desktop.svg,app,not-found-404,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-not-found-404-mobile.svg,app,not-found-404,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-pricing-desktop.svg,app,pricing,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-pricing-mobile.svg,app,pricing,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-privacy-desktop.svg,app,privacy,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-privacy-mobile.svg,app,privacy,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-research-desktop.svg,app,research,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-research-mobile.svg,app,research,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-sample-desktop.svg,app,sample,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-sample-mobile.svg,app,sample,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-terms-desktop.svg,app,terms,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-terms-mobile.svg,app,terms,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-trust-desktop.svg,app,trust,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/app-trust-mobile.svg,app,trust,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-dashboard-signed-out-desktop.svg,legal,dashboard-signed-out,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-dashboard-signed-out-mobile.svg,legal,dashboard-signed-out,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-guides-desktop.svg,legal,guides,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-guides-mobile.svg,legal,guides,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-home-desktop.svg,legal,home,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-home-mobile.svg,legal,home,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-not-found-404-desktop.svg,legal,not-found-404,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-not-found-404-mobile.svg,legal,not-found-404,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-pricing-desktop.svg,legal,pricing,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-pricing-mobile.svg,legal,pricing,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-privacy-desktop.svg,legal,privacy,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-privacy-mobile.svg,legal,privacy,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-research-desktop.svg,legal,research,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-research-mobile.svg,legal,research,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-sample-desktop.svg,legal,sample,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-sample-mobile.svg,legal,sample,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-terms-desktop.svg,legal,terms,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-terms-mobile.svg,legal,terms,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-trust-desktop.svg,legal,trust,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/legal-trust-mobile.svg,legal,trust,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-dashboard-signed-out-desktop.svg,osint,dashboard-signed-out,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-dashboard-signed-out-mobile.svg,osint,dashboard-signed-out,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-guides-desktop.svg,osint,guides,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-guides-mobile.svg,osint,guides,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-home-desktop.svg,osint,home,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-home-mobile.svg,osint,home,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-not-found-404-desktop.svg,osint,not-found-404,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-not-found-404-mobile.svg,osint,not-found-404,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-pricing-desktop.svg,osint,pricing,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-pricing-mobile.svg,osint,pricing,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-privacy-desktop.svg,osint,privacy,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-privacy-mobile.svg,osint,privacy,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-research-desktop.svg,osint,research,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-research-mobile.svg,osint,research,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-sample-desktop.svg,osint,sample,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-sample-mobile.svg,osint,sample,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-terms-desktop.svg,osint,terms,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-terms-mobile.svg,osint,terms,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-trust-desktop.svg,osint,trust,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/osint-trust-mobile.svg,osint,trust,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-dashboard-signed-out-desktop.svg,preview,dashboard-signed-out,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-dashboard-signed-out-mobile.svg,preview,dashboard-signed-out,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-guides-desktop.svg,preview,guides,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-guides-mobile.svg,preview,guides,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-home-desktop.svg,preview,home,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-home-mobile.svg,preview,home,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-not-found-404-desktop.svg,preview,not-found-404,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-not-found-404-mobile.svg,preview,not-found-404,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-pricing-desktop.svg,preview,pricing,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-pricing-mobile.svg,preview,pricing,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-privacy-desktop.svg,preview,privacy,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-privacy-mobile.svg,preview,privacy,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-research-desktop.svg,preview,research,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-research-mobile.svg,preview,research,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-sample-desktop.svg,preview,sample,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-sample-mobile.svg,preview,sample,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-terms-desktop.svg,preview,terms,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-terms-mobile.svg,preview,terms,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-trust-desktop.svg,preview,trust,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/preview-trust-mobile.svg,preview,trust,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-dashboard-signed-out-desktop.svg,verify,dashboard-signed-out,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-dashboard-signed-out-mobile.svg,verify,dashboard-signed-out,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-guides-desktop.svg,verify,guides,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-guides-mobile.svg,verify,guides,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-home-desktop.svg,verify,home,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-home-mobile.svg,verify,home,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-not-found-404-desktop.svg,verify,not-found-404,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-not-found-404-mobile.svg,verify,not-found-404,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-pricing-desktop.svg,verify,pricing,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-pricing-mobile.svg,verify,pricing,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-privacy-desktop.svg,verify,privacy,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-privacy-mobile.svg,verify,privacy,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-research-desktop.svg,verify,research,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-research-mobile.svg,verify,research,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-sample-desktop.svg,verify,sample,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-sample-mobile.svg,verify,sample,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-terms-desktop.svg,verify,terms,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-terms-mobile.svg,verify,terms,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-trust-desktop.svg,verify,trust,desktop,not yet implemented or verified,
+docs/old-layout-2026-12-16/screenshots/verify-trust-mobile.svg,verify,trust,mobile,not yet implemented or verified,
+docs/old-layout-2026-12-16/signed-in/screenshots/apex-dashboard-signed-in-desktop.svg,apex,dashboard-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/apex-dashboard-signed-in-mobile.svg,apex,dashboard-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/apex-home-signed-in-desktop.svg,apex,home-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/apex-home-signed-in-mobile.svg,apex,home-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/apex-pricing-signed-in-desktop.svg,apex,pricing-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/apex-pricing-signed-in-mobile.svg,apex,pricing-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/apex-search_empty-desktop.svg,apex,search_empty,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/apex-search_error-desktop.svg,apex,search_error,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/apex-search_loading-desktop.svg,apex,search_loading,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/app-dashboard-signed-in-desktop.svg,app,dashboard-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/app-dashboard-signed-in-mobile.svg,app,dashboard-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/app-home-signed-in-desktop.svg,app,home-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/app-home-signed-in-mobile.svg,app,home-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/app-pricing-signed-in-desktop.svg,app,pricing-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/app-pricing-signed-in-mobile.svg,app,pricing-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/legal-dashboard-signed-in-desktop.svg,legal,dashboard-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/legal-dashboard-signed-in-mobile.svg,legal,dashboard-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/legal-home-signed-in-desktop.svg,legal,home-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/legal-home-signed-in-mobile.svg,legal,home-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/legal-pricing-signed-in-desktop.svg,legal,pricing-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/legal-pricing-signed-in-mobile.svg,legal,pricing-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/osint-dashboard-signed-in-desktop.svg,osint,dashboard-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/osint-dashboard-signed-in-mobile.svg,osint,dashboard-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/osint-home-signed-in-desktop.svg,osint,home-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/osint-home-signed-in-mobile.svg,osint,home-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/osint-pricing-signed-in-desktop.svg,osint,pricing-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/osint-pricing-signed-in-mobile.svg,osint,pricing-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/preview-dashboard-signed-in-desktop.svg,preview,dashboard-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/preview-dashboard-signed-in-mobile.svg,preview,dashboard-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/preview-home-signed-in-desktop.svg,preview,home-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/preview-home-signed-in-mobile.svg,preview,home-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/preview-pricing-signed-in-desktop.svg,preview,pricing-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/preview-pricing-signed-in-mobile.svg,preview,pricing-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/verify-dashboard-signed-in-desktop.svg,verify,dashboard-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/verify-dashboard-signed-in-mobile.svg,verify,dashboard-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/verify-home-signed-in-desktop.svg,verify,home-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/verify-home-signed-in-mobile.svg,verify,home-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/verify-pricing-signed-in-desktop.svg,verify,pricing-signed-in,desktop,not yet implemented or verified,Local mocked signed-in evidence; not a live account.
+docs/old-layout-2026-12-16/signed-in/screenshots/verify-pricing-signed-in-mobile.svg,verify,pricing-signed-in,mobile,not yet implemented or verified,Local mocked signed-in evidence; not a live account.

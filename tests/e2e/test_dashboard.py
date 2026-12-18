@@ -32,7 +32,8 @@ def test_dashboard_signed_out_shows_only_signin_prompt(page):
     shot(page, "dashboard.png")
 
 
-def test_dashboard_history_from_localstorage(page):
+def test_dashboard_history_from_localstorage(signed_in_page):
+    page = signed_in_page
     entry = [{
         "at": "2026-11-26T14:00:00.000Z", "network": "x",
         "handle": "jack", "captures": 1928,
@@ -45,11 +46,30 @@ def test_dashboard_history_from_localstorage(page):
     row = page.locator("#history tbody tr").first.inner_text()
     assert "jack" in row and "1928" in row, row
     link = page.locator('#history tbody tr a').first.get_attribute("href")
-    assert "network=x" in link and "handle=jack" in link, link
+    assert link == "#search", link
+    page.locator("#history tbody tr a").first.click()
+    assert page.locator("#handle").input_value() == "jack"
+    assert "jack" not in page.url
     # Clear history empties the table and restores the empty message.
     page.click("#clear-history")
     assert page.locator("#history-empty").is_visible()
     assert page.evaluate("localStorage.getItem('ws_history')") in (None, "[]")
+
+
+
+def test_dashboard_history_post_url_opens_url_mode(signed_in_page):
+    page = signed_in_page
+    entry = [{"at": "2026-11-26T14:00:00.000Z", "network": "x",
+              "handle": "https://x.com/example/status/123", "captures": 1}]
+    page.add_init_script(
+        f"localStorage.setItem('ws_history', JSON.stringify({json.dumps(entry)}));"
+    )
+    goto_dashboard(page)
+    page.locator("#history tbody tr a").first.click()
+    assert page.locator("#stab-url").get_attribute("aria-selected") == "true"
+    assert page.locator("#post-url").input_value() == entry[0]["handle"]
+    assert "example" not in page.url
+    assert page.locator("#status").inner_text() == ""
 
 
 def test_dashboard_log_evidence_blocked_on_free(page):
@@ -182,3 +202,165 @@ def test_dashboard_signed_in_shows_account(signed_in_page):
         timeout=15_000)
     assert signed_in_page.locator("#tier-badge").is_visible()
     assert signed_in_page.locator("#billing-card").is_visible()
+
+
+def test_dashboard_search_with_simulated_archives(signed_in_page, dev_server):
+    """Exercise the real dashboard controller with explicitly simulated rows."""
+    page = signed_in_page
+    header = ["urlkey", "timestamp", "original", "mimetype", "statuscode", "digest", "length"]
+    row = ["test,example)/post/1", "20261201000000", "https://x.com/example/status/1", "text/html", "200", "TEST", "1"]
+    observed = []
+    def cdx(route):
+        observed.append(route.request.headers.get("x-archivecheck-search-mode"))
+        route.fulfill(status=200, content_type="application/json", body=json.dumps([header, row]))
+    page.route("**/api/cdx*", cdx)
+    for source in ("arquivo", "ghostarchive", "commoncrawl", "live-posts", "memgator"):
+        page.route("**/api/" + source + "*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps([header])))
+    page.goto("http://127.0.0.1:8902/dashboard.html?cdx=proxy", wait_until="domcontentloaded")
+    page.locator("#handle").wait_for(state="visible")
+    page.locator("#network").select_option("x")
+    page.locator("#handle").fill("example")
+    page.locator("#go").click()
+    page.locator("#results tbody tr").first.wait_for(state="visible", timeout=30000)
+    assert "example/status/1" in page.locator("#results tbody").inner_text()
+    assert observed and all(mode is None for mode in observed)
+
+
+def test_home_free_search_with_simulated_archives(signed_in_page, dev_server):
+    """The signed-in homepage requests Free mode; mock rows are test-only."""
+    page = signed_in_page
+    header = ["urlkey", "timestamp", "original", "mimetype", "statuscode", "digest", "length"]
+    row = ["test,example)/post/1", "20261201000000", "https://x.com/example/status/1", "text/html", "200", "TEST", "1"]
+    observed = []
+    def cdx(route):
+        observed.append(route.request.headers.get("x-archivecheck-search-mode"))
+        route.fulfill(status=200, content_type="application/json", body=json.dumps([header, row]))
+    page.route("**/api/cdx*", cdx)
+    for source in ("arquivo", "ghostarchive", "commoncrawl", "live-posts", "memgator"):
+        page.route("**/api/" + source + "*", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps([header])))
+    page.goto("http://127.0.0.1:8902/?cdx=proxy&preset=legal", wait_until="domcontentloaded")
+    page.locator("#handle").wait_for(state="visible")
+    assert page.locator("#network").input_value() == "x"
+    assert page.locator('#network option[value="__all"]').count() == 0
+    assert not page.locator("#broad").is_checked()
+    assert 'captures per search' in page.locator('#tier-badge').inner_text()
+    assert 'networks shown' not in page.locator('#tier-badge').inner_text()
+    assert 'last 2 years' in page.locator('#date-note').inner_text()
+    page.locator("#handle").fill("example")
+    page.locator("#go").click()
+    page.locator("#results tbody tr").first.wait_for(state="visible", timeout=30000)
+    assert observed and all(mode == "free" for mode in observed)
+    assert "example/status/1" in page.locator("#results tbody").inner_text()
+
+
+def test_home_query_handoff_waits_for_simulated_sign_in(page):
+    """Keep an unfinished query in this tab and restore only after sign-in."""
+    assert BASE_URL.startswith(('http://127.0.0.1:', 'http://localhost:'))
+    page.add_init_script("""
+window.__internal_ClerkUICtor = function () {};
+window.Clerk = {
+  user: null, session: null,
+  load: function () { return Promise.resolve(); },
+  addListener: function (listener) { window.__testAuthListener = listener; },
+  mountSignIn: function (mount) { mount.textContent = 'Simulated sign-in'; },
+  unmountSignIn: function () {},
+  openSignIn: function () {}, openSignUp: function () {}
+};
+""")
+    page.goto(BASE_URL + '/', wait_until='domcontentloaded')
+    page.wait_for_function("document.documentElement.dataset.authState === 'signed-out'")
+    page.locator('#network').select_option('instagram')
+    page.locator('#handle').fill('example_handle')
+    page.get_by_role('link', name='Open the full search workspace').click()
+    page.wait_for_url('**/dashboard.html#search')
+    page.wait_for_function("document.documentElement.dataset.authState === 'signed-out'")
+    assert not page.locator('#search').is_visible()
+    assert 'example_handle' not in page.url
+    assert page.evaluate("sessionStorage.getItem('archivecheck.search-handoff.v1')")
+    page.locator('#account-signin').click()
+    assert page.locator('#auth-modal').is_visible()
+    page.evaluate("""() => {
+      window.Clerk.user = { id: 'user_e2e', firstName: 'E2E',
+        primaryEmailAddress: { emailAddress: 'e2e@example.com' } };
+      window.Clerk.session = { getToken: () => Promise.resolve('e2e-token') };
+      window.__testAuthListener();
+    }""")
+    page.locator('#search').wait_for(state='visible')
+    assert not page.locator('#auth-modal').is_visible()
+    page.wait_for_function("document.getElementById('handle').value === 'example_handle'")
+    assert page.locator('#network').input_value() == 'instagram'
+    assert not page.locator('#broad').is_checked()
+    assert page.locator('#handle').evaluate('(element) => document.activeElement === element')
+    assert page.locator('#status').inner_text() == ''
+    assert page.evaluate("sessionStorage.getItem('archivecheck.search-handoff.v1')") is None
+
+
+@pytest.mark.parametrize('outcome', ['empty', 'partial', 'failure'])
+@pytest.mark.parametrize('width,label', [(390, 'mobile'), (1280, 'desktop')])
+def test_home_search_outcomes_are_honest(page, dev_server, outcome, width, label):
+    """Simulated providers distinguish no results from unavailable indexes."""
+    page.set_viewport_size({'width': width, 'height': 844})
+    header = ['urlkey', 'timestamp', 'original', 'mimetype', 'statuscode', 'digest', 'length']
+    row = ['test,example)/post/1', '20261201000000', 'https://x.com/example/status/1', 'text/html', '200', 'TEST', '1']
+    simulated = {'outcome': outcome}
+    def respond(route):
+        url = route.request.url
+        is_cdx = '/api/cdx' in url
+        is_arquivo = 'arquivo' in url
+        if simulated['outcome'] == 'failure' or (simulated['outcome'] == 'partial' and is_arquivo):
+            route.abort()
+            return
+        rows = [header] + ([row] if is_cdx and simulated['outcome'] == 'partial' else [])
+        route.fulfill(status=200, content_type='application/json', body=json.dumps(rows))
+    for pattern in ('**/api/cdx**', '**/api/arquivo**', '**/arquivo.pt/**',
+                    '**/api/ghostarchive**', '**/api/commoncrawl**',
+                    '**/api/live-posts**', '**/api/memgator**'):
+        page.route(pattern, respond)
+    page.goto('http://127.0.0.1:8902/?cdx=proxy', wait_until='domcontentloaded')
+    page.locator('#handle').fill('example')
+    page.locator('#go').click()
+    if outcome == 'empty':
+        page.wait_for_function("document.getElementById('status').textContent.includes('No captures found')", timeout=30000)
+        assert 'Dashboard' in page.locator('#status').inner_text()
+        assert page.locator('#results tbody tr').count() == 0
+    elif outcome == 'partial':
+        page.wait_for_function("document.getElementById('status').textContent.includes('may be incomplete') || document.getElementById('status').textContent.includes('may be missing')", timeout=30000)
+        assert page.locator('#results tbody tr').count() == 1
+        assert page.locator('#csv').is_visible()
+        assert not page.locator('#json').is_visible()
+        assert not page.locator('#results-tabs').is_visible()
+        assert not page.locator('.home-sample').is_visible()
+        if width == 390:
+            assert not page.locator('#search .v5-swipe').is_visible()
+            assert page.locator('#results thead').evaluate("el => getComputedStyle(el).display") != 'none'
+            assert page.locator('#results tbody tr td').first.evaluate("el => getComputedStyle(el, '::before').content") == '"Archived"'
+    else:
+        page.locator('#fail-actions').wait_for(state='visible', timeout=30000)
+        assert page.locator('#retry').is_visible()
+        assert page.locator('#results tbody tr').count() == 0
+    dimensions = page.evaluate('''() => ({viewport: document.documentElement.clientWidth,
+        content: document.documentElement.scrollWidth})''')
+    assert dimensions['content'] <= dimensions['viewport'] + 1, dimensions
+    # Screenshots are review artifacts: mark the simulated source visibly.
+    page.evaluate("""() => {
+      const label = document.createElement('div');
+      label.textContent = 'TEST PREVIEW — simulated archive responses';
+      label.style.cssText = 'padding:10px;text-align:center;font:600 14px system-ui;background:#fff4ce;color:#312300';
+      document.body.prepend(label);
+    }""")
+    from pathlib import Path
+    page.screenshot(path=str(Path(__file__).resolve().parents[2] / 'redesign' / 'proposed-redesign' / 'images' / ('preview-search-' + outcome + '-simulated-' + label + '.png')), full_page=True)
+    if outcome == 'failure':
+        simulated['outcome'] = 'empty'
+        page.locator('#retry').focus()
+        page.locator('#retry').press('Enter')
+        page.wait_for_function("document.getElementById('status').textContent.includes('No captures found')", timeout=30000)
+        assert page.locator('#results tbody tr').count() == 0
+        assert not page.locator('#fail-actions').is_visible()
+        if label == 'mobile':
+            simulated['outcome'] = 'failure'
+            page.locator('#go').click()
+            page.locator('#fail-actions').wait_for(state='visible', timeout=30000)
+            page.get_by_role('button', name='View sample report').click()
+            page.wait_for_url('**/sample.html')
+            assert 'NOT a live result' in page.locator('header').inner_text()
