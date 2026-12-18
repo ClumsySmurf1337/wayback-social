@@ -65,7 +65,9 @@ async function main() {
   check("after sign out: back to licence tier", A.effectiveTier() === "free");
   check("after sign out: linked tier cleared", A.linkedTier() === null);
   check("after sign out: not signed in", A.isSignedIn() === false);
-  check("sign out lands on signed-out home", !!signOutOpts && signOutOpts.redirectUrl === "/");
+  check("sign out passes NO redirectUrl (Clerk must not navigate mid-teardown, #145)",
+    !signOutOpts || signOutOpts.redirectUrl === undefined, JSON.stringify(signOutOpts));
+  check("sign out stamps hint 0", store.get("ws_auth_hint") === "0");
 
   /* --- fetchLinkedTier with stubbed fetch --- */
   A._setClerk({ user: { id: "user_123", firstName: "Jo" }, session: { getToken: async () => "tok_abc" }, addListener: () => {} });
@@ -190,6 +192,40 @@ async function main() {
 
   await A.signOut();
   check("sign out clears pass", A.pass() === null);
+
+  /* --- sign-out race (#145): Clerk listener events mid-teardown
+   * must not flip state, resurrect the hint, or notify (the gate
+   * navigated on that notify and could abort Clerk's teardown,
+   * bouncing home -> dashboard still signed in). --- */
+  const store6 = fakeStore({ ws_licence_tier: "free", ws_auth_hint: "1" });
+  A._setStore(store6);
+  let notifyCount = 0;
+  A._onChange(function () { notifyCount++; });
+  const raceClerk = {
+    user: { id: "user_123", firstName: "Jo" }, session: null,
+    addListener: () => {},
+    signOut: async function () {
+      // Clerk emits while teardown is in flight: first still
+      // signed-in-looking, then signed-out. Both must be ignored.
+      A._syncUser();
+      check("race: mid-sign-out sync does not notify", notifyCount === 0, String(notifyCount));
+      check("race: signingOut flag set mid-teardown", A._state().signingOut === true);
+      raceClerk.user = null;
+      A._syncUser();
+      check("race: signed-out event mid-teardown does not notify", notifyCount === 0, String(notifyCount));
+    },
+  };
+  A._setClerk(raceClerk);
+  await new Promise((r) => setImmediate(r)); // drain _setClerk's async notify
+  notifyCount = 0; // count only sign-out notifies from here
+  store6.set("ws_auth_hint", "1");
+  const p1 = A.signOut();
+  const p2 = A.signOut();
+  check("race: double signOut is one teardown", p1 === p2);
+  await p1;
+  check("race: exactly one final notify", notifyCount === 1, String(notifyCount));
+  check("race: hint 0 after sign out", store6.get("ws_auth_hint") === "0");
+  check("race: signed out after", A.isSignedIn() === false && A._state().signingOut === false);
 
   console.log(failed === 0 ? "\nAll auth checks passed." : `\n${failed} auth check(s) FAILED.`);
   process.exit(failed === 0 ? 0 : 1);
