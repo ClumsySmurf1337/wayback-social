@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Remaining open issues — 2026-12-12 evening audit
 
 Closed 2026-12-12: 15 done-with-evidence (#33,32,29,27,26,25,24,23,

@@ -241,7 +241,7 @@ def search_wayback(url: str, limit: int = 10) -> dict:
                 "archived_post_url": f"https://web.archive.org/web/{r[1]}/{r[2]}",
                 "archived_timestamp": r[1],
                 "source": "wayback",
-                "status": str(r[4])} for r in rows if len(r) >= 7]
+                "status": str(r[4])} for r in rows[1:] if len(r) >= 7]
     return {"source": "wayback", "status": "ok" if records else "empty",
             "records": records, "note": f"{len(records)} CDX capture(s)"}
 

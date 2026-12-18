@@ -58,8 +58,10 @@ export function validateBrand(brand) {
   if (brand.theme.accent !== brand.accent) return "theme.accent must equal accent";
   if (!isHttpsUrl(brand.canonical)) return "canonical must be an https URL";
   if (!isHttpsUrl(brand.ogImage)) return "ogImage must be an https URL";
-  if (!/^\/[A-Za-z0-9._/-]+$/.test(brand.favicon || "")) {
-    return "favicon must be a root-relative path";
+  for (const f of ["favicon", "faviconIco", "appleTouchIcon", "manifest"]) {
+    if (!/^\/[A-Za-z0-9._/-]+$/.test(brand[f] || "")) {
+      return `${f} must be a root-relative path`;
+    }
   }
   if (!PRESETS.includes(brand.preset ?? null)) return "preset not recognised";
   const wm = brand.wordmarkHtml;
@@ -76,7 +78,8 @@ export function mergeBrand(staticBrand, rowData) {
   if (!rowData || typeof rowData !== "object") return null;
   const merged = { ...staticBrand };
   for (const f of [...Object.keys(STRING_FIELDS), "accent", "canonical",
-    "ogImage", "favicon", "preset", "wordmarkHtml"]) {
+    "ogImage", "favicon", "faviconIco", "appleTouchIcon", "manifest",
+    "preset", "wordmarkHtml"]) {
     if (f in rowData) merged[f] = rowData[f];
   }
   if (rowData.theme && typeof rowData.theme === "object") {
@@ -86,6 +89,38 @@ export function mergeBrand(staticBrand, rowData) {
     }
   }
   merged.key = staticBrand.key;
+  // Legacy D1 seeds point at binary icons (/favicon-*.ico,
+  // /apple-touch-*.png) that never deployed (UTF-8 snapshot push
+  // cannot carry binaries; they 404 live, 2026-12-16). The deployed
+  // icons are the SVG forms, so normalise those two fields on read:
+  // an untouched stale seed then serves live icons even before
+  // migration 0015 refreshes the row. Other fields (name/title)
+  // still come from D1 exactly as stored.
+  if (/^\/favicon-[a-z]+\.ico$/.test(merged.faviconIco || "")) {
+    merged.faviconIco = merged.faviconIco.replace(/\.ico$/, ".svg");
+  }
+  // Legacy D1 seeds carry pre-2026-12-17 hosts; subdomain now
+  // matches brand, so normalise canonical/ogImage on read.
+  const LEGACY_HOSTS = [
+    ["app.deletedproof.northforgelabs.dev", "deletedproof.northforgelabs.dev"],
+    ["verify.deletedproof.northforgelabs.dev", "handlehistory.northforgelabs.dev"],
+    ["osint.deletedproof.northforgelabs.dev", "posttrace.northforgelabs.dev"],
+    ["legal.deletedproof.northforgelabs.dev", "pastproof.northforgelabs.dev"],
+  ];
+  for (const f of ["canonical", "ogImage"]) {
+    if (typeof merged[f] === "string") {
+      for (const [oldHost, newHost] of LEGACY_HOSTS) {
+        merged[f] = merged[f].replace(oldHost, newHost);
+      }
+      if (merged.key === "apex") {
+        merged[f] = merged[f].replace(
+          "deletedproof.northforgelabs.dev", "archivecheck.northforgelabs.dev");
+      }
+    }
+  }
+  if (/^\/apple-touch-[a-z]+\.png$/.test(merged.appleTouchIcon || "")) {
+    merged.appleTouchIcon = merged.appleTouchIcon.replace(/\.png$/, ".svg");
+  }
   return validateBrand(merged) ? null : merged;
 }
 

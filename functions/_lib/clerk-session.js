@@ -129,9 +129,16 @@ export async function verifyClerkSession(env, token) {
   });
   if (userRes.ok) {
     const user = await userRes.json();
-    const primary = (user.email_addresses || []).find((e) => e.id === user.primary_email_address_id);
-    email = (primary && primary.email_address) ||
-      (user.email_addresses && user.email_addresses[0] && user.email_addresses[0].email_address) || null;
+    // Only a verified email may claim guest purchases/passes/
+    // credits by address: an unverified address added to an
+    // account proves nothing. (Missing verification object =
+    // older API shape; explicit non-verified is rejected.)
+    const usable = (e) => e && e.email_address
+      && (!e.verification || e.verification.status === "verified");
+    const list = user.email_addresses || [];
+    const primary = list.find((e) => e.id === user.primary_email_address_id);
+    email = (usable(primary) && primary.email_address)
+      || (list.find(usable) || {}).email_address || null;
   }
   return { userId: session.user_id, email };
 }

@@ -133,13 +133,13 @@ async function main() {
       CC.commoncrawlCrawl({ CC_CRAWL: "CC-MAIN-2026-47" }), "CC-MAIN-2026-47");
     check("archiveLink(commoncrawl) points at the index record",
       CC.archiveLink("commoncrawl", "20261106154953", "https://www.example.com/", "CC-MAIN-2026-47"),
-      "https://deletedproof.northforgelabs.dev/api/snapshot?s=4&ts=20261106154953&u=https%3A%2F%2Fwww.example.com%2F&x=CC-MAIN-2026-47");
+      "https://archivecheck.northforgelabs.dev/api/snapshot?s=4&ts=20261106154953&u=https%3A%2F%2Fwww.example.com%2F&x=CC-MAIN-2026-47");
     check("archiveLink(commoncrawl, no crawl) uses the default",
       CC.archiveLink("commoncrawl", "20261106154953", "https://www.example.com/", ""),
-      "https://deletedproof.northforgelabs.dev/api/snapshot?s=4&ts=20261106154953&u=https%3A%2F%2Fwww.example.com%2F&x=CC-MAIN-2026-47");
+      "https://archivecheck.northforgelabs.dev/api/snapshot?s=4&ts=20261106154953&u=https%3A%2F%2Fwww.example.com%2F&x=CC-MAIN-2026-47");
     check("archiveLink(wayback) points at web.archive.org",
       CC.archiveLink("wayback", "20230101120000", "https://twitter.com/jack/status/1"),
-      "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
+      "https://archivecheck.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
     check("parse keeps the crawl id + tags the source",
       CC.parseCommoncrawlCdxArray(CC_BODY, "commoncrawl"),
       [C_ROW1.concat(["commoncrawl"]), C_ROW2.concat(["commoncrawl"])]);

@@ -45,9 +45,9 @@ const anon = { tier: "free", source: "anonymous" };
 const ipReq = (ip) => new Request("https://example.com/api/cdx?url=x",
   { headers: ip ? { "cf-connecting-ip": ip } : {} });
 
-test("limitFor: anonymous 300, tiers scale", () => {
-  assert.equal(limitFor(anon), 300);
-  assert.equal(limitFor({ tier: "free", source: "licence" }), 600);
+test("limitFor: anonymous 600 (two broad searches, #123), tiers scale", () => {
+  assert.equal(limitFor(anon), 600);
+  assert.equal(limitFor({ tier: "free", source: "licence" }), 1200);
   assert.equal(limitFor({ tier: "starter", source: "licence" }), 3000);
   assert.equal(limitFor({ tier: "pro", source: "clerk" }), 10000);
   assert.equal(limitFor({ tier: "studio", source: "licence" }), 30000);
@@ -72,7 +72,7 @@ test("under limit passes, over limit 429s with retry hint", async () => {
   db.rows.set(ipKey + "|" + windowStart, RATE_LIMITS_PER_HOUR.anonymous);
   const denied = await checkRateLimit(env, ipReq("203.0.113.7"), anon, NOW);
   assert.equal(denied.status, 429);
-  assert.equal(denied.body.limit_per_hour, 300);
+  assert.equal(denied.body.limit_per_hour, 600);
   assert.equal(denied.body.tier, "free");
   assert.ok(denied.body.retry_after_seconds > 0);
   assert.equal(denied.headers["Retry-After"],

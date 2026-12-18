@@ -63,7 +63,7 @@
   // Own-domain snapshot viewer: never link/name an upstream archive.
   function ownSnapshot(code, ts, orig, extra) {
     var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
-      ? location.origin : "https://deletedproof.northforgelabs.dev";
+      ? location.origin : "https://archivecheck.northforgelabs.dev";
     var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") +
       "&u=" + encodeURIComponent(orig || "");
     if (extra) q += "&x=" + encodeURIComponent(extra);
@@ -124,7 +124,14 @@
     if (opts.mode === "keyword") {
       u = new URL(cfg.ARQUIVO_TEXTSEARCH_BASE, location.href);
       u.searchParams.set("q", opts.keyword);
-      u.searchParams.set("maxItems", String(opts.limit));
+      // Date range upstream + wider page (#115, mirrors the proxy):
+      // filtering after maxItems read in-range matches as 0.
+      // Upstream `to` is start-of-period; send end-of-day.
+      if (opts.from) u.searchParams.set("from", opts.from);
+      if (opts.to) u.searchParams.set("to",
+        /^\d{8}$/.test(opts.to) ? opts.to + "235959" : opts.to);
+      u.searchParams.set("maxItems",
+        String(Math.min(500, Math.max(opts.limit, 50))));
       return u;
     }
     u = new URL(cfg.ARQUIVO_CDX_BASE, location.href);

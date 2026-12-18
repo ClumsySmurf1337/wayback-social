@@ -46,7 +46,7 @@ function fakeDB(seed = {}) {
 test("no DB binding -> static brand", async () => {
   clearBrandCache();
   assert.equal((await loadBrand({}, "app.deletedproof.northforgelabs.dev")).name, "DeletedProof");
-  assert.equal((await loadBrand(undefined, "deletedproof.northforgelabs.dev")).name, "ArchiveCheck");
+  assert.equal((await loadBrand(undefined, "deletedproof.northforgelabs.dev")).name, "DeletedProof");
 });
 
 test("D1 row wins over static; other brands unaffected", async () => {
@@ -115,7 +115,7 @@ test("admin brand actions require secret, then work", async () => {
     { action: "brand_update", brand_key: "apex", patch: { tagline: "Edited live." } },
     "test-secret")).json();
   assert.equal(upd.brand.tagline, "Edited live.");
-  assert.equal((await loadBrand({ DB: db }, "deletedproof.northforgelabs.dev")).tagline, "Edited live.");
+  assert.equal((await loadBrand({ DB: db }, "archivecheck.northforgelabs.dev")).tagline, "Edited live.");
   const bad = await call(
     { action: "brand_update", brand_key: "apex", patch: { seoTitle: "x" } }, "test-secret");
   assert.equal(bad.status, 400);

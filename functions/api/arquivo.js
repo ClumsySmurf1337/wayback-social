@@ -86,13 +86,22 @@ function fixSlashes(url) {
 function inRange(ts, from, to) {
   const d = String(ts || "").slice(0, 8);
   if (!d) return false;
-  if (from && d < from) return false;
-  if (to && d > to) return false;
+  // Bounds may arrive as 14-digit timestamps: compare by day, or a
+  // 14-digit `from` lexicographically excludes its own day.
+  const lo = String(from || "").slice(0, 8);
+  const hi = String(to || "").slice(0, 8);
+  if (lo && d < lo) return false;
+  if (hi && d > hi) return false;
   return true;
 }
 
 function validDate(s) {
-  return !s || /^\d{8}$/.test(s) || /^\d{14}$/.test(s);
+  if (!s) return true;
+  if (!/^\d{8}$/.test(s) && !/^\d{14}$/.test(s)) return false;
+  const y = +s.slice(0, 4), m = +s.slice(4, 6), d = +s.slice(6, 8);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1
+    && dt.getUTCDate() === d;
 }
 
 // One Arquivo.pt CDX JSONL row -> a CDX-array row (or null).
@@ -130,6 +139,16 @@ function keywordItemToArray(item) {
     item.digest || "",
     "",
   ];
+}
+
+
+// Keyword paging (#115): one page is at most 500 upstream; the
+// handle URL-filter + range filter run after fetching, so fetch
+// wider than `limit` and page (bounded) until enough in-range,
+// handle-matching rows are collected or pages run out.
+export const KEYWORD_MAX_PAGES = 4;
+export function keywordPageSize(limit) {
+  return Math.min(500, Math.max(limit, 50));
 }
 
 async function fetchUpstream(url) {
@@ -187,7 +206,14 @@ export async function onRequest(context) {
     // network and no handle (John, 2026-12-14).
     target = new URL(ARQUIVO_TEXTSEARCH);
     target.searchParams.set("q", q);
-    target.searchParams.set("maxItems", String(limit));
+    // Date range goes UPSTREAM (#115): filtering after maxItems
+    // made in-range matches beyond the first page read as 0.
+    // Upstream `to` completes to start-of-period, so send
+    // end-of-day to include the whole `to` day.
+    if (from) target.searchParams.set("from", from);
+    if (to) target.searchParams.set("to",
+      /^\d{8}$/.test(to) ? to + "235959" : to);
+    target.searchParams.set("maxItems", String(keywordPageSize(limit)));
   }
   const botCheck = await verifyTurnstile(context.env, request);
   if (botCheck) {
@@ -205,57 +231,70 @@ export async function onRequest(context) {
     const { error, ...extra } = limited.body;
     return jsonError(request, error, limited.status, extra, limited.headers);
   }
-  let res;
-  try {
-    res = await fetchUpstream(target.toString());
-  } catch (e) {
-    if (e && e.name === "AbortError") {
-      return jsonError(request, "The ArchiveCheck index didn't answer in time — try again", 504);
-    }
-    return jsonError(request, "The ArchiveCheck index didn't answer — try again", 502);
-  }
-  if (!res.ok) {
-    return jsonError(request, "The ArchiveCheck index answered HTTP " + res.status, res.status);
-  }
   let rows = [];
-  try {
-    if (mode === "cdx") {
-      // JSONL — one JSON object per line (verified live 2026-11-27).
-      const text = await res.text();
-      let lines = 0, parsed = 0;
-      for (const line of text.split("\n")) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
-        lines += 1;
-        let row = null;
-        try { row = JSON.parse(trimmed); } catch (e) { continue; }
-        const arr = cdxRowToArray(row);
-        if (arr) parsed += 1;
-        if (arr && inRange(arr[1], from, to)) rows.push(arr);
+  // Fetch (keyword: page with offset until `limit` usable rows or
+  // KEYWORD_MAX_PAGES; CDX: one fetch). Upstream errors are
+  // forwarded honestly, never as fake/empty rows.
+  const pages = mode === "keyword" ? KEYWORD_MAX_PAGES : 1;
+  for (let page = 0; page < pages; page++) {
+    if (page > 0) target.searchParams.set("offset",
+      String(page * keywordPageSize(limit)));
+    let res;
+    try {
+      res = await fetchUpstream(target.toString());
+    } catch (e) {
+      if (e && e.name === "AbortError") {
+        return jsonError(request, "The ArchiveCheck index didn't answer in time — try again", 504);
       }
-      // A 200 whose body is not JSONL at all (block/maintenance
-      // page) is an error, never an honest empty — same rule the
-      // CDX proxy applies to malformed JSON. Lines that parse but
-      // fall outside the range stay an honest empty.
-      if (lines > 0 && parsed === 0) throw new Error("unparsable body");
-    } else {
-      const data = await res.json();
-      if (!data || !Array.isArray(data.response_items)) {
-        throw new Error("unexpected keyword shape");
-      }
-      const items = data.response_items;
-      const needle = handle.toLowerCase();
-      for (const item of items) {
-        // URL match, not authorship: a match proves the URL
-        // contains the handle, not that the handle wrote it.
-        const url = String(item.originalURL || "").toLowerCase();
-        if (needle && !url.includes(needle)) continue;
-        const arr = keywordItemToArray(item);
-        if (arr && inRange(arr[1], from, to)) rows.push(arr);
-      }
+      return jsonError(request, "The ArchiveCheck index didn't answer — try again", 502);
     }
-  } catch (e) {
-    return jsonError(request, "The ArchiveCheck index answered with an unexpected format", 502);
+    if (!res.ok) {
+      return jsonError(request, "The ArchiveCheck index answered HTTP " + res.status, res.status);
+    }
+    let pageItems = 0;
+    try {
+      if (mode === "cdx") {
+        // JSONL — one JSON object per line (verified live 2026-11-27).
+        const text = await res.text();
+        let lines = 0, parsed = 0;
+        for (const line of text.split("\n")) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          lines += 1;
+          let row = null;
+          try { row = JSON.parse(trimmed); } catch (e) { continue; }
+          const arr = cdxRowToArray(row);
+          if (arr) parsed += 1;
+          if (arr && inRange(arr[1], from, to)) rows.push(arr);
+        }
+        // A 200 whose body is not JSONL at all (block/maintenance
+        // page) is an error, never an honest empty — same rule the
+        // CDX proxy applies to malformed JSON. Lines that parse but
+        // fall outside the range stay an honest empty.
+        if (lines > 0 && parsed === 0) throw new Error("unparsable body");
+      } else {
+        const data = await res.json();
+        if (!data || !Array.isArray(data.response_items)) {
+          throw new Error("unexpected keyword shape");
+        }
+        const items = data.response_items;
+        pageItems = items.length;
+        const needle = handle.toLowerCase();
+        for (const item of items) {
+          // URL match, not authorship: a match proves the URL
+          // contains the handle, not that the handle wrote it.
+          const url = String(item.originalURL || "").toLowerCase();
+          if (needle && !url.includes(needle)) continue;
+          const arr = keywordItemToArray(item);
+          if (arr && inRange(arr[1], from, to)) rows.push(arr);
+        }
+      }
+    } catch (e) {
+      return jsonError(request, "The ArchiveCheck index answered with an unexpected format", 502);
+    }
+    // Stop paging when we have enough, or upstream ran dry.
+    if (mode !== "keyword" || rows.length >= limit ||
+        pageItems < keywordPageSize(limit)) break;
   }
   rows.sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
   rows = rows.slice(0, limit);

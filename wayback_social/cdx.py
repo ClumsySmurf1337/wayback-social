@@ -66,7 +66,7 @@ def query_cdx(url_pattern: str, *, collapse=None, from_ts=None, to_ts=None,
         data = resp.json()
     except ValueError as e:
         raise CdxError(f"CDX returned non-JSON for {url_pattern}") from e
-    if not data or data == []:
+    if not data or data == [] or (isinstance(data, list) and len(data) == 1):
         raise EmptyResultError(f"No captures found for {url_pattern}")
     return data, bool(limit)
 
@@ -80,6 +80,7 @@ def query_many(patterns: list[str], **kwargs):
     where twitter.com has none, and vice versa.
     """
     verbose = kwargs.get("verbose", False)
+    errors = []
     header = None
     seen: set[tuple[str, str]] = set()
     rows: list[list] = []
@@ -92,6 +93,7 @@ def query_many(patterns: list[str], **kwargs):
                 print(f"  (empty) {e}")
             continue
         except CdxError as e:
+            errors.append(e)
             if verbose:
                 print(f"  (error, skipped) {e}")
             continue
@@ -114,6 +116,10 @@ def query_many(patterns: list[str], **kwargs):
                 seen.add(key)
                 rows.append(row)
     if header is None:
+        if errors:
+            # Every pattern errored/timed out: unknown, not empty.
+            raise CdxError("CDX did not answer for any pattern: "
+                           + "; ".join(str(e) for e in errors))
         raise EmptyResultError("No captures found for any pattern: "
                                + ", ".join(patterns))
     rows.sort(key=lambda r: r[1])  # chronological by timestamp

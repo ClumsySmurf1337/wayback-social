@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Track T — Stripe webhook (issue #23) — DONE 2026-11-27
 
 Built locally, no push, no deploy, no live calls, no secrets read.

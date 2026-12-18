@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Stripe vs Clerk for wayback-social — user-account management
 
 Date: 2026-11-26. Question from John: does Stripe have user account

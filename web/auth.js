@@ -29,6 +29,7 @@
   var LINKED_EMAIL_KEY = "ws_linked_email";
   var SUBSCRIPTION_KEY = "ws_subscription";
   var PASS_KEY = "ws_pass";
+  var SEAT_KEY = "ws_seat";
   var LICENCE_TIER_KEY = "ws_licence_tier";
   var TIER_RANK = { free: 0, starter: 1, pro: 2, studio: 3, bundle: 3 };
 
@@ -63,6 +64,12 @@
   var clerk = null;
   var state = { status: "loading", user: null }; // unknown until Clerk reports — never flash "Not signed in"
   var changeListeners = []; // auth-ui.js + dashboard both listen
+  /* True from signOut() entry until Clerk has finished AND the
+   * final signed-out notify has run. While true: Clerk listener
+   * events are ignored (a stale user must not resurrect the hint)
+   * and auth-ui's gate must not navigate (see signOut). */
+  var signingOut = false;
+  var signOutPromise = null;
 
   function higherTier(a, b) {
     var an = (a || "free").toLowerCase(), bn = (b || "free").toLowerCase();
@@ -143,12 +150,26 @@
     if (start && start > Date.now()) return null;
     return p.tier;
   }
+  /* Seat state cached from /api/link-licence: invited onto a
+   * Studio owner's pool. Server re-checks owner entitlement on
+   * every proxy request; this cache only drives UI caps. */
+  function seat() {
+    try {
+      var raw = getStore().get(SEAT_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function seatTier() {
+    var st = seat();
+    return st && st.tier ? st.tier : null;
+  }
   function clearAccountCache() {
     try {
       getStore().remove(LINKED_TIER_KEY);
       getStore().remove(LINKED_EMAIL_KEY);
       getStore().remove(SUBSCRIPTION_KEY);
       getStore().remove(PASS_KEY);
+      getStore().remove(SEAT_KEY);
     } catch (e) {}
   }
 
@@ -164,6 +185,8 @@
       if (sub) lt = higherTier(lt, sub);
       var ps = passTier();
       if (ps) lt = higherTier(lt, ps);
+      var st2 = seatTier();
+      if (st2) lt = higherTier(lt, st2);
     }
     return lt;
   }
@@ -186,6 +209,15 @@
    * tests with a fake clerk object). Pulls the linked licence tier
    * for the account; a failure leaves the licence-key tier in force. */
   function syncUserFromClerk() {
+    /* Mid-sign-out Clerk emits listener events while its session
+     * teardown is still in flight. Acting on them flipped state
+     * signed-out early, and auth-ui's gate then navigated home —
+     * unloading the page could abort Clerk's own sign-out request,
+     * so home rehydrated the still-valid session and bounced back
+     * to /dashboard signed in (live 2026-12-17, main + app hosts,
+     * issue #145). Ignore events until signOut() itself finishes;
+     * it publishes the one final signed-out state. */
+    if (signingOut) return;
     var u = (clerk && clerk.user) || null;
     state.user = u ? {
       id: u.id,
@@ -207,20 +239,40 @@
     notifyChange();
   }
 
-  async function signOut() {
-    /* redirectUrl: Clerk's documented sign-out landing. Without it
-     * the prod instance can bounce through its configured
-     * after-sign-out URL and land back signed-in-looking; "/" is
-     * the signed-out home (auth-ui.js also navigates there, so a
-     * Clerk build that ignores the option behaves the same). */
-    try {
-      if (clerk && clerk.signOut) await clerk.signOut({ redirectUrl: "/" });
-    } catch (e) {}
-    state.user = null;
-    state.status = "signed-out";
-    try { getStore().set("ws_auth_hint", "0"); } catch (e) {}
-    clearAccountCache();
-    notifyChange();
+  function signOut() {
+    if (signOutPromise) return signOutPromise; // double-click: one teardown
+    signingOut = true;
+    signOutPromise = (async function () {
+      /* NO redirectUrl: with it Clerk navigates itself, racing
+       * auth-ui's gate redirect (dashboard signed-out -> "/") and
+       * the wrapper's own navigation. Three competing navigations
+       * while Clerk's session teardown was in flight could unload
+       * the page before the session was destroyed — home then
+       * rehydrated signed-in and the gate bounced back to
+       * /dashboard (live 2026-12-17, main + app, issue #145;
+       * legal happened to win the race). Clerk's custom-flow
+       * pattern is await signOut(), then navigate ourselves —
+       * auth-ui.js does exactly one location.replace("/") after
+       * this resolves. Cleanup below also only runs if Clerk does
+       * not unload the page first, so hint/cache always clear. */
+      try {
+        if (clerk && clerk.signOut) await clerk.signOut();
+      } catch (e) {}
+      state.user = null;
+      state.status = "signed-out";
+      try { getStore().set("ws_auth_hint", "0"); } catch (e) {}
+      clearAccountCache();
+      /* signingOut stays true through this notify so the gate
+       * does not navigate; the wrapper navigates once, after. */
+      notifyChange();
+      signingOut = false;
+    })();
+    /* Clear on settle, not inside: with no clerk.signOut to await
+     * the body completes synchronously, and clearing inside would
+     * be overwritten by the assignment above — wedging every
+     * later signOut() on a stale resolved promise. */
+    signOutPromise.then(function () { signOutPromise = null; });
+    return signOutPromise;
   }
 
   async function getSessionToken() {
@@ -244,7 +296,7 @@
       if (res.status === 401 || res.status === 403) clearAccountCache();
       return { linked: false, tier: null };
     }
-    if (!data.linked && !data.subscription && !data.pass) {
+    if (!data.linked && !data.subscription && !data.pass && !data.seat) {
       clearAccountCache();
       return { linked: false, tier: null };
     }
@@ -256,6 +308,9 @@
       else getStore().remove(SUBSCRIPTION_KEY);
       if (data.pass) getStore().set(PASS_KEY, JSON.stringify(data.pass));
       else getStore().remove(PASS_KEY);
+      if (data.seat) getStore().set(SEAT_KEY, JSON.stringify(data.seat));
+      else getStore().remove(SEAT_KEY);
+      getStore().remove(SEAT_KEY);
     } catch (e) {}
     var out = { linked: !!data.linked, tier: data.tier || null, email: data.email || null };
     if (data.subscription) out.subscription = data.subscription;
@@ -303,7 +358,7 @@
   function _setClerk(c) { clerk = c; syncUserFromClerk(); }
   function _getClerk() { return clerk; }
   function _onChange(fn) { if (typeof fn === "function") changeListeners.push(fn); }
-  function _state() { return { status: state.status, user: state.user }; }
+  function _state() { return { status: state.status, user: state.user, signingOut: signingOut }; }
   function _syncUser() { syncUserFromClerk(); }
   function _setStatus(s) { if (!state.user) { state.status = s; notifyChange(); } }
 
@@ -312,7 +367,7 @@
     higherTier: higherTier, resolvePublishableKey: resolvePublishableKey,
     licenceTier: licenceTier, linkedTier: linkedTier, linkedEmail: linkedEmail,
     subscription: subscription, subscriptionTier: subscriptionTier,
-    pass: pass, passTier: passTier,
+    pass: pass, passTier: passTier, seat: seat, seatTier: seatTier,
     isSignedIn: isSignedIn, effectiveTier: effectiveTier, userLabel: userLabel,
     signOut: signOut, getSessionToken: getSessionToken,
     fetchLinkedTier: fetchLinkedTier, linkLicence: linkLicence,

@@ -120,7 +120,7 @@ class PostsParser:
         return self.records
 
     def _enrich(self, workers: int, progress, fetch_cap: int | None = None):
-        targets = self.records[:fetch_cap] if fetch_cap else self.records
+        targets = self.records[:fetch_cap] if fetch_cap is not None else self.records
 
         def _one(rec):
             raw_id = f"{rec['archived_timestamp']}id_/{rec['original_post_url']}"

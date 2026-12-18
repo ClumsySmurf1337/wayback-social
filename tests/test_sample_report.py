@@ -36,7 +36,8 @@ def test_sample_is_labelled_dated_and_not_live():
     assert "No search was run to build it" in HTML
     assert 'datetime="2026-12-14"' in HTML
     assert "14 December 2026" in HTML
-    assert "fully unlocked" in HTML.lower()
+    assert "fully unlocked" not in HTML.lower()  # no overclaim (verifier sev2-6)
+    assert "one verified capture in an illustrative layout" in HTML
     # Nothing blurred/locked: the locked-stack pattern is for real
     # results over a plan cap, never for the sample.
     assert "locked-stack" not in HTML
@@ -107,7 +108,7 @@ def test_linked_from_homepage_hero_and_sitemap():
     header = index.split("<main", 1)[0]
     assert 'href="sample.html"' in header  # hero, not just the footer
     sitemap = (WEB / "sitemap.xml").read_text()
-    assert "<loc>https://deletedproof.northforgelabs.dev/sample</loc>" in sitemap
+    assert "<loc>https://archivecheck.northforgelabs.dev/sample</loc>" in sitemap
 
 
 def test_asset_versioning_matches_homepage():

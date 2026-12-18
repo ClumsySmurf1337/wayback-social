@@ -53,7 +53,7 @@ function req(url, headers) {
 
 test("CAPS match pricing.yaml (source of truth)", () => {
   const yaml = readFileSync(new URL("../../pricing.yaml", import.meta.url),
-    "utf8");
+    "utf8").split("\ntiers:")[1];
   for (const tier of ["free", "starter", "pro", "studio"]) {
     const block = yaml.split("\n  " + tier + ":")[1];
     assert.ok(block, tier + " block in pricing.yaml");

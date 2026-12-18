@@ -35,9 +35,9 @@
   }
   function canonicalUrl() {
     try {
-      return "https://deletedproof.northforgelabs.dev" +
+      return "https://archivecheck.northforgelabs.dev" +
         (window.location.pathname || "/") + (window.location.search || "");
-    } catch (e) { return "https://deletedproof.northforgelabs.dev/dashboard.html"; }
+    } catch (e) { return "https://archivecheck.northforgelabs.dev/dashboard.html"; }
   }
   function goCanonical() {
     try { window.location.href = canonicalUrl(); } catch (e) {}
@@ -74,6 +74,12 @@
     if (typeof document === "undefined" || !document.querySelectorAll) return;
     var state = authUiState();
     try {
+      /* Never navigate mid-sign-out: Clerk's session teardown is
+       * still in flight and unloading can abort it, leaving a
+       * valid session that home rehydrates and bounces back to
+       * /dashboard (issue #145). The signOut wrapper navigates
+       * once, after Clerk finishes. */
+      if (A._state().signingOut) return;
       var path = window.location.pathname || "/";
       var gated = /^\/(dashboard|research)(\.html)?$/.test(path);
       /* "unconfigured" (Clerk failed to load / no key) is signed
@@ -122,7 +128,7 @@
     var nav = document.querySelector && document.querySelector(".nav-signin");
     if (!nav) return;
     var user = A._state().user;
-    if (user) { nav.textContent = "My account"; nav.setAttribute("href", "/dashboard.html"); }
+    if (user) { nav.textContent = "My account"; nav.setAttribute("href", "/dashboard.html"); nav.onclick = null; }
     else if (A._state().status === "signed-out" || uiState === "unconfigured") {
       nav.textContent = "Sign in";
       nav.setAttribute("href", isProdAlias() ? canonicalUrl() : "/dashboard.html");
@@ -317,7 +323,7 @@
         throw new Error("Clerk SDK loaded but window.Clerk has no load()");
       }
       var uiCtor = await loadUiBundle(key);
-      await clerk.load(Object.assign({ ui: { ClerkUI: uiCtor } }, clerkOptions()));
+      await clerk.load(Object.assign({ ui: { ClerkUI: uiCtor }, telemetry: false }, clerkOptions()));
       /* _setClerk AFTER load(): it syncs clerk.user immediately,
        * and pre-load user is always null — syncing then stamped
        * hint "0", wiped the linked-tier/pass cache and flashed
@@ -454,9 +460,17 @@
   function openSignUp() { return openAuthModal("signup"); }
   var coreSignOut = A.signOut;
   async function signOut() {
+    /* The ONE navigation of the sign-out flow, after Clerk's
+     * teardown has fully resolved (core passes no redirectUrl,
+     * the gate is suppressed while signingOut — issue #145).
+     * replace(), not href: Back must not return to the dashboard
+     * shell. */
     await coreSignOut();
     prevAuthState = "signed-out";
-    try { window.location.href = "/"; } catch (e) { renderAuth(); }
+    try { window.location.replace("/"); }
+    catch (e) {
+      try { window.location.href = "/"; } catch (e2) { renderAuth(); }
+    }
   }
 
   /* Re-render on auth change, and re-apply the tier caps. */

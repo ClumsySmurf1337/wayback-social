@@ -13,7 +13,7 @@
 //
 // Env: RESEND_API_KEY, RESEND_FROM
 // (e.g. "ArchiveCheck <licences@deletedproof.northforgelabs.dev>"),
-// APP_URL (e.g. https://app.deletedproof.northforgelabs.dev —
+// APP_URL (e.g. https://deletedproof.northforgelabs.dev —
 // the "verify it" link).
 
 // What each pack unlocks, in one line for the licence email.
@@ -37,11 +37,17 @@ export const SANDBOX_FROM = "ArchiveCheck <onboarding@resend.dev>";
 async function sendResend(env, { email, subject, html, text, skippedReason }) {
   if (!env.RESEND_API_KEY) return { sent: false, reason: skippedReason };
   const from = env.RESEND_FROM || SANDBOX_FROM;
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [email], subject, html, text }),
-  });
+  let res;
+  try {
+    res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [email], subject, html, text }),
+    });
+  } catch (e) {
+    // Email never blocks a purchase: a thrown fetch is sent:false.
+    return { sent: false, reason: "Resend fetch failed: " + String(e?.message || e).slice(0, 160) };
+  }
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
     return { sent: false, reason: `Resend ${res.status}: ${detail.slice(0, 200)}` };
@@ -51,7 +57,7 @@ async function sendResend(env, { email, subject, html, text, skippedReason }) {
 }
 
 export async function sendLicenceEmail(env, { email, tier, key, appUrl }) {
-  const verifyUrl = `${(appUrl || "https://app.deletedproof.northforgelabs.dev").replace(/\/$/, "")}/dashboard.html`;
+  const verifyUrl = `${(appUrl || "https://deletedproof.northforgelabs.dev").replace("app.deletedproof.northforgelabs.dev","deletedproof.northforgelabs.dev").replace(/\/$/, "")}/dashboard.html`;
   const tierLabel = { starter: "Starter", pro: "Pro Pack", studio: "Studio" }[tier] || tier;
   const capsLine = TIER_CAPS_LINE[tier] || "";
   const subject = `Your ArchiveCheck ${tierLabel} licence key`;
@@ -87,7 +93,7 @@ Public archived posts only. Found &ne; guilty. Not found &ne; not real.</p>
  * new balance; same never-blocks contract as the licence email —
  * credits are already in the ledger before this is called. */
 export async function sendTopupReceiptEmail(env, { email, credits, balance, appUrl }) {
-  const dashUrl = `${(appUrl || "https://app.deletedproof.northforgelabs.dev").replace(/\/$/, "")}/dashboard.html`;
+  const dashUrl = `${(appUrl || "https://deletedproof.northforgelabs.dev").replace("app.deletedproof.northforgelabs.dev","deletedproof.northforgelabs.dev").replace(/\/$/, "")}/dashboard.html`;
   const subject = `ArchiveCheck: ${credits} text-fetch credits added`;
   const text = [
     `Thanks for topping up ArchiveCheck.`,

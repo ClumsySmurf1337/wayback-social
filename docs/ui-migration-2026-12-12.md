@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # UI migration QA audit — 2026-12-12
 
 Static audit only. No code was edited for this report; this file is the only

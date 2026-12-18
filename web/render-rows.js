@@ -29,6 +29,7 @@ function statusLabel(r){
   if (r.live_verdict === "deleted") return '<span class="badge rounded-pill text-bg-danger">No longer live — preserved copy</span>';
   if (String(r[4] || "") === "404") return '<span class="badge rounded-pill text-bg-warning">Gone at capture time</span>';
   if (r.live_verdict === "live") return "Live";
+  if (r.live_verdict === "unknown") return "Live check unknown — not counted as deleted";
   const code = String(r[4] || "");
   if (/^2/.test(code)) return "Archived · not checked live";
   if (/^3/.test(code)) return "Archived redirect · not checked live";
@@ -65,7 +66,7 @@ function renderRows(rows, sources){
     // A row with no parsable date (Ghostarchive) shows "no date"
     // instead of a broken "--  :" — the timestamp is empty, never
     // faked (see web/ghostarchive.js).
-    const dateCell = ts
+    const dateCell = /^\d{12}/.test(String(ts || ""))
       ? `${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}`
       : "no date";
     tr.innerHTML=`<td>${escRow(dateCell)}</td>
@@ -110,6 +111,9 @@ function finishSearch(rows, rowSources, limit, meta){
   if (!rows.length) {
     $("status").textContent = meta.stopped
       ? "Search stopped before any captures were found — no results yet. Resume to continue with the remaining patterns."
+      : (meta.failed || meta.failedArquivo || meta.failedWayback ||
+         meta.failedGhostarchive || meta.failedCommoncrawl)
+        ? "Couldn't confirm any captures — part of the index didn't answer, so this is not a confirmed empty result. Retry in a minute."
       : (meta.keyword
         ? "No captures found for that keyword. Try different words, or widen the range (🔒 all-time: Starter+)."
         : meta.url
@@ -124,7 +128,7 @@ function finishSearch(rows, rowSources, limit, meta){
     // Keyword search has no network (and the handle is only an
     // optional URL filter): never claim the selected network.
     const bits = [meta.keyword
-      ? `Found ${rows.length} capture(s) matching that keyword${meta.id ? " for @" + meta.id : ""}.${shownNote}`
+      ? `Found ${rows.length} capture(s) matching that keyword${meta.id ? " for @" + meta.id : ""}.${shownNote} Keyword search checks the full-text part of the index — any site, not only the 14 networks${meta.id ? ", and the handle filter matches the post URL, not authorship" : ""}.`
       : meta.url
       ? `Found ${rows.length} capture(s) of this post on ${NETWORKS[meta.net].name}.${shownNote}`
       : `Found ${rows.length} capture(s) for @${meta.id} on ${NETWORKS[meta.net].name}.${shownNote}`];
@@ -147,6 +151,7 @@ function finishSearch(rows, rowSources, limit, meta){
     if (meta.commoncrawlNote) bits.push(meta.commoncrawlNote);
     $("status").textContent = [...new Set(bits)].join(" ");
   }
+  if (meta.clampNote) $("status").textContent += " " + meta.clampNote;
   const shownRows = rows.slice(0, limit);
   const shownSources = rowSources.slice(0, limit);
   renderRows(shownRows, shownSources);

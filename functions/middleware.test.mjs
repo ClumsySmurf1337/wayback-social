@@ -96,12 +96,16 @@ function check(label, actual, expected) {
 // Same host matrix as web/branding.test.js — the two resolvers must agree.
 // Production host (live, canonical option b 2026-11-27).
 const HOSTS = [
-  ["deletedproof.northforgelabs.dev", "apex", "ArchiveCheck"],
+  ["archivecheck.northforgelabs.dev", "apex", "ArchiveCheck"],
+  ["deletedproof.northforgelabs.dev", "app", "DeletedProof"],
+  ["handlehistory.northforgelabs.dev", "verify", "HandleHistory"],
+  ["posttrace.northforgelabs.dev", "osint", "PostTrace"],
+  ["pastproof.northforgelabs.dev", "legal", "PastProof"],
   ["app.deletedproof.northforgelabs.dev", "app", "DeletedProof"],
   ["verify.deletedproof.northforgelabs.dev", "verify", "HandleHistory"],
   ["osint.deletedproof.northforgelabs.dev", "osint", "PostTrace"],
   ["legal.deletedproof.northforgelabs.dev", "legal", "PastProof"],
-  ["www.deletedproof.northforgelabs.dev", "apex", "ArchiveCheck"],
+  ["www.archivecheck.northforgelabs.dev", "apex", "ArchiveCheck"],
   ["localhost", "apex", "ArchiveCheck"],
   ["127.0.0.1", "apex", "ArchiveCheck"],
   ["localhost:8000", "apex", "ArchiveCheck"],
@@ -171,7 +175,7 @@ function h1Of(html) {
   return m ? m[1] : null;
 }
 function subOf(html) {
-  const m = html.match(/<p[^>]+class="sub"[^>]*>(.*?)<\/p>/is);
+  const m = html.match(/<p[^>]+class="[^"]*\bsub\b[^"]*"[^>]*>(.*?)<\/p>/is); // class list, e.g. "sub auth-out"
   return m ? m[1] : null;
 }
 function footerOf(html) {
@@ -204,13 +208,13 @@ const STATIC_CANONICAL_DASH = canonicalOf(DASHBOARD_HTML);
 const STATIC_OG_URL = metaContent(INDEX_HTML, "og:url");
 
 for (const [host, key] of HOSTS) {
-  if (host === "deletedproof.pages.dev") continue; // 301 alias, tested below
+  if (host === "deletedproof.pages.dev" || host.toLowerCase().includes(".deletedproof.northforgelabs.dev")) continue; // 301 alias/legacy, tested below
   const brand = serverBrands.BRANDS[key];
   // URL parsing strips the default port and lowercases, exactly like
   // the middleware's `new URL(request.url).hostname` does — so the
   // production check must use the NORMALISED host, not the raw string.
   const normHost = host.toLowerCase().replace(/:\d+$/, "");
-  const production = normHost === "deletedproof.northforgelabs.dev" || normHost.endsWith(".deletedproof.northforgelabs.dev");
+  const production = ["archivecheck","deletedproof","handlehistory","posttrace","pastproof"].some((s) => normHost === `${s}.northforgelabs.dev`);
   // Index page.
   const index = await served(host, "/", INDEX_HTML);
   check(`${host} / status`, index.status, 200);
@@ -230,8 +234,8 @@ for (const [host, key] of HOSTS) {
   }
   check(`${host} / h1 hero`, h1Of(index.text), brand.hero);
   check(`${host} / .sub tagline`, subOf(index.text), brand.tagline);
-  check(`${host} / footer brand line`, footerOf(index.text).includes(brand.footer), true);
-  check(`${host} / footer operator+legal`, footerOf(index.text).includes("Operated by Northforge Labs LLC") && footerOf(index.text).includes("/terms.html") && footerOf(index.text).includes("/privacy.html"), true);
+  check(`${host} / footer brand line`, (footerOf(index.text)||"").includes(brand.footer), true);
+  check(`${host} / footer operator+legal`, (footerOf(index.text)||"").includes("Operated by Northforge Labs LLC") && (footerOf(index.text)||"").includes("/terms.html") && (footerOf(index.text)||"").includes("/privacy.html"), true);
   if (production) {
     check(`${host} / canonical (production)`, canonicalOf(index.text), brand.canonical);
     check(`${host} / og:url (production)`, metaContent(index.text, "og:url"), brand.canonical);
@@ -333,7 +337,7 @@ for (const slug of GUIDE_SLUGS) {
   );
   const staticTitle = unescapeAttr(titleOf(guideHtml));
   const verify = await served(
-    "verify.deletedproof.northforgelabs.dev",
+    "handlehistory.northforgelabs.dev",
     `/guides/${slug}/`,
     guideHtml,
   );
@@ -349,37 +353,37 @@ for (const slug of GUIDE_SLUGS) {
     metaContent(verify.text, "og:title"), verifyTitle);
   check(`guide ${slug} canonical untouched`,
     canonicalOf(verify.text), canonicalOf(guideHtml));
-  const apex = await served("deletedproof.northforgelabs.dev", `/guides/${slug}/`, guideHtml);
+  const apex = await served("archivecheck.northforgelabs.dev", `/guides/${slug}/`, guideHtml);
   check(`guide ${slug} title on apex host unchanged`, titleOf(apex.text), titleOf(guideHtml));
 }
 
 // --- passthrough: nothing else is rewritten ---
-const js = await served("verify.deletedproof.northforgelabs.dev", "/licence.js", "const x = 1;", {
+const js = await served("handlehistory.northforgelabs.dev", "/licence.js", "const x = 1;", {
   contentType: "text/javascript; charset=utf-8",
 });
 check("passthrough /licence.js unchanged", js.text, "const x = 1;");
-const api = await served("verify.deletedproof.northforgelabs.dev", "/", '{"ok":true}', {
+const api = await served("handlehistory.northforgelabs.dev", "/", '{"ok":true}', {
   contentType: "application/json",
 });
 check("passthrough non-HTML unchanged", api.text, '{"ok":true}');
-const post = await served("verify.deletedproof.northforgelabs.dev", "/", INDEX_HTML, { method: "POST" });
+const post = await served("handlehistory.northforgelabs.dev", "/", INDEX_HTML, { method: "POST" });
 check("passthrough POST unchanged", post.text, INDEX_HTML);
-const missing = await served("verify.deletedproof.northforgelabs.dev", "/", INDEX_HTML, { status: 404 });
+const missing = await served("handlehistory.northforgelabs.dev", "/", INDEX_HTML, { status: 404 });
 check("404 branded (not apex passthrough)", missing.text.includes("HandleHistory"), true);
-const robots = await served("verify.deletedproof.northforgelabs.dev", "/robots.txt", "User-agent: *", {
+const robots = await served("handlehistory.northforgelabs.dev", "/robots.txt", "User-agent: *", {
   contentType: "text/plain",
 });
 check("passthrough /robots.txt unchanged", robots.text, "User-agent: *");
 // Paths outside the branded set stay untouched, including prefix
 // lookalikes of the new /guides/ wildcard.
 for (const path of ["/nav.html", "/trust-foo", "/guidesx", "/guides-foo/", "/404-foo"]) {
-  const page = await served("verify.deletedproof.northforgelabs.dev", path, TRUST_HTML);
+  const page = await served("handlehistory.northforgelabs.dev", path, TRUST_HTML);
   check(`passthrough ${path} unchanged`, page.text, TRUST_HTML);
 }
 // Real 404s are branded: title swaps apex brand for subdomain brand.
-const notFound = await served("verify.deletedproof.northforgelabs.dev", "/404", NOT_FOUND_HTML, { status: 404 });
+const notFound = await served("handlehistory.northforgelabs.dev", "/404", NOT_FOUND_HTML, { status: 404 });
 check("404-status /404 title branded", notFound.text.includes("<title>Page not found — HandleHistory</title>"), true);
-const unknown = await served("verify.deletedproof.northforgelabs.dev", "/no-such-page", NOT_FOUND_HTML, { status: 404 });
+const unknown = await served("handlehistory.northforgelabs.dev", "/no-such-page", NOT_FOUND_HTML, { status: 404 });
 check("404-status unknown path title branded", unknown.text.includes("<title>Page not found — HandleHistory</title>"), true);
 
 // --- regression (issue #9): a literal tag name inside <style> or an
@@ -389,7 +393,7 @@ check("404-status unknown path title branded", unknown.text.includes("<title>Pag
 // </footer> — the whole page body vanished from the served HTML.
 {
   const tricky = `<!DOCTYPE html><html><head><title>t</title><style>/* note: the <footer> element is rewritten */\n.limits{color:red}</style></head><body><h1>h</h1><p class="sub">s</p><!-- a comment with a <footer> in it --><main><p id="marker">KEEP-ME-BODY</p></main><footer>old footer</footer></body></html>`;
-  const out = await served("deletedproof.northforgelabs.dev", "/", tricky);
+  const out = await served("archivecheck.northforgelabs.dev", "/", tricky);
   check("style block with fake <footer> survives byte-identical",
     out.text.includes("/* note: the <footer> element is rewritten */"), true);
   check("body survives a fake <footer> in a style comment",
@@ -422,25 +426,50 @@ check("static 404 <title> has no wayback-social", titleOf(NOT_FOUND_HTML).includ
 check("static 404 <title> is the apex brand", titleOf(NOT_FOUND_HTML), "Page not found — ArchiveCheck");
 
 {
-  const app = await served("app.deletedproof.northforgelabs.dev", "/", INDEX_HTML);
+  const app = await served("deletedproof.northforgelabs.dev", "/", INDEX_HTML);
   check("app og:image per-brand", metaContent(app.text, "og:image"), serverBrands.BRANDS.app.ogImage);
   check("app twitter:image per-brand", metaContent(app.text, "twitter:image"), serverBrands.BRANDS.app.ogImage);
   check("app favicon per-brand", app.text.includes('href="/favicon-app.svg"'), true);
+  check("app ico per-brand", app.text.includes('href="/favicon-app.svg"'), true);
+  check("app no binary ico link", app.text.includes(".ico"), false);
+  check("app apple-touch per-brand", app.text.includes('href="/apple-touch-app.svg"'), true);
+  check("app manifest per-brand", app.text.includes('href="/manifest-app.webmanifest"'), true);
+  check("app application-name per-brand", app.text.includes('name="application-name" content="DeletedProof"'), true);
   check("app theme-color per-brand", metaContent(app.text, "theme-color"), serverBrands.BRANDS.app.theme.bg);
   const prev = await served("develop.deletedproof.pages.dev", "/?brand=legal", INDEX_HTML);
   check("staging preview title", titleOf(prev.text), serverBrands.BRANDS.legal.seoTitle);
   check("staging preview og:image", metaContent(prev.text, "og:image"), serverBrands.BRANDS.legal.ogImage);
-  const prodPrev = await served("deletedproof.northforgelabs.dev", "/?brand=legal", INDEX_HTML);
+  const prodPrev = await served("archivecheck.northforgelabs.dev", "/?brand=legal", INDEX_HTML);
   check("prod ignores preview", titleOf(prodPrev.text), serverBrands.BRANDS.apex.seoTitle);
   const prodPagesPrev = await served("deletedproof.pages.dev", "/dashboard?brand=legal", INDEX_HTML);
   check("prod pages.dev alias 301", prodPagesPrev.status, 301);
   check("prod pages.dev alias to canonical", prodPagesPrev.location,
-    "https://deletedproof.northforgelabs.dev/dashboard?brand=legal");
+    "https://archivecheck.northforgelabs.dev/dashboard?brand=legal");
   const aliasApi = await served("deletedproof.pages.dev", "/api/config", '{"ok":true}',
     { contentType: "application/json" });
   check("prod pages.dev /api not redirected", aliasApi.status, 200);
+  for (const [oldHost, newHost] of [
+    ["app.deletedproof.northforgelabs.dev", "deletedproof.northforgelabs.dev"],
+    ["verify.deletedproof.northforgelabs.dev", "handlehistory.northforgelabs.dev"],
+    ["osint.deletedproof.northforgelabs.dev", "posttrace.northforgelabs.dev"],
+    ["legal.deletedproof.northforgelabs.dev", "pastproof.northforgelabs.dev"],
+  ]) {
+    const r = await served(oldHost, "/dashboard?x=1", DASHBOARD_HTML);
+    check(`legacy ${oldHost} 301`, r.status, 301);
+    check(`legacy ${oldHost} target`, r.location, `https://${newHost}/dashboard?x=1`);
+  }
   const previewHost = await served("develop.deletedproof.pages.dev", "/", INDEX_HTML);
   check("preview pages.dev not redirected", previewHost.status, 200);
+}
+{
+  const registry = await import("./_lib/brand-registry.js");
+  const legacy = registry.mergeBrand(serverBrands.BRANDS.apex, {
+    ...serverBrands.BRANDS.apex,
+    faviconIco: "/favicon-apex.ico",
+    appleTouchIcon: "/apple-touch-apex.png",
+  });
+  check("legacy D1 ico normalised to svg", legacy && legacy.faviconIco, "/favicon-apex.svg");
+  check("legacy D1 apple-touch normalised to svg", legacy && legacy.appleTouchIcon, "/apple-touch-apex.svg");
 }
 console.log(`\n${passed}/${passed + failed} checks passed.`);
 if (failed) {

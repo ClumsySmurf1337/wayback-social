@@ -189,24 +189,21 @@ def list_networks() -> list[Network]:
 
 
 def detect_network(url: str) -> Network | None:
-    """Guess the network from a full post/profile URL."""
-    low = url.lower()
-    for n in NETWORKS:
-        for host in ("twitter.com", "x.com", "instagram.com", "facebook.com",
-                     "tiktok.com", "youtube.com", "youtu.be", "reddit.com",
-                     "linkedin.com", "threads.net", "bsky.app",
-                     "pinterest.com", "tumblr.com", "twitch.tv", "medium.com"):
-            if host in low:
-                # Map host -> network id
-                mapping = {"twitter.com": "x", "x.com": "x",
-                           "instagram.com": "instagram", "facebook.com": "facebook",
-                           "tiktok.com": "tiktok", "youtube.com": "youtube",
-                           "youtu.be": "youtube", "reddit.com": "reddit",
-                           "linkedin.com": "linkedin", "threads.net": "threads",
-                           "bsky.app": "bluesky", "pinterest.com": "pinterest",
-                           "tumblr.com": "tumblr", "twitch.tv": "twitch",
-                           "medium.com": "medium"}
-                return _BY_ID[mapping[host]]
-    if "mastodon" in low or re.search(r"https?://[^/]+/@[^/]+/\d+", low):
+    """Guess the network from a full post/profile URL (by hostname,
+    never substring: evil.example/x.com/... is not X)."""
+    from urllib.parse import urlparse
+    host = (urlparse(url).hostname or "").lower()
+    mapping = {"twitter.com": "x", "x.com": "x",
+               "instagram.com": "instagram", "facebook.com": "facebook",
+               "tiktok.com": "tiktok", "youtube.com": "youtube",
+               "youtu.be": "youtube", "reddit.com": "reddit",
+               "linkedin.com": "linkedin", "threads.net": "threads",
+               "threads.com": "threads", "bsky.app": "bluesky",
+               "pinterest.com": "pinterest", "tumblr.com": "tumblr",
+               "twitch.tv": "twitch", "medium.com": "medium"}
+    for domain, nid in mapping.items():
+        if host == domain or host.endswith("." + domain):
+            return _BY_ID[nid]
+    if "mastodon" in host or re.search(r"https?://[^/]+/@[^/]+/\d+", url.lower()):
         return _BY_ID["mastodon"]
     return None

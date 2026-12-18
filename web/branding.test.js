@@ -17,12 +17,16 @@ function check(label, actual, expected) {
 const HOSTS = [
   // production (live host, canonical option b 2026-11-27 — the old
   // archivecheck.com test/production split is gone; both are this host)
-  ["deletedproof.northforgelabs.dev", "apex", "ArchiveCheck"],
+  ["archivecheck.northforgelabs.dev", "apex", "ArchiveCheck"],
+  ["deletedproof.northforgelabs.dev", "app", "DeletedProof"],
+  ["handlehistory.northforgelabs.dev", "verify", "HandleHistory"],
+  ["posttrace.northforgelabs.dev", "osint", "PostTrace"],
+  ["pastproof.northforgelabs.dev", "legal", "PastProof"],
   ["app.deletedproof.northforgelabs.dev", "app", "DeletedProof"],
   ["verify.deletedproof.northforgelabs.dev", "verify", "HandleHistory"],
   ["osint.deletedproof.northforgelabs.dev", "osint", "PostTrace"],
   ["legal.deletedproof.northforgelabs.dev", "legal", "PastProof"],
-  ["www.deletedproof.northforgelabs.dev", "apex", "ArchiveCheck"],
+  ["www.archivecheck.northforgelabs.dev", "apex", "ArchiveCheck"],
   // fallbacks
   ["localhost", "apex", "ArchiveCheck"],
   ["127.0.0.1", "apex", "ArchiveCheck"],
@@ -106,7 +110,7 @@ for (const [host, key] of [
   ["osint.deletedproof.northforgelabs.dev", "osint"],
   ["legal.deletedproof.northforgelabs.dev", "legal"],
   ["app.deletedproof.northforgelabs.dev", "app"],
-  ["deletedproof.northforgelabs.dev", "apex"],
+  ["archivecheck.northforgelabs.dev", "apex"],
 ]) {
   const doc = fakeDoc(host);
   const brand = applyBranding(doc, host);
@@ -139,7 +143,7 @@ for (const [host, key] of [
 // and body[data-brand] still follow the subdomain.
 for (const [host, key] of [
   ["app.deletedproof.northforgelabs.dev", "app"],
-  ["deletedproof.northforgelabs.dev", "apex"],
+  ["archivecheck.northforgelabs.dev", "apex"],
 ]) {
   const doc = fakeDoc(host, false);
   doc.title = "Pricing — ArchiveCheck";
@@ -166,7 +170,7 @@ for (const [host, key] of [
 // Staging brand preview: ?brand= only on preview/localhost.
 check("preview pages.dev", resolveBrand("develop.deletedproof.pages.dev", "?brand=legal"), "legal");
 check("preview localhost", resolveBrand("localhost:8000", "?x=1&brand=osint"), "osint");
-check("preview ignored on prod", resolveBrand("deletedproof.northforgelabs.dev", "?brand=legal"), "apex");
+check("preview ignored on prod", resolveBrand("archivecheck.northforgelabs.dev", "?brand=legal"), "apex");
 check("preview ignored on prod sub", resolveBrand("app.deletedproof.northforgelabs.dev", "?brand=legal"), "app");
 check("preview invalid ignored", previewBrand("develop.deletedproof.pages.dev", "?brand=nope"), null);
 check("staging host pages.dev", isStagingHost("develop.deletedproof.pages.dev"), true);
@@ -197,6 +201,9 @@ check("mount selector null on prod pages.dev",
 }
 for (const [key, b] of Object.entries(BRANDS)) {
   check("brand " + key + " favicon", b.favicon, "/favicon-" + key + ".svg");
+  check("brand " + key + " faviconIco", b.faviconIco, "/favicon-" + key + ".svg");
+  check("brand " + key + " appleTouchIcon", b.appleTouchIcon, "/apple-touch-" + key + ".svg");
+  check("brand " + key + " manifest", b.manifest, "/manifest-" + key + ".webmanifest");
   check("brand " + key + " ogImage ends", b.ogImage.endsWith("/og-" + key + ".png"), true);
 }
 console.log(failures === 0 ? "\nAll branding checks passed." : "\n" + failures + " check(s) FAILED.");

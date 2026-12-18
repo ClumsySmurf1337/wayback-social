@@ -57,6 +57,17 @@ def test_csp_allows_clerk_host_scripts():
     assert "https://clerk.northforgelabs.dev" in csp["script-src"]
 
 
+def test_csp_allows_clerk_protect_images_and_worker():
+    # Clerk CSP guide: Protect hosts script/connect/frame, img.clerk.com
+    # avatars/logos, blob worker. Missing Protect blocked sign-in fraud checks.
+    csp = _csp()
+    assert "https://*.protect.clerk.com" in csp["script-src"]
+    assert "https://*.protect.clerk.com:*" in csp["connect-src"]
+    assert "https://*.protect.clerk.com" in csp["frame-src"]
+    assert "https://img.clerk.com" in csp["img-src"]
+    assert csp["worker-src"] == {"'self'", "blob:"}
+
+
 def test_csp_allows_analytics_beacon():
     csp = _csp()
     assert "https://static.cloudflareinsights.com" in csp["script-src"]
@@ -118,7 +129,7 @@ def test_js_css_never_stale():
 # prod browser profiles kept serving stale JS/CSS despite max-age=0
 # headers (2026-12-12: pre-UI branding.js, then pre-parallel
 # modes.js/search-job.js), so ALL JS/CSS refs carry a version query.
-ASSET_VERSION = "20261215e"
+ASSET_VERSION = "20261217c"
 
 
 def test_core_asset_refs_are_versioned():

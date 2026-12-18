@@ -227,6 +227,10 @@ async function handlePut(request, env) {
     asString(request.headers.get("x-licence-key")).trim());
   if (auth.response) return auth.response;
   if (!env.PACKS) return noStorage(auth);
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > size) {
+    return json({ error: `size mismatch: declared ${size}, received ${declared}` }, 400);
+  }
   const buf = await request.arrayBuffer();
   if (buf.byteLength !== size) {
     return json({ error: `size mismatch: declared ${size}, received ${buf.byteLength}` }, 400);

@@ -60,8 +60,10 @@
     host.innerHTML =
       '<svg class="sparkline" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" role="img" aria-label="Captures per recent search: ' + vals.join(", ") + '">' +
       '<polygon points="' + area + '" fill="var(--brand-accent)" opacity="0.14"/>' +
-      '<polyline points="' + pts + '" fill="none" stroke="var(--brand-accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>' +
-      '<p class="muted">Last ' + vals.length + ' searches · peak ' + max + ' captures</p>';
+      '<polyline points="' + pts + '" fill="none" stroke="var(--brand-accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+      '<text x="2" y="14">' + max + '</text><text x="2" y="' + (h - 4) + '">0</text>' +
+      '<text x="2" y="' + h + '"></text></svg>' +
+      '<p class="muted">Captures per search (y-axis 0–' + max + ') · last ' + vals.length + ' searches, oldest to newest</p>';
   }
   function enhance() {
     var usage = document.getElementById("usage");

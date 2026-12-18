@@ -28,7 +28,7 @@
 //   PADDLE_PRICE_IDS (JSON: {"pri_...": "starter", ...}),
 //   LICENCE_ED25519_PRIVATE_KEY (PKCS#8 PEM),
 //   RESEND_API_KEY, RESEND_FROM (e.g. "ArchiveCheck <licences@deletedproof.northforgelabs.dev>"),
-//   APP_URL (e.g. https://app.deletedproof.northforgelabs.dev — the "verify it" link).
+//   APP_URL (e.g. https://deletedproof.northforgelabs.dev — the "verify it" link).
 // D1 binding: DB (wayback-social-licences).
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { mintKey, keyHash } from "../_lib/dp2.js";

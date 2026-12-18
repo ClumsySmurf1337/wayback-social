@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Web search UX — diagnosis, controls, date picker, copy
 
 The web console (`web/index.html` + `web/console.js` + `web/modes.js`)

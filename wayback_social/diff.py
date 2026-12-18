@@ -196,7 +196,15 @@ def diff_records(records: list[dict], network_id: str = "",
             try:
                 done.append(fut.result())
             except Exception:
-                pass
+                # A failed check is unknown, never a dropped row
+                # (dropping undercounts the total silently).
+                row = futs[fut]
+                out = {f: row.get(f, "") for f in DIFF_FIELDS}
+                out.update({"live_verdict": "unknown",
+                            "live_http_status": "",
+                            "live_final_url": row.get("original_post_url", ""),
+                            "live_checked_at": checked_at})
+                done.append(out)
     done.sort(key=lambda r: r["archived_timestamp"], reverse=True)
     return done, skipped
 

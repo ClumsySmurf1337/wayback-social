@@ -44,6 +44,7 @@ import { verifyClerkSession, bearerToken } from "./clerk-session.js";
 import { effectiveTier } from "./subscription.js";
 import { isUserSuspended, suspensionForKey } from "./suspension.js";
 import { activePass } from "./passes.js";
+import { seatMembership } from "./seats.js";
 
 // find_networks = networks whose broad-search RESULTS are shown
 // (all 14 are checked for every tier; locked = aggregate count only).
@@ -111,7 +112,7 @@ async function tierFromLicence(env, key) {
     return { flag: "licence_suspended", licenceKeyHash: hash };
   }
   return result(row ? row.tier : check.tier, "licence",
-    { licenceKeyHash: hash });
+    { licenceKeyHash: hash, licenceEmail: (row && row.email) || undefined });
 }
 
 async function tierFromClerk(env, request) {
@@ -174,10 +175,24 @@ async function tierFromClerk(env, request) {
         > TIER_RANK[normalizeTier(tier)]) tier = pass.tier;
     admin = !!(pass && pass.kind === "admin_grant");
   } catch (e) { /* pre-0007: tier stands */ }
+  // Seat entitlement (audit 2026-12-15 §2.3): an invitee on a
+  // Studio owner's pool gets Studio while the owner still holds
+  // it. Checked last so it only ever raises the tier.
+  let seat = false;
+  if (!admin && normalizeTier(tier) !== "studio") {
+    try {
+      const member = await seatMembership(env.DB, {
+        clerkUserId: session.userId, email: session.email,
+      });
+      if (member) { tier = "studio"; seat = true; }
+    } catch (e) { /* no seat table yet: tier stands */ }
+  }
   return result(tier, "clerk", {
     flag: normalizeTier(tier) === "free" ? flag : undefined,
     licenceKeyHash: (user && user.licence_key_hash) || undefined,
+    clerkUserId: session.userId, email: session.email || undefined,
     ...(admin ? { admin: true } : {}),
+    ...(seat ? { seat: true } : {}),
   });
 }
 
@@ -200,9 +215,16 @@ export async function resolveTier(env, request) {
             || TIER_RANK[fromClerk.tier] > TIER_RANK[fromKey.tier])) {
           return { ...fromClerk,
             licenceKeyHash: fromClerk.licenceKeyHash
-              || fromKey.licenceKeyHash };
+              || fromKey.licenceKeyHash,
+            licenceEmail: fromKey.licenceEmail };
         }
-        return fromKey;
+        // Key wins the tier, but a signed-in identity still
+        // rides along (credits/seats key on the account).
+        return fromClerk && fromClerk.clerkUserId
+          ? { ...fromKey, clerkUserId: fromClerk.clerkUserId,
+              email: fromClerk.email,
+              ...(fromClerk.admin ? { admin: true } : {}) }
+          : fromKey;
       }
       // Bad/suspended key: try Clerk, else free — flag survives so
       // the UI can say why the paid caps did not apply.
@@ -244,6 +266,7 @@ export function tierGate(tierInfo, feature, label) {
 export function clampLimit(raw, caps) {
   const cap = caps.archive_limit;
   if (raw == null || raw === "") return Math.min(50, cap);
+  if (!/^\d+$/.test(String(raw).trim())) return null;
   const n = Number(raw);
   if (!Number.isInteger(n) || n <= 0) return null;
   return Math.min(n, cap);
@@ -256,7 +279,11 @@ export const FREE_RANGE_YEARS = 2;
 export function clampFromDate(tier, from, now) {
   if (tier !== "free") return from || "";
   const d = now ? new Date(now) : new Date();
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
   d.setUTCFullYear(d.getUTCFullYear() - FREE_RANGE_YEARS);
+  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, lastDay));
   const floor = d.toISOString().slice(0,10).replace(/-/g,"");
   return (!from || from < floor) ? floor : from;
 }
@@ -268,11 +295,22 @@ export function clampFromDate(tier, from, now) {
 export function corsOrigin(request) {
   const origin = (request.headers && request.headers.get("Origin")) || "";
   let host;
-  try { host = new URL(origin).hostname.toLowerCase(); } catch (e) {
+  try {
+    const u = new URL(origin);
+    if (u.username || u.password || (u.pathname !== "/" && u.pathname !== "")) return null;
+    host = u.hostname.toLowerCase();
+  } catch (e) {
     return null;
   }
-  if (host === "deletedproof.northforgelabs.dev" ||
-      host.endsWith(".deletedproof.northforgelabs.dev") ||
+  if (["archivecheck.northforgelabs.dev",
+       "deletedproof.northforgelabs.dev",
+       "handlehistory.northforgelabs.dev",
+       "posttrace.northforgelabs.dev",
+       "pastproof.northforgelabs.dev",
+       "app.deletedproof.northforgelabs.dev",
+       "verify.deletedproof.northforgelabs.dev",
+       "osint.deletedproof.northforgelabs.dev",
+       "legal.deletedproof.northforgelabs.dev"].includes(host) ||
       host === "deletedproof.pages.dev" ||
       host.endsWith(".deletedproof.pages.dev") ||
       host === "localhost" || host === "127.0.0.1") {
@@ -301,9 +339,12 @@ export const SEARCH_VARY =
   "Authorization, x-licence-key, x-broad-session, x-broad-network";
 export function searchCacheControl(request, cacheable) {
   const h = request && request.headers;
-  const priv = !!(h && typeof h.get === "function" &&
+  let priv = !!(h && typeof h.get === "function" &&
     (h.get("authorization") || h.get("x-licence-key") ||
      h.get("x-broad-session")));
+  if (!priv && request && request.url) {
+    try { priv = new URL(request.url).searchParams.has("licence_key"); } catch (e) {}
+  }
   return cacheable && !priv ? "public, max-age=300" : "no-store";
 }
 export function appendSearchVary(headers) {

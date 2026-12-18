@@ -18,7 +18,7 @@
  * break the page by itself.
  *
  * PRODUCTION-HOST GUARD (2026-11-27): on a production host
- * (deletedproof.northforgelabs.dev and its subdomains) whose
+ * (brand subdomains of northforgelabs.dev) whose
  * endpoint answers WITHOUT a Clerk key, the static dev key is NOT
  * used as a fallback — the merged config reports Clerk disabled
  * (clerkStaticFallbackBlocked: true) so sign-in shows "coming
@@ -81,8 +81,15 @@
   function isProductionHost(hostname) {
     if (!hostname || typeof hostname !== "string") return false;
     var h = hostname.toLowerCase();
-    return h === "deletedproof.northforgelabs.dev" ||
-      h.endsWith(".deletedproof.northforgelabs.dev");
+    return ["archivecheck.northforgelabs.dev",
+      "deletedproof.northforgelabs.dev",
+      "handlehistory.northforgelabs.dev",
+      "posttrace.northforgelabs.dev",
+      "pastproof.northforgelabs.dev",
+      "app.deletedproof.northforgelabs.dev",
+      "verify.deletedproof.northforgelabs.dev",
+      "osint.deletedproof.northforgelabs.dev",
+      "legal.deletedproof.northforgelabs.dev"].indexOf(h) !== -1;
   }
 
   /* Pure merge: endpoint values win when real, static values fill

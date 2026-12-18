@@ -74,6 +74,7 @@ def bluesky_author_feed(actor: str, limit: int = FEED_LIMIT) -> tuple[list[dict]
     with a cursor up to ``limit`` posts.
     """
     posts: list[dict] = []
+    errored = False
     cursor = None
     while len(posts) < limit:
         params = {"actor": actor, "limit": min(100, limit - len(posts))}
@@ -82,8 +83,10 @@ def bluesky_author_feed(actor: str, limit: int = FEED_LIMIT) -> tuple[list[dict]
         try:
             code, data = _get_json(f"{BSKY_API}/app.bsky.feed.getAuthorFeed", params)
         except Exception:
+            errored = True
             break
-        if code != 200 or not data:
+        if code != 200 or not isinstance(data, dict):
+            errored = True
             break
         for item in data.get("feed", []):
             post = item.get("post", {})
@@ -102,7 +105,7 @@ def bluesky_author_feed(actor: str, limit: int = FEED_LIMIT) -> tuple[list[dict]
         cursor = data.get("cursor")
         if not cursor:
             break
-    complete = len(posts) < limit
+    complete = not errored and len(posts) < limit
     return posts, complete
 
 
@@ -133,6 +136,7 @@ def mastodon_statuses(instance: str, account_id: str,
     ``limit``. complete is True when fewer than ``limit`` came back.
     """
     posts: list[dict] = []
+    errored = False
     max_id = None
     while len(posts) < limit:
         params = {"limit": min(40, limit - len(posts))}
@@ -142,8 +146,10 @@ def mastodon_statuses(instance: str, account_id: str,
             code, data = _get_json(
                 f"https://{instance}/api/v1/accounts/{account_id}/statuses", params)
         except Exception:
+            errored = True
             break
-        if code != 200 or not data:
+        if code != 200 or not isinstance(data, list):
+            errored = True
             break
         for s in data:
             text = re.sub(r"<[^>]+>", "", s.get("content", "") or "")
@@ -156,7 +162,7 @@ def mastodon_statuses(instance: str, account_id: str,
         max_id = data[-1].get("id")
         if not max_id:
             break
-    complete = len(posts) < limit
+    complete = not errored and len(posts) < limit
     return posts, complete
 
 

@@ -4,18 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#454cd0">
-<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" data-icon="ico" type="image/svg+xml" href="/favicon-apex.svg">
+<link rel="apple-touch-icon" href="/apple-touch-apex.svg">
+<link rel="manifest" href="/manifest-apex.webmanifest">
+<meta name="application-name" content="ArchiveCheck">
+<meta name="apple-mobile-web-app-title" content="ArchiveCheck">
 <link rel="icon" type="image/svg+xml" href="/favicon-apex.svg">
 <title>Privacy Policy — ArchiveCheck</title>
 <meta name="description" content="ArchiveCheck privacy: we never log searched handles or results. What accounts, billing and email store, and how to delete it.">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="https://deletedproof.northforgelabs.dev/privacy">
+<link rel="canonical" href="https://archivecheck.northforgelabs.dev/privacy">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ArchiveCheck">
 <meta property="og:title" content="Privacy Policy — ArchiveCheck">
 <meta property="og:description" content="ArchiveCheck privacy: we never log searched handles or results. What accounts, billing and email store, and how to delete it.">
-<meta property="og:url" content="https://deletedproof.northforgelabs.dev/privacy">
-<meta property="og:image" content="https://deletedproof.northforgelabs.dev/og-apex.png">
+<meta property="og:url" content="https://archivecheck.northforgelabs.dev/privacy">
+<meta property="og:image" content="https://archivecheck.northforgelabs.dev/og-apex.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
@@ -23,14 +27,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Privacy Policy — ArchiveCheck">
 <meta name="twitter:description" content="ArchiveCheck privacy: we never log searched handles or results. What accounts, billing and email store, and how to delete it.">
-<meta name="twitter:image" content="https://deletedproof.northforgelabs.dev/og-apex.png">
+<meta name="twitter:image" content="https://archivecheck.northforgelabs.dev/og-apex.png">
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "WebPage", "name": "Privacy Policy \u2014 ArchiveCheck", "description": "ArchiveCheck privacy: we never log searched handles or results. What accounts, billing and email store, and how to delete it.", "mainEntityOfPage": "https://deletedproof.northforgelabs.dev/privacy"}
+{"@context": "https://schema.org", "@type": "WebPage", "name": "Privacy Policy \u2014 ArchiveCheck", "description": "ArchiveCheck privacy: we never log searched handles or results. What accounts, billing and email store, and how to delete it.", "mainEntityOfPage": "https://archivecheck.northforgelabs.dev/privacy"}
 </script>
-<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261215e">
-<link rel="stylesheet" href="site.css?v=20261215e">
-<script src="auth-hint.js?v=20261215e"></script>
-<script src="branding.js?v=20261215e"></script>
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261217c">
+<link rel="stylesheet" href="site.css?v=20261217c">
+<link rel="stylesheet" href="v5.css?v=20261217c">
+<script src="auth-hint.js?v=20261217c"></script>
+<script src="branding.js?v=20261217c"></script>
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -48,6 +53,7 @@
           <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
       </div>
       <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
+      <a class="btn btn-primary v5-get-started" href="/dashboard.html">Get started</a>
       <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
   </div>
@@ -67,7 +73,7 @@
       <li><b>Account</b> (via Clerk): your email, password hash and sign-in sessions. We never see your password.</li>
       <li><b>Plan &amp; billing</b> (via Stripe): plan/pack/pass/credit status, purchase email and Stripe customer/payment references. We never see or store card numbers.</li>
       <li><b>Usage limits:</b> counts needed to apply your plan's limits and rate limits (IP addresses are hashed for rate limiting, not stored raw).</li>
-      <li><b>Evidence packs</b> you choose to save to the cloud, stored on Cloudflare: free 30 days, paid 12 months, then deleted; deleted sooner on request.</li>
+      <li><b>Evidence packs</b> you choose to save to the cloud, stored on Cloudflare: free 30 days, paid 12 months, then deleted; delete sooner yourself from your dashboard (Cloud evidence packs → Delete) or on request by email.</li>
       <li><b>Email</b> (via Resend): receipts and account mail sent to your email; support mail you send us.</li>
       <li><b>Hosting &amp; analytics:</b> hosting is on Cloudflare. Analytics, when enabled, is Cloudflare Web Analytics (free, cookieless): page views only, currently off. We <b>never</b> track searched handles or search results. Sales come from Stripe.</li>
     </ul>
@@ -95,8 +101,9 @@
   <nav class="footer-links" aria-label="Footer"><a href="/">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a></nav>
   <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
 </footer>
-<script src="config.js?v=20261215e"></script>
-<script src="analytics.js?v=20261215e"></script>
-<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261215e"></script>
+<script src="config.js?v=20261217c"></script>
+<script src="analytics.js?v=20261217c"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261217c"></script>
+<script src="v5-ui.js?v=20261217c"></script>
 </body>
 </html>

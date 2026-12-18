@@ -50,7 +50,7 @@ function recordsFromRows(rows, nets, sources) {
 
 function ownSnapshot(code, ts, orig, extra) {
   var origin = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
-    ? location.origin : "https://deletedproof.northforgelabs.dev";
+    ? location.origin : "https://archivecheck.northforgelabs.dev";
   var q = "?s=" + code + "&ts=" + encodeURIComponent(ts || "") + "&u=" + encodeURIComponent(orig || "");
   if (extra) q += "&x=" + encodeURIComponent(extra);
   return origin + "/api/snapshot" + q;
@@ -121,7 +121,7 @@ function buildCitationMarkdown(records, meta) {
   return head + lines.join("\n") + "\n";
 }
 
-function csvCell(v) { return "\"" + String(v == null ? "" : v).replace(/"/g, "\"\"") + "\""; }
+function csvCell(v) { var s = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return "\"" + s.replace(/"/g, "\"\"") + "\""; }
 function buildCitationCsv(records) {
   const head = "network,identifier,post_id,archived_timestamp,original_post_url,archived_post_url,live_verdict,live_http_status,live_checked_at,retrieved_at\n";
   const body = records.map(function (r) {

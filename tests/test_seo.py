@@ -30,9 +30,28 @@ def test_404_page_exists_and_is_noindex():
 def test_every_page_links_favicon_and_theme_color():
     for p in PAGES:
         html = p.read_text()
-        assert 'rel="icon" href="/favicon.ico"' in html, p
+        assert 'rel="icon" data-icon="ico" type="image/svg+xml" href="/favicon-apex.svg"' in html, p
+        assert ".ico" not in html, p  # binary icons never deployed (404 live)
+        assert 'sizes="any"' not in html, p  # ico sizes=any beats per-brand SVG in Chrome
+        assert 'rel="apple-touch-icon" href="/apple-touch-apex.svg"' in html, p
+        assert 'rel="manifest" href="/manifest-apex.webmanifest"' in html, p
+        assert 'name="application-name" content="ArchiveCheck"' in html, p
         assert 'name="theme-color"' in html, p
     assert (WEB / "favicon.ico").is_file()
+    for key in ("apex", "app", "verify", "osint", "legal"):
+        # Deployed icons are SVG (vector favicon + base64-PNG wrappers);
+        # binary .ico/.png stay local until a real git checkout push.
+        for name in (f"favicon-{key}.svg", f"apple-touch-{key}.svg",
+                     f"icon-{key}-192.svg", f"icon-{key}-512.svg",
+                     f"manifest-{key}.webmanifest"):
+            assert (WEB / name).is_file(), name
+            if name.endswith(".svg"):
+                assert "data:image/png;base64," in (WEB / name).read_text() or name.startswith("favicon-"), name
+        manifest = json.loads((WEB / f"manifest-{key}.webmanifest").read_text())
+        assert manifest["short_name"] and manifest["icons"], key
+        for icon in manifest["icons"]:
+            assert icon["src"].endswith(".svg") and icon["type"] == "image/svg+xml", icon
+            assert (WEB / icon["src"].lstrip("/")).is_file(), icon
 
 
 def test_indexable_pages_have_complete_meta():
@@ -61,7 +80,7 @@ def test_robots_blocks_fragment_and_api_but_not_dashboard():
     # /dashboard carries noindex — blocking it in robots.txt would
     # stop crawlers ever seeing that noindex.
     assert "Disallow: /dashboard" not in robots
-    assert "Sitemap: https://deletedproof.northforgelabs.dev/sitemap.xml" in robots
+    assert "Sitemap: https://archivecheck.northforgelabs.dev/sitemap.xml" in robots
 
 
 def test_sitemap_valid_and_covers_subdomains_and_guides():
@@ -69,16 +88,16 @@ def test_sitemap_valid_and_covers_subdomains_and_guides():
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [e.text for e in tree.getroot().findall(".//sm:loc", ns)]
     assert len(locs) == len(set(locs)), "duplicate sitemap URLs"
-    for host in ("deletedproof", "app.deletedproof", "verify.deletedproof",
-                 "osint.deletedproof", "legal.deletedproof"):
+    for host in ("archivecheck", "deletedproof", "handlehistory",
+                 "posttrace", "pastproof"):
         assert f"https://{host}.northforgelabs.dev/" in locs, host
     for guide in (WEB / "guides").iterdir():
         if guide.is_dir():
             assert any(f"/guides/{guide.name}/" in loc for loc in locs), guide
     # Every apex sitemap path maps to a real page in web/.
     for loc in locs:
-        if loc.startswith("https://deletedproof.northforgelabs.dev"):
-            path = loc.removeprefix("https://deletedproof.northforgelabs.dev")
+        if loc.startswith("https://archivecheck.northforgelabs.dev"):
+            path = loc.removeprefix("https://archivecheck.northforgelabs.dev")
             candidate = WEB / path.strip("/")
             assert candidate.is_dir() or (WEB / f"{path.strip('/')}.html").is_file() \
                 or path == "/", loc

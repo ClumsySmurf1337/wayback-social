@@ -1,0 +1,387 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArchiveCheck mockups v5</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1c2530;background:#f4f6f8}
+a{color:#0b6b57;text-decoration:none}a:hover{text-decoration:underline}
+:root{--acc:#0b7a5e;--accd:#095c47;--bd:#dde3e8;--mut:#5b6b7a;--rose:#b4233a;--rosebg:#fdeef1;--grn:#137333;--grnbg:#e6f4ea;--amb:#8a5a00;--ambbg:#fff3d6;--grybg:#eef1f4}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+header.top{background:#fff;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+.topin{display:flex;align-items:center;gap:24px;height:60px;max-width:1200px;margin:0 auto;padding:0 16px}
+.logo{font-size:20px;font-weight:800;color:#10231c;letter-spacing:-.02em}.logo b{color:var(--acc)}
+nav.main{display:flex;gap:20px}nav.main a{color:#33414f;font-weight:600}
+.auth{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--bd);background:#fff;color:#1c2530;font-weight:700;font-size:15px;cursor:pointer;text-align:center}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{background:var(--accd)}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:20px}
+h1{font-size:34px;line-height:1.15;letter-spacing:-.02em}h2{font-size:22px;letter-spacing:-.01em}h3{font-size:16px}
+.mut{color:var(--mut)}.small{font-size:13px}.tiny{font-size:12px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--grnbg);color:var(--accd);font-weight:700;font-size:12px}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-del{background:var(--rosebg);color:var(--rose)}.b-live{background:var(--grnbg);color:var(--grn)}.b-unk{background:var(--ambbg);color:var(--amb)}.b-gry{background:var(--grybg);color:#43536}
+.b-gry{color:#435364}
+footer{background:#fff;border-top:1px solid var(--bd);margin-top:40px}
+.foot{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:20px 16px;max-width:1200px;margin:0 auto}
+.foot nav{margin-left:auto;display:flex;gap:20px;flex-wrap:wrap}.foot a{color:#33414f;font-weight:600}
+label{font-weight:700;font-size:13px;display:block;margin:14px 0 6px}
+input,select{width:100%;min-height:46px;border:1px solid #c4ced7;border-radius:8px;padding:0 12px;font-size:15px;background:#fff;color:#1c2530}
+.seg{display:inline-flex;background:var(--grybg);border-radius:10px;padding:4px;gap:4px;flex-wrap:nowrap;max-width:100%;overflow-x:auto}.seg span{flex:none;white-space:nowrap}
+.seg span{padding:9px 16px;border-radius:7px;font-weight:700;color:var(--mut);cursor:pointer;text-align:center}
+.seg .on{background:#fff;color:#1c2530;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.grid{display:grid;gap:16px}.cols2{grid-template-columns:1fr 1fr}.cols3{grid-template-columns:repeat(3,1fr)}.cols4{grid-template-columns:repeat(4,1fr)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:11px 12px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{background:#f8fafb;font-size:13px}
+.twrap{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:#fff}
+.twrap table{min-width:640px}
+section.scr{display:none}section.scr.on{display:block}
+.hero{padding:36px 0 8px}.herogrid{display:grid;grid-template-columns:7fr 5fr;gap:20px;align-items:start}
+.post{padding:12px 0;border-bottom:1px solid var(--bd)}.post:last-child{border-bottom:0}
+.post .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.kpi .v{font-size:28px;font-weight:800;letter-spacing:-.02em}.kpi .l{font-size:13px;color:var(--mut);font-weight:700}
+.bar{height:8px;background:var(--grybg);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:0}
+.side{background:#fff;border-right:1px solid var(--bd);padding:16px 12px}
+.side a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;color:#33414f;font-weight:600;margin:2px 0}
+.side a.on{background:var(--grnbg);color:var(--accd)}
+.side .grp{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--mut);margin:18px 12px 6px}
+.maincol{padding:20px;min-width:0}
+.botnav{display:none}
+.plan{position:relative}.plan.feat{border:2px solid var(--acc)}
+.price{font-size:32px;font-weight:800}.price span{font-size:14px;color:var(--mut);font-weight:600}
+ul.tick{list-style:none;padding:0;margin:12px 0}ul.tick li{padding:4px 0 4px 24px;position:relative}
+ul.tick li:before{content:"✓";position:absolute;left:0;color:var(--acc);font-weight:800}
+.skel{height:14px;border-radius:6px;background:linear-gradient(90deg,#e8edf1,#f4f7f9,#e8edf1);margin:10px 0}
+@media(max-width:1023px){.shell{grid-template-columns:1fr}.side{display:none}
+ .botnav{display:flex;position:sticky;bottom:0;background:#fff;border-top:1px solid var(--bd);z-index:6}
+ .botnav a{flex:1;text-align:center;padding:10px 4px 12px;font-size:12px;font-weight:700;color:var(--mut)}
+ .botnav a.on{color:var(--accd)}body{padding-bottom:0}.maincol{padding:16px 16px 84px}}
+@media(max-width:900px){.herogrid{grid-template-columns:1fr}.cols4{grid-template-columns:1fr 1fr}.cols3{grid-template-columns:1fr}}
+@media(max-width:767px){nav.main{display:none}h1{font-size:28px}.cols2{grid-template-columns:1fr}}
+@media(max-width:1023px){.plans{grid-template-columns:1fr 1fr}}
+@media(max-width:639px){.plans{grid-template-columns:1fr}.twrap table{min-width:560px}.swipe{display:block!important}
+ .twrap th:first-child,.twrap td:first-child{position:sticky;left:0;background:#fff;box-shadow:2px 0 4px rgba(0,0,0,.06)}}
+@media(max-width:639px){.grid.plans{grid-template-columns:1fr}}
+.herogrid>*,.grid>*,.maincol,.card{min-width:0}
+p,h1,h2,h3{overflow-wrap:break-word}
+.seg.pricing-toggle{display:flex;width:100%;max-width:560px;overflow:visible}
+.seg.pricing-toggle span{flex:1 1 0;white-space:normal;line-height:1.25;display:flex;align-items:center;justify-content:center;min-height:44px}
+.swipe{display:none}
+.compactbar{display:none}
+.chartwrap{display:flex;gap:8px}.yaxis{display:flex;flex-direction:column;justify-content:space-between;height:120px;margin-top:16px;font-size:11px;color:var(--mut);text-align:right}
+.xaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin:6px 0 0 28px}
+@media(max-width:1100px){#resgrid{grid-template-columns:1fr!important}}
+@media(max-width:1023px){.compactbar{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin-bottom:14px}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}}
+@media(max-width:430px){.seg{display:flex;width:100%;overflow:visible}.seg span{flex:1 1 0;min-width:0;padding:8px 2px;font-size:13px}.seg .badge{padding:1px 5px;font-size:11px}.wrap{padding:0 16px}.card{padding:16px}h1{font-size:26px}.seg{max-width:100%}.seg span{padding:8px 8px}.cols4{grid-template-columns:1fr 1fr}.auth .btn{padding:0 10px;font-size:13px;white-space:nowrap}.topin{gap:8px;padding:0 10px}.logo{font-size:16px}.seg span{padding:8px 10px;font-size:14px}}
+</style></head><body>
+<!-- 01 HOME signed-out -->
+<section class="scr" id="home">
+<header class="top"><div class="topin"><span class="logo">Archive<b>Check</b></span>
+<nav class="main"><a href="#">Pricing</a><a href="#">Guides</a><a href="#">Trust</a></nav>
+<div class="auth"><a class="btn" href="#">Sign in</a><a class="btn pri" href="#">Get started</a></div></div></header>
+<div class="wrap hero"><div class="herogrid">
+<div>
+<span class="pill">14 networks · one dated list</span>
+<h1 style="margin:12px 0">What did they post —<br>and what did they delete?</h1>
+<p class="mut" style="max-width:52ch">Check the archive before you trust the profile. One search of the ArchiveCheck index across all 14 networks: deleted posts highlighted, preserved text, dated snapshots you can cite.</p>
+<div class="card" style="margin-top:20px">
+<div class="row" style="justify-content:space-between"><h3>Search the archive</h3><span class="badge b-grn" style="background:var(--grnbg);color:var(--grn)">Free — no account needed</span></div>
+<div class="seg" style="margin-top:14px"><span class="on">Handle</span><span>Post URL</span><span>Keyword <span class="badge b-unk">Pro</span></span></div>
+<div class="grid cols2" style="gap:12px">
+<div><label>Network</label><select><option>All 14 networks</option><option>X</option><option>Instagram</option><option>Reddit</option></select></div>
+<div><label>Date range</label><select><option>Last 2 years (free)</option><option>All years</option><option>Custom range…</option></select></div>
+</div>
+<label>Handle / username</label><input value="riverstone_official">
+<button class="btn pri" style="width:100%;margin-top:16px;min-height:50px">Search archive</button>
+<p class="small mut" style="margin-top:10px">Free search: 10 captures · 2 networks shown · <a href="#">Compare plans</a></p>
+</div>
+<p class="small" style="margin-top:16px"><b>Networks checked:</b> <span class="mut">X · Instagram · Facebook · TikTok · YouTube · Reddit · LinkedIn · Threads · Bluesky · Mastodon · Pinterest · Tumblr · Twitch · Medium</span></p>
+</div>
+<div class="card">
+<div class="row" style="justify-content:space-between"><h3>Sample result</h3><span class="small mut">@riverstone_official · 2021–2024</span></div>
+<div class="post"><div class="meta"><b>2024-03-01</b><span>X</span><span class="badge b-del">Deleted — no longer on X</span></div>
+<p style="margin-top:6px">“We never charged a restocking fee and we never will.”</p>
+<p class="small"><a href="#">View snapshot</a> · captured 2024-03-02</p></div>
+<div class="post"><div class="meta"><b>2023-11-18</b><span>Instagram</span><span class="badge b-live">Still live</span></div>
+<p style="margin-top:6px">“New returns policy starts January — details in bio.”</p>
+<p class="small"><a href="#">View snapshot</a> · captured 2023-11-19</p></div>
+<div class="post"><div class="meta"><b>2023-06-04</b><span>Reddit</span><span class="badge b-del">Deleted — no longer on Reddit</span></div>
+<p style="margin-top:6px">“AMA: ask us anything about the fee change…”</p>
+<p class="small"><a href="#">View snapshot</a> · captured 2023-06-05</p></div>
+<div class="post"><div class="meta"><b>2022-09-27</b><span>X</span><span class="badge b-unk">Status unknown</span></div>
+<p style="margin-top:6px">“Policy update thread (1/6)…”</p>
+<p class="small"><a href="#">View snapshot</a> · live check didn't answer — not counted as deleted</p></div>
+<div class="row" style="justify-content:space-between;margin-top:12px"><span class="small mut">128 captures · 41 unique posts · 9 deleted</span><a href="#"><b>See full sample report →</b></a></div>
+</div>
+</div>
+<div class="grid cols3" style="margin-top:24px">
+<div class="card"><h3>1 · Search</h3><p class="mut small" style="margin-top:6px">Enter a handle, paste a post URL, or (Pro) search by keyword. Every archive source is checked for you — you never pick one.</p></div>
+<div class="card"><h3>2 · Read the dated list</h3><p class="mut small" style="margin-top:6px">Captures merged newest-first, grouped by unique post, with preserved text even when the original is gone.</p></div>
+<div class="card"><h3>3 · Cite the snapshot</h3><p class="mut small" style="margin-top:6px">Open the dated capture in our viewer, or export an evidence pack (Studio) with dates and source URLs.</p></div>
+</div>
+<h2 style="margin:32px 0 12px">Who checks the archive?</h2>
+<div class="grid cols3">
+<div class="card"><h3>Verify a match</h3><p class="mut small" style="margin:6px 0 10px">Is your match who they say they are? Check a handle's history before you meet.</p><a href="#"><b>HandleHistory →</b></a></div>
+<div class="card"><h3>Report the story</h3><p class="mut small" style="margin:6px 0 10px">Trace a public figure's posts across 14 networks, deleted ones included, in one run.</p><a href="#"><b>PostTrace →</b></a></div>
+<div class="card"><h3>Build the record</h3><p class="mut small" style="margin:6px 0 10px">Dated, sourced captures ready to cite, exported as an evidence pack.</p><a href="#"><b>PastProof →</b></a></div>
+</div>
+<div class="card" style="margin-top:24px"><div class="row" style="justify-content:space-between">
+<div><h3>Start free. Upgrade when the digging gets serious.</h3><p class="mut small">Starter $9/mo · Pro $19/mo · Studio $49/mo · annual = 2 months free</p></div>
+<a class="btn pri" href="#">Get started free</a></div></div>
+<h2 style="margin:32px 0 12px">Honest limits</h2>
+<div class="grid cols2">
+<div class="card"><h3>Public posts only</h3><p class="mut small" style="margin-top:6px">Found ≠ guilty. Not found ≠ not real. Private accounts were never public, so no archive has them. The person searched is never notified.</p></div>
+<div class="card"><h3>Captures aren't guaranteed</h3><p class="mut small" style="margin-top:6px">We show what the archive captured. If a network doesn't answer, we say so — we never report it as zero results.</p></div>
+</div>
+</div>
+<footer><div class="foot"><span><b>ArchiveCheck</b> <span class="mut">· Operated by Northforge Labs LLC</span></span>
+<nav><a href="#">Pricing</a><a href="#">Guides</a><a href="#">Trust</a><a href="#">Terms</a><a href="#">Privacy</a></nav></div></footer>
+</section>
+
+<!-- 02 PRICING signed-out -->
+<section class="scr" id="pricing">
+<header class="top"><div class="topin"><span class="logo">Archive<b>Check</b></span>
+<nav class="main"><a href="#">Pricing</a><a href="#">Guides</a><a href="#">Trust</a></nav>
+<div class="auth"><a class="btn" href="#">Sign in</a><a class="btn pri" href="#">Get started</a></div></div></header>
+<div class="wrap" style="padding-top:32px">
+<h1>Pricing</h1><p class="mut" style="margin:8px 0 4px">Free search first. Paid plans do the real digging. Cancel anytime; your plan runs to the end of the paid period.</p>
+<p class="small mut">Launch pricing ends after the first 90 days or 500 buyers, then regular prices apply. Searches typically return in under a minute; broad 14-network runs can take a few minutes — partial results show as they land.</p>
+<div class="seg pricing-toggle" style="margin:18px 0" role="group" aria-label="Billing period"><span class="on">Monthly</span><span>Annual — 2 months free</span><span>One-time packs</span></div>
+<div class="grid cols4 plans">
+<div class="card plan"><h3>Free</h3><p class="price">$0<span> forever</span></p><p class="mut small">Try it. A taste.</p>
+<ul class="tick small"><li>10 captures / search</li><li>2 networks shown</li><li>Last 2 years</li><li>CSV export</li></ul>
+<a class="btn" style="width:100%" href="#">Start free</a></div>
+<div class="card plan"><h3>Starter</h3><p class="price">$9<span>/mo</span></p><p class="mut small">One deleted post is worth $9.</p>
+<ul class="tick small"><li>250 captures / search</li><li>7 networks</li><li>Deleted-post diff</li><li>Batch 10 handles</li></ul>
+<a class="btn" style="width:100%" href="#">Create account &amp; choose Starter</a></div>
+<div class="card plan feat"><span class="pill" style="display:inline-block;margin-bottom:8px">Most popular</span>
+<h3>Pro</h3><p class="price">$19<span>/mo</span></p><p class="mut small">All 14 networks + keyword search.</p>
+<ul class="tick small"><li>2,500 captures / search</li><li>All 14 networks</li><li>Keyword search</li><li>Batch 50 handles</li></ul>
+<a class="btn pri" style="width:100%" href="#">Create account &amp; choose Pro</a></div>
+<div class="card plan"><h3>Studio</h3><p class="price">$49<span>/mo</span></p><p class="mut small">Teams, researchers, newsrooms.</p>
+<ul class="tick small"><li>25,000 captures / search</li><li>10 evidence packs / mo</li><li>Batch 200 handles</li><li>5 seats · priority support</li></ul>
+<a class="btn" style="width:100%" href="#">Create account &amp; choose Studio</a></div>
+</div>
+<h2 style="margin:32px 0 12px">Compare plans</h2><p class="small mut swipe" style="display:none;margin-bottom:8px">Swipe table sideways to compare all 4 plans →</p>
+<div class="twrap"><table>
+<tr><th style="min-width:180px">Feature</th><th>Free</th><th>Starter $9/mo</th><th>Pro $19/mo</th><th>Studio $49/mo</th></tr>
+<tr><td><b>Captures per search</b></td><td>10</td><td>250</td><td>2,500</td><td>25,000</td></tr>
+<tr><td><b>Networks shown</b></td><td>2</td><td>7</td><td>14 (all)</td><td>14 (all)</td></tr>
+<tr><td><b>Date range</b></td><td>Last 2 years</td><td>All years</td><td>All years</td><td>All years</td></tr>
+<tr><td><b>Keyword search</b></td><td>—</td><td>—</td><td>✓</td><td>✓</td></tr>
+<tr><td><b>Deleted-post diff</b></td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td><b>Batch handles</b></td><td>1</td><td>10</td><td>50</td><td>200</td></tr>
+<tr><td><b>Preserved-text fetches</b></td><td>2</td><td>100</td><td>1,000</td><td>10,000</td></tr>
+<tr><td><b>Evidence packs</b></td><td>—</td><td>—</td><td>—</td><td>10 / month</td></tr>
+<tr><td><b>Exports</b></td><td>CSV</td><td>CSV, JSON</td><td>CSV, JSON, JSONL, HTML</td><td>CSV, JSON, JSONL, HTML</td></tr>
+<tr><td><b>Seats</b></td><td>1</td><td>1</td><td>1</td><td>5</td></tr>
+<tr><td><b>Commercial use</b></td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+<tr><td><b>Support</b></td><td>Community</td><td>Community</td><td>Community</td><td>Priority, 48h</td></tr>
+<tr><td></td><td><a class="btn sm" href="#">Start free</a></td><td><a class="btn sm" href="#">Choose Starter</a></td><td><a class="btn sm pri" href="#">Choose Pro</a></td><td><a class="btn sm" href="#">Choose Studio</a></td></tr>
+</table></div>
+<div class="grid cols3" style="margin-top:20px">
+<div class="card"><h3>All-in Bundle — $59 one-time</h3><p class="mut small" style="margin:6px 0 10px">Every pack, one price. 60% off the $147 regular total. Studio caps, no subscription.</p><a class="btn sm" href="#">Buy the Bundle</a></div>
+<div class="card"><h3>Short passes</h3><p class="mut small" style="margin:6px 0 10px">Sample, Taster and Week Pro passes for a single job — no subscription, plan auto-links to your account.</p><a class="btn sm" href="#">See passes</a></div>
+<div class="card"><h3>Text-fetch credits</h3><p class="mut small" style="margin:6px 0 10px">$15 top-up = 500 credits. 1 credit per post text recovered past your plan; no text, no charge. Credits never expire.</p><a class="btn sm" href="#">How credits work</a></div>
+</div>
+<h2 style="margin:32px 0 12px">Questions</h2>
+<div class="grid cols2">
+<div class="card"><h3>Do I need an account to search?</h3><p class="mut small" style="margin-top:6px">No. Free search works signed-out. An account saves searches, packs and your plan — no licence keys to paste.</p></div>
+<div class="card"><h3>What if a post was never captured?</h3><p class="mut small" style="margin-top:6px">Then it isn't in any archive and we say so. Not found ≠ not real, and a network that didn't answer is never shown as zero.</p></div>
+</div>
+</div>
+<footer><div class="foot"><span><b>ArchiveCheck</b> <span class="mut">· Operated by Northforge Labs LLC</span></span>
+<nav><a href="#">Pricing</a><a href="#">Guides</a><a href="#">Trust</a><a href="#">Terms</a><a href="#">Privacy</a></nav></div></footer>
+</section>
+<!-- 03 CREATE ACCOUNT (sign-up placement: header + form at top) -->
+<section class="scr" id="signup">
+<header class="top"><div class="topin"><span class="logo">Archive<b>Check</b></span>
+<nav class="main"><a href="#">Pricing</a><a href="#">Guides</a><a href="#">Trust</a></nav>
+<div class="auth"><a class="btn" href="#">Sign in</a><a class="btn pri" href="#">Get started</a></div></div></header>
+<div class="wrap" style="padding-top:36px"><div class="herogrid">
+<div class="card" style="max-width:520px">
+<h1 style="font-size:26px">Create your free account</h1>
+<p class="mut small" style="margin-top:6px">Already have one? <a href="#"><b>Sign in</b></a></p>
+<label>Email</label><input type="email" value="you@example.com">
+<label>Password <span class="mut" style="font-weight:400">(8+ characters)</span></label><input type="password" value="••••••••••">
+<button class="btn pri" style="width:100%;margin-top:18px;min-height:50px">Create account</button>
+<p class="tiny mut" style="margin-top:12px">Email-only sign-up — no username. Your plan auto-links to this account; no licence keys. By continuing you agree to the <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
+</div>
+<div>
+<h2>What your account saves</h2>
+<div class="grid" style="margin-top:14px">
+<div class="card"><h3>Search history &amp; saved handles</h3><p class="mut small" style="margin-top:4px">Re-run a check in one click; see what changed since last time.</p></div>
+<div class="card"><h3>Evidence packs</h3><p class="mut small" style="margin-top:4px">Dated captures grouped for citing, kept in your account (Studio).</p></div>
+<div class="card"><h3>Your plan, automatically</h3><p class="mut small" style="margin-top:4px">Buy Starter, Pro or Studio and it applies to this account instantly — nothing to paste or activate.</p></div>
+</div>
+<div class="card" style="margin-top:16px"><h3>Free plan includes</h3><p class="mut small" style="margin-top:6px">10 captures per search · 2 networks · last 2 years · CSV export · sample report. Upgrade anytime from Pricing — your account keeps everything.</p></div>
+<p class="small mut" style="margin-top:16px">Just looking? <a href="#">Run a free search without an account →</a></p>
+</div>
+</div></div>
+<footer><div class="foot"><span><b>ArchiveCheck</b> <span class="mut">· Operated by Northforge Labs LLC</span></span>
+<nav><a href="#">Pricing</a><a href="#">Guides</a><a href="#">Trust</a><a href="#">Terms</a><a href="#">Privacy</a></nav></div></footer>
+</section>
+
+<!-- 04 DASHBOARD signed-in, admin uncapped -->
+<section class="scr" id="dashboard"><div class="shell">
+<aside class="side"><span class="logo">Archive<b>Check</b></span>
+<div class="grp">WORKSPACE</div>
+<a class="on" href="#">▦ Dashboard</a><a href="#">⌕ Search</a><a href="#">▤ Evidence packs</a><a href="#">◷ History</a>
+<div class="grp">RESEARCH</div>
+<a href="#">⚗ Research tools</a><a href="#">⇩ Exports</a>
+<div class="grp">ACCOUNT</div>
+<a href="#">◎ Account</a><a href="#">⚙ Settings</a>
+<div class="card" style="padding:14px;margin-top:20px"><b class="small">Admin</b><p class="tiny mut">Unlimited access<br>john@example.com</p></div>
+</aside>
+<div class="maincol"><div class="compactbar"><span class="logo">Archive<b>Check</b></span><span style="margin-left:auto" class="small mut">Admin · Unlimited</span><a href="#" aria-label="Account and sign out"><span class="avatar">J</span></a></div>
+<div class="row" style="justify-content:space-between"><div><h1 style="font-size:26px">Dashboard</h1>
+<p class="mut small">Welcome back, John · <span class="badge" style="background:var(--grnbg);color:var(--grn)">Admin · Unlimited</span></p></div>
+<a class="btn pri" href="#">+ New search</a></div>
+<div class="grid cols4" style="margin-top:18px">
+<div class="card kpi"><p class="l">SEARCHES (30D)</p><p class="v">47</p><p class="small mut">▲ 12 vs prior 30d</p></div>
+<div class="card kpi"><p class="l">CAPTURES FOUND</p><p class="v">3,812</p><p class="small mut">1,204 unique posts</p></div>
+<div class="card kpi"><p class="l">DELETED POSTS</p><p class="v">286</p><p class="small mut">7.5% of unique posts</p></div>
+<div class="card kpi"><p class="l">EVIDENCE PACKS</p><p class="v">9</p><p class="small mut">Unlimited (admin)</p></div>
+</div>
+<div class="grid" style="grid-template-columns:2fr 1fr;margin-top:16px" id="dashgrid">
+<div class="card"><div class="row" style="justify-content:space-between"><h3>Search activity</h3><span class="small mut">Last 14 days</span></div>
+<div class="chartwrap"><div class="yaxis" aria-hidden="true"><span>12</span><span>6</span><span>0</span></div>
+<div style="flex:1;min-width:0"><div style="display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:16px" role="img" aria-label="Bar chart: searches per day, last 14 days, peak 12">
+<script>document.write([4,6,5,8,7,10,8,6,10,9,7,11,9,12].map(h=>`<div style="flex:1;background:var(--acc);opacity:.85;border-radius:4px 4px 0 0;height:${h*9}px"></div>`).join(''))</script></div>
+<div class="xaxis"><span>Dec 1</span><span>Dec 7</span><span>Dec 14</span></div></div></div>
+<p class="tiny mut" style="margin-top:8px">Searches per day (y-axis) · broad 14-network runs included</p></div>
+<div class="card"><h3>Usage</h3>
+<p class="small" style="margin-top:12px"><b>Captures / search</b><span style="float:right">Unlimited</span></p>
+<p class="small" style="margin-top:10px"><b>Networks</b><span style="float:right">All 14</span></p>
+<p class="small" style="margin-top:10px"><b>Evidence packs</b><span style="float:right">Unlimited</span></p>
+<p class="small" style="margin-top:10px"><b>Text-fetch credits</b><span style="float:right">Unlimited</span></p>
+<p class="small" style="margin-top:10px"><b>Seats</b><span style="float:right">Unlimited</span></p>
+<p class="tiny mut" style="margin-top:12px">Admin access resolves before plan limits.</p></div>
+</div>
+<h3 style="margin:22px 0 10px">Recent searches</h3><p class="small mut swipe" style="margin-bottom:8px">Swipe table sideways to see Deleted, When and Open →</p>
+<div class="twrap"><table>
+<tr><th>Handle / query</th><th>Networks</th><th>Captures</th><th>Deleted</th><th>When</th><th></th></tr>
+<tr><td><b>@riverstone_official</b></td><td>14</td><td>128</td><td><span class="badge b-del">9 deleted</span></td><td>Today 14:02</td><td><a href="#">Open</a></td></tr>
+<tr><td><b>@citycouncilwatch</b></td><td>14</td><td>842</td><td><span class="badge b-del">37 deleted</span></td><td>Yesterday</td><td><a href="#">Open</a></td></tr>
+<tr><td><b>keyword: “restocking fee”</b></td><td>14</td><td>64</td><td><span class="badge b-unk">Status not checked</span></td><td>Dec 12</td><td><a href="#">Open</a></td></tr>
+<tr><td><b>@harborlightband</b></td><td>11 of 14 answered</td><td>203</td><td><span class="badge b-del">12 deleted</span></td><td>Dec 11</td><td><a href="#">Open</a></td></tr>
+</table></div>
+<div class="grid cols3" style="margin-top:16px">
+<div class="card"><h3>Evidence pack: Riverstone fees</h3><p class="mut small" style="margin:6px 0">14 captures · updated today</p><a href="#"><b>Open pack →</b></a></div>
+<div class="card"><h3>Evidence pack: Council statements</h3><p class="mut small" style="margin:6px 0">38 captures · updated Dec 10</p><a href="#"><b>Open pack →</b></a></div>
+<div class="card"><h3>+ New evidence pack</h3><p class="mut small" style="margin:6px 0">Group dated captures for citing or export.</p><a href="#"><b>Create →</b></a></div>
+</div>
+<footer style="margin-top:28px;border-radius:12px"><div class="foot" style="padding:16px"><span><b>ArchiveCheck</b> <span class="mut">· Operated by Northforge Labs LLC</span></span>
+<nav><a href="#">Pricing</a><a href="#">Guides</a><a href="#">Trust</a><a href="#">Terms</a><a href="#">Privacy</a></nav></div></footer>
+</div></div>
+<nav class="botnav"><a class="on" href="#">▦<br>Dashboard</a><a href="#">⌕<br>Search</a><a href="#">▤<br>Evidence</a><a href="#">◎<br>Account</a></nav>
+</section>
+<!-- 05 RESULTS signed-in -->
+<section class="scr" id="results"><div class="shell">
+<aside class="side"><span class="logo">Archive<b>Check</b></span>
+<div class="grp">WORKSPACE</div>
+<a href="#">▦ Dashboard</a><a class="on" href="#">⌕ Search</a><a href="#">▤ Evidence packs</a><a href="#">◷ History</a>
+<div class="grp">RESEARCH</div><a href="#">⚗ Research tools</a><a href="#">⇩ Exports</a>
+<div class="grp">ACCOUNT</div><a href="#">◎ Account</a><a href="#">⚙ Settings</a>
+<div class="card" style="padding:14px;margin-top:20px"><b class="small">Admin</b><p class="tiny mut">Unlimited access</p></div>
+</aside>
+<div class="maincol"><div class="compactbar"><span class="logo">Archive<b>Check</b></span><span style="margin-left:auto" class="small mut">Admin · Unlimited</span><a href="#" aria-label="Account and sign out"><span class="avatar">J</span></a></div>
+<div class="row" style="justify-content:space-between"><h1 style="font-size:26px">Search results</h1>
+<span class="badge" style="background:var(--grnbg);color:var(--grn)">Admin · Unlimited</span></div>
+<div class="card" style="margin-top:14px">
+<div class="seg"><span class="on">Handle</span><span>Post URL</span><span>Keyword</span></div>
+<div class="grid" style="grid-template-columns:2fr 1fr 1fr;gap:12px" id="searchgrid">
+<div><label>Handle / username</label><input value="riverstone_official"></div>
+<div><label>Network</label><select><option>All 14 networks</option><option>X only</option></select></div>
+<div><label>Date range</label><select><option>All years</option><option>Last 2 years</option></select></div>
+</div>
+<div class="row" style="margin-top:14px"><button class="btn pri">Search archive</button>
+<span class="small mut">Every source checked automatically — no source to pick.</span></div>
+</div>
+<div class="card" style="margin-top:16px;border-left:4px solid #d9a400">
+<b>Partial results:</b> <span class="mut">11 of 14 networks answered. TikTok, Twitch and Medium didn't answer — that's not zero results.</span>
+<a href="#"><b>Retry those 3</b></a></div>
+<div class="row" style="margin:18px 0 4px;justify-content:space-between">
+<div class="row"><b>128 captures · 41 unique posts</b><span class="badge b-del">9 deleted</span><span class="badge b-live">28 live</span><span class="badge b-unk">4 unknown</span></div>
+<label style="margin:0;font-weight:600" class="small"><input type="checkbox" checked style="width:auto;min-height:0"> Group by unique post</label></div>
+<div class="seg" style="margin:10px 0"><span class="on">All</span><span>Deleted</span><span>Live</span><span>Unknown</span></div>
+<div class="grid" style="grid-template-columns:2fr 1fr;gap:16px;align-items:start" id="resgrid">
+<div class="card" style="padding-top:6px">
+<div class="post"><div class="meta"><b>2024-03-01</b><span>X · @riverstone_official</span><span class="badge b-del">Deleted</span><span>3 captures</span></div>
+<p style="margin-top:6px">“We never charged a restocking fee and we never will.”</p>
+<div class="row" style="margin-top:8px"><a class="btn sm" href="#">View snapshot</a><a class="btn sm" href="#">+ Evidence</a><span class="tiny mut">First captured 2024-03-02 · last seen live 2024-05-11</span></div></div>
+<div class="post"><div class="meta"><b>2023-11-18</b><span>Instagram · @riverstone_official</span><span class="badge b-live">Still live</span><span>2 captures</span></div>
+<p style="margin-top:6px">“New returns policy starts January — details in bio.”</p>
+<div class="row" style="margin-top:8px"><a class="btn sm" href="#">View snapshot</a><a class="btn sm" href="#">+ Evidence</a><span class="tiny mut">Captured 2023-11-19</span></div></div>
+<div class="post"><div class="meta"><b>2023-06-04</b><span>Reddit · u/riverstone_official</span><span class="badge b-del">Deleted</span><span>1 capture</span></div>
+<p style="margin-top:6px">“AMA: ask us anything about the fee change and the new warehouse…”</p>
+<div class="row" style="margin-top:8px"><a class="btn sm" href="#">View snapshot</a><a class="btn sm" href="#">+ Evidence</a><span class="tiny mut">Captured 2023-06-05</span></div></div>
+<div class="post"><div class="meta"><b>2022-09-27</b><span>X · @riverstone_official</span><span class="badge b-unk">Status unknown</span><span>5 captures</span></div>
+<p style="margin-top:6px">“Policy update thread (1/6): what changes, what doesn't…”</p>
+<div class="row" style="margin-top:8px"><a class="btn sm" href="#">View snapshot</a><a class="btn sm" href="#">+ Evidence</a><span class="tiny mut">Live check didn't answer — not counted as deleted</span></div></div>
+<div class="row" style="justify-content:space-between;margin-top:12px"><span class="small mut">Showing 4 of 41 unique posts</span><a class="btn sm" href="#">Load more</a></div>
+</div>
+<div>
+<div class="card"><h3>Coverage by network</h3>
+<table style="margin-top:8px">
+<tr><th>Network</th><th>Captures</th><th>Deleted</th></tr>
+<tr><td>X</td><td>54</td><td>5</td></tr><tr><td>Instagram</td><td>31</td><td>2</td></tr>
+<tr><td>Reddit</td><td>22</td><td>2</td></tr><tr><td>Facebook</td><td>12</td><td>0</td></tr>
+<tr><td>YouTube</td><td>9</td><td>0</td></tr>
+<tr><td>LinkedIn</td><td>0</td><td>0</td></tr><tr><td>Threads</td><td>0</td><td>0</td></tr>
+<tr><td>Bluesky</td><td>0</td><td>0</td></tr><tr><td>Mastodon</td><td>0</td><td>0</td></tr>
+<tr><td>Pinterest</td><td>0</td><td>0</td></tr><tr><td>Tumblr</td><td>0</td><td>0</td></tr>
+<tr><td>TikTok</td><td colspan="2"><span class="badge b-unk">Didn't answer</span></td></tr>
+<tr><td>Twitch</td><td colspan="2"><span class="badge b-unk">Didn't answer</span></td></tr>
+<tr><td>Medium</td><td colspan="2"><span class="badge b-unk">Didn't answer</span></td></tr>
+</table><p class="tiny mut" style="margin-top:8px">All 14 networks named: 11 answered (6 with no captures), 3 didn't answer.</p></div>
+<div class="card" style="margin-top:16px"><h3>Export</h3>
+<p class="mut small" style="margin:6px 0 10px">CSV, JSON, JSONL or HTML with dates and snapshot links.</p>
+<a class="btn sm" href="#">Export results</a></div>
+</div></div>
+<footer style="margin-top:28px;border-radius:12px"><div class="foot" style="padding:16px"><span><b>ArchiveCheck</b> <span class="mut">· Operated by Northforge Labs LLC</span></span>
+<nav><a href="#">Pricing</a><a href="#">Guides</a><a href="#">Trust</a><a href="#">Terms</a><a href="#">Privacy</a></nav></div></footer>
+</div></div>
+<nav class="botnav"><a href="#">▦<br>Dashboard</a><a class="on" href="#">⌕<br>Search</a><a href="#">▤<br>Evidence</a><a href="#">◎<br>Account</a></nav>
+</section>
+
+<!-- 06 STATES -->
+<section class="scr" id="states">
+<header class="top"><div class="topin"><span class="logo">Archive<b>Check</b></span>
+<nav class="main"><a href="#">Pricing</a><a href="#">Guides</a><a href="#">Trust</a></nav>
+<div class="auth"><a class="btn" href="#">Sign in</a><a class="btn pri" href="#">Get started</a></div></div></header>
+<div class="wrap" style="padding-top:32px">
+<h1 style="font-size:28px">States — same components, distinct meanings</h1>
+<p class="mut" style="margin:8px 0 20px">Loading ≠ signed-out · didn't-answer ≠ 0 · unknown ≠ deleted · locked ≠ error.</p>
+<div class="grid cols2">
+<div class="card"><span class="badge b-gry">LOADING</span><h3 style="margin-top:10px">Searching 14 networks…</h3>
+<p class="mut small">Results appear as each network answers. Broad runs can take a few minutes.</p>
+<div class="skel" style="width:82%"></div><div class="skel" style="width:64%"></div><div class="skel" style="width:74%"></div>
+<p class="small"><b>9 of 14 answered</b> <span class="mut">· 23 captures so far</span></p></div>
+<div class="card"><span class="badge b-gry">EMPTY</span><h3 style="margin-top:10px">No captures found for @newhandle2026</h3>
+<p class="mut small" style="margin:6px 0 12px">All 14 networks answered; nothing was captured. That doesn't prove the account never posted.</p>
+<div class="row"><a class="btn sm" href="#">Widen date range</a><a class="btn sm" href="#">Search by post URL</a></div></div>
+<div class="card"><span class="badge b-unk">PARTIAL</span><h3 style="margin-top:10px">11 of 14 networks answered</h3>
+<p class="mut small" style="margin:6px 0 12px">TikTok, Twitch and Medium didn't answer. Their results are unknown — not zero.</p>
+<a class="btn sm" href="#">Retry those 3</a></div>
+<div class="card"><span class="badge b-del">ERROR</span><h3 style="margin-top:10px">Search couldn't start</h3>
+<p class="mut small" style="margin:6px 0 12px">The bot check didn't complete. Your search is kept — nothing was charged or counted.</p>
+<a class="btn sm pri" href="#">Try again</a></div>
+<div class="card"><span class="badge b-unk">LOCKED — FREE PLAN</span><h3 style="margin-top:10px">118 more captures on 12 more networks</h3>
+<p class="mut small" style="margin:6px 0 12px">Free shows 10 captures on 2 networks. Pro shows all 14 networks and keyword search.</p>
+<div class="row"><a class="btn sm pri" href="#">See plans</a><a class="btn sm" href="#">Create free account</a></div></div>
+<div class="card"><span class="badge" style="background:var(--grnbg);color:var(--grn)">ADMIN</span><h3 style="margin-top:10px">Unlimited</h3>
+<p class="mut small" style="margin:6px 0">Captures, networks, evidence packs and credits show as Unlimited. No caps, no upgrade prompts, no “no plan” copy — admin resolves before plan limits.</p></div>
+</div></div>
+<footer><div class="foot"><span><b>ArchiveCheck</b> <span class="mut">· Operated by Northforge Labs LLC</span></span>
+<nav><a href="#">Pricing</a><a href="#">Guides</a><a href="#">Trust</a><a href="#">Terms</a><a href="#">Privacy</a></nav></div></footer>
+</section>
+<script>
+const s=new URLSearchParams(location.search).get('screen')||'home';
+document.getElementById(s).classList.add('on');
+document.title='ArchiveCheck v5 — '+s;
+if(innerWidth<900){['dashgrid','resgrid','searchgrid'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.gridTemplateColumns='1fr'})}
+</script></body></html>

@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Auth options — Cloudflare-native vs Clerk (research, 2026-11-26)
 
 **Date:** 2026-11-26. **Status:** research only — no code changed, no

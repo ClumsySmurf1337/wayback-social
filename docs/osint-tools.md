@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # OSINT research tools — web UI (issue #13 follow-up, 2026-11-27)
 
 The subdomain routing (issue #13) already sent each host to the right

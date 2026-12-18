@@ -7,10 +7,11 @@
 // CDX-array shape, source tagged client-side as "live"; timestamp =
 // post creation time (NOT an archive capture — UI labels it).
 // Verified live 2026-12-14: bsky feed + mastodon statuses ~1s.
-import { resolveTier, clampLimit, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
+import { resolveTier, clampLimit, clampFromDate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
 import { verifyTurnstile } from "../_lib/turnstile.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
+import { isBlockedHost } from "../_lib/host-guard.js";
 
 const FETCH_TIMEOUT_MS = 12_000;
 const CDX_HEADER = ["urlkey", "timestamp", "original", "mimetype",
@@ -86,7 +87,9 @@ export function arcticRows(data) {
 export function mastodonTarget(handle) {
   const m = /^@?([^@\s]+)(?:@([a-z0-9.-]+\.[a-z]{2,}))?$/i.exec(handle || "");
   if (!m) return null;
-  return { user: m[1], instance: (m[2] || "mastodon.social").toLowerCase() };
+  const instance = (m[2] || "mastodon.social").toLowerCase();
+  if (isBlockedHost(instance)) return null;
+  return { user: m[1], instance };
 }
 export function rssUrl(network, handle) {
   const h = encodeURIComponent(handle);
@@ -167,6 +170,19 @@ export async function onRequest(context) {
       "The ArchiveCheck index didn't answer — try again",
       e && e.name === "AbortError" ? 504 : 502);
   }
+  // Date range (#116): live rows obey from/to like archived rows —
+  // a 2020 range must not show today's posts. Free clamp applies.
+  let from = params.get("from") || "";
+  const to = params.get("to") || "";
+  if ((from && !/^\d{8}$/.test(from)) || (to && !/^\d{8}$/.test(to))) {
+    return jsonError(request, "from/to must be YYYYMMDD", 400);
+  }
+  from = clampFromDate(tierInfo.tier, from);
+  rows = rows.filter((r) => {
+    const d = String(r[1] || "").slice(0, 8);
+    if (!/^\d{8}$/.test(d)) return !(from || to);
+    return !(from && d < from) && !(to && d > to);
+  });
   rows = rows.slice(0, limit);
   const gate = await broadGate(env, request, rows.length);
   rows = rows.slice(0, gate.allowRows);

@@ -64,7 +64,19 @@ const STRIPE_API = "https://api.stripe.com/v1/billing_portal/sessions";
 // active + default, invoice history + payment methods + customer
 // update (email, name) on, subscription cancel off (one-time packs).
 const TEST_PORTAL_CONFIGURATION = "bpc_1UgEQNGnFHTsoY17wW8AIubt";
-const RETURN_URL = "https://app.deletedproof.northforgelabs.dev/dashboard.html";
+const RETURN_URL = "https://deletedproof.northforgelabs.dev/dashboard.html";
+const BRAND_HOSTS = new Set(["archivecheck.northforgelabs.dev",
+  "deletedproof.northforgelabs.dev", "handlehistory.northforgelabs.dev",
+  "posttrace.northforgelabs.dev", "pastproof.northforgelabs.dev"]);
+// Return to the brand host the buyer came from (allowlisted only,
+// never a caller-supplied URL), so brand/session context survives.
+function returnUrlFor(request) {
+  try {
+    const host = new URL(request.url).hostname.toLowerCase();
+    if (BRAND_HOSTS.has(host)) return `https://${host}/dashboard.html`;
+  } catch (e) {}
+  return RETURN_URL;
+}
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -169,7 +181,7 @@ export async function onRequest(context) {
     }
     const params = new URLSearchParams({
       customer: customerId,
-      return_url: RETURN_URL,
+      return_url: returnUrlFor(request),
     });
     // The hardcoded fallback config is TEST-mode only — never send
     // it with a live key (Stripe would reject the session).
@@ -200,7 +212,7 @@ export async function onRequest(context) {
     }
     return json({
       portal_url: session.url,
-      return_url: RETURN_URL,
+      return_url: returnUrlFor(request),
       note: "Portal sessions expire 5 minutes after creation if unused (1 hour after first activity) — open the URL promptly, in a new tab or a full redirect (not an iframe).",
     });
   } catch (e) {

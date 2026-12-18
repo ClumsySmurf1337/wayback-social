@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Track S — new issues: drafts + filing record (2026-11-27)
 
 Missed-work sweep (Worker A: chat sweep, 57 user messages, 48 items;

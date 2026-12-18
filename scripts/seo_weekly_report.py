@@ -8,7 +8,7 @@ Usage:
   python3 scripts/seo_weekly_report.py --out docs/seo-report-2026-12-12.md
   python3 scripts/seo_weekly_report.py --stdout
 
-Defaults: --base https://deletedproof.northforgelabs.dev and
+Defaults: --base https://archivecheck.northforgelabs.dev and
 --out docs/seo-report-YYYY-MM-DD.md (today, under the repo root).
 --stdout prints the report instead of writing a file (combine with
 an explicit --out to do both). Exit code mirrors seo_check.py:
@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from seo_check import check, check_pages, fetch  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_BASE = "https://deletedproof.northforgelabs.dev"
+DEFAULT_BASE = "https://archivecheck.northforgelabs.dev"
 STALE_DAYS = 14
 
 MANUAL_CHECKLIST = (

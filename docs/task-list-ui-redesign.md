@@ -1,3 +1,5 @@
+> SUPERSEDED? (2026-12-15 docs hygiene): likely overtaken by later canon/events — verify before use, do not treat as current. See README.md index.
+
 # Big UI redesign — task list
 
 Goal: one design system across all 5 brands (ArchiveCheck apex,

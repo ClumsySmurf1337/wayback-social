@@ -37,9 +37,66 @@ launch:
   # no backend buyer count, and the 90 days start at launch, so a
   # live timer would be invented. The plain-words end condition is
   # the honest version until checkout + sales counting exist.
-  note: "Launch pricing — early-bird offer for our first buyers: launch prices end after the first 90 days or the first 500 buyers, whichever comes first — then regular prices apply."
+  note: "Launch pricing — early-bird offer for our first buyers: launch prices end 90 days after launch or after the first 500 buyers, whichever comes first — then the regular prices shown apply."
+  days: 90
+  buyers: 500
+  started_on: ""
   topup_price: 15
   topup_credits: 500
+
+# Trial + passes (#34). price_cents 0 = free trial. once_per_account
+# passes never reset, even if refunded/revoked.
+passes:
+  trial:
+    tier: "starter"
+    days: 7
+    reports: 0
+    once_per_account: true
+    price_cents: 0
+  sample:
+    tier: "starter"
+    days: 1
+    reports: 1
+    once_per_account: true
+    price_cents: 50
+  taster:
+    tier: "starter"
+    days: 7
+    reports: 1
+    once_per_account: true
+    price_cents: 100
+  week_pro:
+    tier: "pro"
+    days: 7
+    reports: 1
+    once_per_account: false
+    price_cents: 500
+
+# Cloud-saved evidence packs: monthly upload quota + retention.
+cloud_packs:
+  max_mb: 10
+  quota_monthly:
+    free: 5
+    starter: 20
+    pro: 50
+    studio: 100
+  retention_days:
+    free: 30
+    starter: 365
+    pro: 365
+    studio: 365
+
+# Free-tier date-range gate (wider/all-time is Starter+).
+free_date_range_years: 2
+
+# Proxy-hit rate limits per hour (#123: anonymous covers at
+# least two broad all-networks searches, ~150-250 hits each).
+rate_limits_per_hour:
+  anonymous: 600
+  free: 1200
+  starter: 3000
+  pro: 10000
+  studio: 30000
 
 fees:
   paddle:
@@ -74,7 +131,7 @@ tiers:
       archive_fallbacks: true
       evidence_pack: false
       commercial_use: false
-      support: "Community"
+      support: "Email support"
   starter:
     name: "Starter"
     launch: 9
@@ -102,7 +159,7 @@ tiers:
       archive_fallbacks: true
       evidence_pack: false
       commercial_use: false
-      support: "Community"
+      support: "Email support"
   pro:
     name: "Pro Pack"
     launch: 19
@@ -130,7 +187,7 @@ tiers:
       archive_fallbacks: true
       evidence_pack: false
       commercial_use: false
-      support: "Community"
+      support: "Email support"
   studio:
     name: "Studio"
     launch: 49
@@ -158,7 +215,7 @@ tiers:
       archive_fallbacks: true
       evidence_pack: true
       commercial_use: true
-      support: "Priority (human inbox, 48h)"
+      support: "Priority email support"
   bundle:
     name: "All-in Bundle"
     launch: 59
@@ -183,4 +240,4 @@ tiers:
       archive_fallbacks: true
       evidence_pack: true
       commercial_use: true
-      support: "Priority (human inbox, 48h)"
+      support: "Priority email support"

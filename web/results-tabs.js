@@ -12,6 +12,11 @@
 (function () {
   "use strict";
   var lastTotal = 0, lastShown = 0, activeTab = "all", inFinish = false;
+  // Deleted-tab live check (#117): Starter+ main search checks the
+  // newest LIVE_CHECK_TOP unique posts so Deleted/Live populate
+  // without running diff. State: idle|checking|done|unavailable.
+  var LIVE_CHECK_TOP = 25;
+  var liveCheckState = "idle", liveCheckGen = 0, liveCheckedCount = 0;
   var activeFacets = { network: null, status: null, year: null };
 
   // --- pure helpers (unit-tested in results-tabs.test.js) ---
@@ -80,6 +85,7 @@
   // before fetching; renderTabs() also resets the active tab.
   function clearResults() {
     lastTotal = 0; lastShown = 0; activeTab = "all";
+    liveCheckGen += 1; liveCheckState = "idle"; liveCheckedCount = 0;
     activeFacets = { network: null, status: null, year: null };
     ["results-tabs", "facet-chips", "locked-stack"].forEach(function (id) {
       var el = $(id); if (el) { el.innerHTML = ""; el.hidden = true; }
@@ -234,11 +240,15 @@
       note.textContent =
         tab === "deleted" && t === "free"
           ? "Deleted-post check is a Starter feature — the count is checked live, never guessed."
-          : (tab === "deleted" || tab === "live") && c.unknown === c.all && c.all
-            ? "Live/deleted status hasn't been checked for these captures yet — run the deleted-diff on Research tools."
-            : list.length && !visible.length
-              ? "No shown captures match these filters."
-              : "";
+          : (tab === "deleted" || tab === "live") && liveCheckState === "checking"
+            ? "Checking the newest " + LIVE_CHECK_TOP + " unique posts live…"
+            : (tab === "deleted" || tab === "live") && liveCheckState === "done"
+              ? "Checked the newest " + liveCheckedCount + " unique post(s) live; older captures are not checked (unknown is never counted as deleted). Run deleted diff on Research tools for a deeper check."
+              : (tab === "deleted" || tab === "live") && c.unknown === c.all && c.all
+                ? "Live/deleted status hasn't been checked for these captures — run a single-network search (Starter+ checks automatically) or the deleted-diff on Research tools."
+                : list.length && !visible.length
+                  ? "No shown captures match these filters."
+                  : "";
     }
     document.querySelectorAll("#results-tabs button").forEach(function (b) {
       b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false");
@@ -260,10 +270,14 @@
     var nets = {};
     list.forEach(function (r) { if (r.dataset.network) nets[r.dataset.network] = true; });
     var t = tier();
+    var broadOnly = hasBroad && !list.length;
     var defs = [
       ["all", "All (" + (list.length || lastShown) + ")"],
-      ["deleted", "Deleted" + (t === "free" ? " 🔒" : " (" + c.deleted + ")")],
-      ["live", "Live (" + c.live + ")"],
+      ["deleted", "Deleted" + (t === "free" ? " 🔒"
+        : broadOnly ? " (not checked)"
+        : liveCheckState === "checking" ? " (checking…)"
+        : " (" + c.deleted + ")")],
+      ["live", "Live" + (broadOnly ? " (not checked)" : " (" + c.live + ")")],
       ["network", "By network (" + Math.max(Object.keys(nets).length, hasBroad ? 1 : 0) + ")"],
     ];
     bar.hidden = false;
@@ -287,6 +301,50 @@
     applyTab(hasBroad && !list.length ? "network" : activeTab);
   }
 
+  // Live-check the newest unique posts among shown rows (#117).
+  // Paid only (server gate in /api/live-check is authoritative);
+  // free keeps the locked tab. Verdicts land on dataset.status +
+  // the status cell; unknown stays unknown, never deleted.
+  function maybeLiveCheck() {
+    var list = rows();
+    if (!list.length || tier() === "free" ||
+        !(typeof window !== "undefined" && window.WS_LIVE_CHECK)) {
+      liveCheckState = "idle"; return;
+    }
+    var seen = {}, urls = [];
+    list.forEach(function (tr) {
+      var a = tr.querySelector && tr.querySelector("td:nth-child(2) a");
+      var u = a && a.getAttribute("href");
+      if (u && /^https?:\/\//.test(u) && !seen[u] &&
+          urls.length < LIVE_CHECK_TOP) { seen[u] = 1; urls.push(u); }
+    });
+    if (!urls.length) { liveCheckState = "idle"; return; }
+    var gen = ++liveCheckGen;
+    liveCheckState = "checking"; liveCheckedCount = urls.length;
+    renderTabs();
+    window.WS_LIVE_CHECK.checkLive(urls).then(function (verdicts) {
+      if (gen !== liveCheckGen) return; // newer search owns the DOM
+      rows().forEach(function (tr) {
+        var a = tr.querySelector && tr.querySelector("td:nth-child(2) a");
+        var u = a && a.getAttribute("href");
+        var v = u && verdicts.get(u);
+        if (!v || !v.live_verdict || v.live_verdict === "unknown") return;
+        tr.dataset.status = v.live_verdict;
+        var cell = tr.querySelector && tr.querySelector("td:nth-child(4)");
+        if (cell) cell.innerHTML = v.live_verdict === "deleted"
+          ? '<span class="badge rounded-pill text-bg-danger">No longer live — preserved copy</span>'
+          : "Live";
+      });
+      liveCheckState = "done";
+      renderTabs();
+    }).catch(function () {
+      if (gen !== liveCheckGen) return;
+      liveCheckState = "unavailable"; renderTabs();
+    });
+  }
+  api.maybeLiveCheck = maybeLiveCheck;
+  api.LIVE_CHECK_TOP = LIVE_CHECK_TOP;
+
   // --- seams: learn total/shown, refresh tabs after each render ---
   if (typeof finishSearch === "function") {
     var origFinish = finishSearch;
@@ -296,6 +354,7 @@
       inFinish = true;
       try { origFinish(r, rs, limit, meta); } finally { inFinish = false; }
       renderTabs();
+      maybeLiveCheck();
     };
   }
   if (typeof renderRows === "function") {

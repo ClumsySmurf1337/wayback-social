@@ -137,3 +137,74 @@ def test_free_limit_matches_pricing_yaml():
     m = re.search(r"FREE_LIMIT:\s*(\d+)", cfg)
     assert m, "FREE_LIMIT missing from web/config.js"
     assert int(m.group(1)) == _load()["tiers"]["free"]["caps"]["archive_limit"]
+
+
+def test_passes_cloud_rate_date_match_yaml():
+    """#119: Function constants that cannot import generated code
+    must still match pricing.yaml — drift fails here."""
+    data = _load()
+    passes_js = (ROOT / "functions/_lib/passes.js").read_text()
+    for kind, spec in data["passes"].items():
+        m = re.search(
+            kind + r':\s*\{\s*tier: "(\w+)",\s*durationSeconds: ([^,]+),'
+            r'\s*reports: (\d+), oncePerAccount: (true|false),'
+            r'\s*priceCents: (\d+)', passes_js)
+        assert m, f"PASS_DEFS missing {kind}"
+        tier, dur, reports, once, cents = m.groups()
+        assert tier == spec["tier"]
+        days = eval(dur.replace("86400", "1"))  # "7 * 1" or "86400"->1
+        assert days == spec["days"], (kind, dur)
+        assert int(reports) == spec["reports"]
+        assert (once == "true") == spec["once_per_account"]
+        assert int(cents) == spec["price_cents"]
+
+    upload_js = (ROOT / "functions/api/packs-upload.js").read_text()
+    quota = dict(re.findall(
+        r"PACK_QUOTA_MONTHLY = \{([^}]*)\}", upload_js)[0]
+        and re.findall(r"(\w+): (\d+)",
+                       re.search(r"PACK_QUOTA_MONTHLY = \{([^}]*)\}",
+                                 upload_js).group(1)))
+    assert {k: int(v) for k, v in quota.items()} == \
+        data["cloud_packs"]["quota_monthly"]
+    retention = {k: int(v) for k, v in re.findall(
+        r"(\w+): (\d+)",
+        re.search(r"RETENTION_DAYS = \{([^}]*)\}", upload_js).group(1))}
+    assert retention == data["cloud_packs"]["retention_days"]
+    assert f"MAX_PACK_BYTES = {data['cloud_packs']['max_mb']} * 1024 * 1024" \
+        in upload_js
+
+    rate_js = (ROOT / "functions/_lib/rate-limit.js").read_text()
+    rates = {k: int(v) for k, v in re.findall(
+        r"(\w+): (\d+)",
+        re.search(r"RATE_LIMITS_PER_HOUR = \{([^}]*)\}", rate_js).group(1))}
+    assert rates == data["rate_limits_per_hour"]
+    # #123: anonymous covers two broad searches (~250 hits each).
+    assert rates["anonymous"] >= 500
+
+    tier_js = (ROOT / "functions/_lib/tier.js").read_text()
+    assert f"FREE_RANGE_YEARS = {data['free_date_range_years']}" in tier_js
+
+    # Generated config carries the same blocks.
+    cfg = (ROOT / "web/config.js").read_text()
+    for marker in ("PASSES:", "CLOUD_PACKS:", "RATE_LIMITS_PER_HOUR:",
+                   "LAUNCH_END:", "FREE_DATE_RANGE_YEARS:"):
+        assert marker in cfg
+    assert plans.PASSES == data["passes"]
+    assert plans.CLOUD_PACKS == data["cloud_packs"]
+    assert plans.RATE_LIMITS_PER_HOUR == data["rate_limits_per_hour"]
+    assert plans.LAUNCH_END["days"] == data["launch"]["days"] == 90
+    assert plans.LAUNCH_END["buyers"] == data["launch"]["buyers"] == 500
+
+
+def test_support_claims_match_reality():
+    """#121: no Community forum, no 48h SLA claim in the chart."""
+    data = _load()
+    for tier in data["tiers"].values():
+        support = tier["features"]["support"]
+        assert "Community" not in support
+        assert "48h" not in support
+    terms = (ROOT / "web/terms.html").read_text()
+    assert "Priority email support" in terms or \
+        "priority email support" in terms
+    assert "Commercial use" in terms
+    assert "no community forum" in terms

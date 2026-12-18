@@ -248,6 +248,8 @@ async function testProdGuard() {
   const dom = makeDom(["auth-area"]);
   const Ui = loadUi(dom);
   const opts = Ui._clerkOptions();
+  // No branding.js loaded: fallback is the main brand, ArchiveCheck
+  // (archivecheck host + preview), not DeletedProof.
   check("clerk sign-in title carries brand",
     opts.localization.signIn.start.title === "Sign in to ArchiveCheck",
     opts.localization.signIn.start.title);
@@ -333,10 +335,10 @@ async function testProdGuard() {
   const Ui = loadUi(dom, { location: loc });
   check("alias detected", Ui._isProdAlias() === true);
   check("alias canonical url", Ui._canonicalUrl() ===
-    "https://deletedproof.northforgelabs.dev/dashboard.html", Ui._canonicalUrl());
+    "https://archivecheck.northforgelabs.dev/dashboard.html", Ui._canonicalUrl());
   Ui.openSignIn();
   check("alias sign-in redirects canonical", loc.href ===
-    "https://deletedproof.northforgelabs.dev/dashboard.html", loc.href);
+    "https://archivecheck.northforgelabs.dev/dashboard.html", loc.href);
   check("alias no error banner",
     dom.els["auth-area"].textContent.indexOf("couldn't") === -1,
     dom.els["auth-area"].textContent);
@@ -434,7 +436,29 @@ async function testProdGuard() {
     check("signOut calls core exactly once", calls === 1, String(calls));
     A.signOut = orig;
   });
-})().then(function () { return testUiBundleLoads(); }).then(testProdGuard).then(function () {
+})().then(function () {
+  /* --- Gate must not navigate mid-sign-out (#145): signed-out
+   * dashboard normally redirects home, but while signingOut the
+   * gate stays put so Clerk's teardown is not aborted by unload;
+   * the wrapper then does the single replace("/"). --- */
+  const dom = makeDom(["auth-area"]);
+  dom.querySelectorAll = function () { return []; };
+  dom.documentElement = { setAttribute: function () {} };
+  let replaced = null;
+  const Ui = loadUi(dom, { location: {
+    hostname: "app.deletedproof.northforgelabs.dev", pathname: "/dashboard.html",
+    search: "", href: "", replace: function (u) { replaced = u; },
+  } });
+  replaced = null; // boot-time unconfigured gate may have redirected
+  const origState = A._state;
+  A._state = function () { return { status: "signed-out", user: null, signingOut: true }; };
+  Ui.applyAuthGate();
+  check("gate: no redirect while signingOut", replaced === null, String(replaced));
+  A._state = function () { return { status: "signed-out", user: null, signingOut: false }; };
+  Ui.applyAuthGate();
+  check("gate: signed-out dashboard redirects home after sign-out", replaced === "/", String(replaced));
+  A._state = origState;
+}).then(function () { return testUiBundleLoads(); }).then(testProdGuard).then(function () {
   if (failed > 0) { console.log("\n" + failed + " auth-ui check(s) failed."); process.exit(1); }
   console.log("\nAll auth-ui checks passed.");
 }).catch(function (e) {

@@ -40,10 +40,10 @@ async function main() {
       AQ.patternsFor("instagram"), ["instagram.com/{id}/*"]);
     check("archiveLink(arquivo) own-domain viewer",
       AQ.archiveLink("arquivo", "20230101120000", "https://twitter.com/jack/status/1"),
-      "https://deletedproof.northforgelabs.dev/api/snapshot?s=2&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
+      "https://archivecheck.northforgelabs.dev/api/snapshot?s=2&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
     check("archiveLink(wayback) own-domain viewer",
       AQ.archiveLink("wayback", "20230101120000", "https://twitter.com/jack/status/1"),
-      "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
+      "https://archivecheck.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
     check("source selector defaults to Wayback",
       ctx.els["source"].value, "wayback");
   }

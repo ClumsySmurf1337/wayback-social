@@ -34,7 +34,7 @@
 import { keyHash } from "../../_lib/dp2.js";
 import { verifyLicenceKey } from "../../_lib/verify-key.js";
 import {
-  FETCH_TEXT_INCLUDED, creditBalance, insertCredit,
+  FETCH_TEXT_INCLUDED, creditBalance, debitCredits,
   spendableDebit, syncCreditsMetadata,
 } from "../../_lib/credits.js";
 import { SUSPENDED_ERROR, suspensionForKey } from "../../_lib/suspension.js";
@@ -112,12 +112,22 @@ async function handlePost(request, env) {
         : "no credits to spend — the excess was not debited",
     });
   }
-  // Idempotency first: a retried POST returns the current balance
-  // without debiting again (same claim pattern as evidence-usage).
-  const inserted = await insertCredit(env.DB, {
-    clerkUserId, email: row.email, delta: -debit, kind: "spend",
-    ref: idem, note: `text-fetch run: ${fetched} fetched, ${included} included, ${excess} excess`,
-  });
+  // Atomic debit: balance check inside the INSERT, so concurrent
+  // spends cannot both pass and drive the balance negative. On
+  // insufficient (a racer spent first) recompute the clamped
+  // debit from the fresh balance and retry once.
+  let attempt = { debit, shortfall };
+  let inserted = null;
+  for (let i = 0; i < 2; i++) {
+    inserted = await debitCredits(env.DB, {
+      clerkUserId, email: row.email, amount: attempt.debit, kind: "spend",
+      ref: idem, note: `text-fetch run: ${fetched} fetched, ${included} included, ${excess} excess`,
+    });
+    if (inserted.inserted || inserted.duplicate) break;
+    const fresh = await creditBalance(env.DB, clerkUserId, row.email);
+    attempt = spendableDebit(fetched, included, fresh);
+    if (attempt.debit === 0) break;
+  }
   const balance = await creditBalance(env.DB, clerkUserId, row.email);
   if (!inserted.inserted) {
     return json({
@@ -131,8 +141,8 @@ async function handlePost(request, env) {
     if (!sync.ok) console.warn(`[credits-spend] metadata mirror not updated: ${sync.reason}`);
   }
   return json({
-    ok: true, debited: debit, balance, included, fetched,
-    excess, shortfall, duplicate: false, source: "server",
+    ok: true, debited: attempt.debit, balance, included, fetched,
+    excess, shortfall: attempt.shortfall, duplicate: false, source: "server",
   });
 }
 

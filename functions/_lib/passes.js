@@ -212,6 +212,9 @@ export async function grantPass(db, { kind, clerkUserId, email, sessionId, payme
   if (!k || !PAID_PASS_KINDS.includes(k)) {
     throw new Error(`grantPass: not a paid pass kind: ${kind}`);
   }
+  if (!clerkUserId && !cleanEmail(email)) {
+    throw new Error("grantPass: no account email or clerk id — pass would be unclaimable");
+  }
   if (sessionId) {
     let existing = null;
     try {

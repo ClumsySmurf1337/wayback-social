@@ -27,6 +27,7 @@
 // callers get an honest 403 with tier + required_tier for the UI.
 import { resolveTier, tierGate } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
+import { isFetchableUrl } from "../_lib/host-guard.js";
 
 const MAX_URLS = 25;
 const FETCH_TIMEOUT_MS = 10_000;
@@ -85,19 +86,32 @@ async function checkOne(url) {
   } catch (e) {
     return base;
   }
+  if (!isFetchableUrl(parsed)) return base; // private/metadata: unknown, never fetched
   let status = 0;
   let finalUrl = url;
+  // Manual redirects: every hop is re-validated, so a public URL
+  // cannot bounce the check into an internal address.
+  const fetchChecked = async (method) => {
+    let target = url;
+    for (let hop = 0; hop <= 5; hop++) {
+      const res = await fetchWithTimeout(target,
+        { method, headers: HEADERS, redirect: "manual" });
+      if (![301, 302, 303, 307, 308].includes(res.status)) {
+        return { status: res.status, finalUrl: res.url || target };
+      }
+      const loc = res.headers.get("location");
+      if (!loc || hop === 5) return { status: res.status, finalUrl: target };
+      const next = new URL(loc, target);
+      if (!isFetchableUrl(next)) return { status: 0, finalUrl: target };
+      target = next.toString();
+    }
+    return { status: 0, finalUrl: target };
+  };
   try {
-    let res = await fetchWithTimeout(url,
-      { method: "HEAD", headers: HEADERS, redirect: "follow" });
-    status = res.status;
-    finalUrl = res.url || url;
+    ({ status, finalUrl } = await fetchChecked("HEAD"));
     if (status === 405 || status === 403) {
       // Some platforms refuse HEAD; one GET (body unread) decides.
-      res = await fetchWithTimeout(url,
-        { method: "GET", headers: HEADERS, redirect: "follow" });
-      status = res.status;
-      finalUrl = res.url || url;
+      ({ status, finalUrl } = await fetchChecked("GET"));
     }
   } catch (e) {
     // Timeout / DNS / connection — unknown, not deleted.
