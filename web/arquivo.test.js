@@ -154,8 +154,8 @@ async function main() {
     await ctx.sandbox.search(false);
     const elapsed = Date.now() - t0;
     check("stalled arquivo search finishes promptly (ms)", elapsed < 5000, true);
-    checkHas("stalled arquivo status says it didn't answer in time",
-      ctx.status(), "didn't answer in time");
+    checkHas("stalled arquivo status is not a confirmed empty result",
+      ctx.status(), "not a confirmed empty result");
     check("stalled arquivo shows the failure actions (retry)", ctx.failHidden(), false);
     check("stalled arquivo renders no rows", ctx.renderedRows(), 0);
     check("stalled arquivo archive link has no href", ctx.sandbox.document.getElementById("cdx-link").href, "");

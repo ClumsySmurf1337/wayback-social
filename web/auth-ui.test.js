@@ -389,8 +389,7 @@ async function testProdGuard() {
     banner && banner.textContent);
 })();
 
-/* --- Unconfigured Clerk on dashboard bounces home (signed-out
- * shell: home/sample/limited only, no dashboard) --- */
+/* --- Unconfigured Clerk leaves the guest dashboard available --- */
 (function () {
   const dom = makeDom(["auth-area"]);
   dom.querySelectorAll = function () { return []; };
@@ -400,8 +399,31 @@ async function testProdGuard() {
     hostname: "deletedproof.northforgelabs.dev", pathname: "/dashboard.html",
     search: "", href: "", replace: function (u) { replaced = u; },
   } });
-  check("gate: unconfigured dashboard redirects home", replaced === "/",
+  check("gate: unconfigured dashboard stays available", replaced === null,
     String(replaced));
+})();
+
+/* Public pages stay reachable without exposing protected sections. */
+(function () {
+  const original = A._state;
+  try {
+    for (const pathname of ["/dashboard.html", "/research.html", "/"]) {
+      for (const status of ["signed-out", "signed-in"]) {
+        const dom = makeDom([]);
+        const protectedSection = { hidden: null };
+        dom.querySelectorAll = function (selector) {
+          return selector === "[data-auth-required]" ? [protectedSection] : [];
+        };
+        dom.documentElement = { setAttribute: function () {} };
+        let replaced = null;
+        A._state = function () { return { status, user: status === "signed-in" ? { id: "test" } : null, signingOut: false }; };
+        const Ui = loadUi(dom, { location: { hostname: "localhost", pathname, search: "", replace: function (value) { replaced = value; } } });
+        Ui.applyAuthGate();
+        check("gate: " + status + " can view " + pathname, replaced === null, String(replaced));
+        check("gate: " + status + " protected visibility on " + pathname, protectedSection.hidden === (status !== "signed-in"));
+      }
+    }
+  } finally { A._state = original; }
 })();
 
 /* --- auth-hint stamps the values site.css keys off ("1"/"0") --- */
@@ -456,7 +478,7 @@ async function testProdGuard() {
   check("gate: no redirect while signingOut", replaced === null, String(replaced));
   A._state = function () { return { status: "signed-out", user: null, signingOut: false }; };
   Ui.applyAuthGate();
-  check("gate: signed-out dashboard redirects home after sign-out", replaced === "/", String(replaced));
+  check("gate: signed-out dashboard stays available after gate update", replaced === null, String(replaced));
   A._state = origState;
 }).then(function () { return testUiBundleLoads(); }).then(testProdGuard).then(function () {
   if (failed > 0) { console.log("\n" + failed + " auth-ui check(s) failed."); process.exit(1); }

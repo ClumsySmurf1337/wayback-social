@@ -80,26 +80,9 @@
        * /dashboard (issue #145). The signOut wrapper navigates
        * once, after Clerk finishes. */
       if (A._state().signingOut) return;
-      var path = window.location.pathname || "/";
-      var gated = /^\/(dashboard|research)(\.html)?$/.test(path);
-      /* "unconfigured" (Clerk failed to load / no key) is signed
-       * out for gating: the dashboard shell must not sit visible
-       * with a dead sign-in card — home explains + offers retry.
-       * Prod alias excluded: its canonical links are the way out. */
-      if (gated && (state === "signed-out" || state === "unconfigured") &&
-          !isProdAlias()) {
-        window.location.replace("/");
-        return;
-      }
-      /* Signed-in landing is the dashboard (Clerk force-redirect
-       * pattern). /?search=1 is the explicit Search tab / New
-       * search entry, so searching never bounces. */
-      var wantSearch = /[?&](search|handle|q)=/.test(window.location.search || "");
-      if (state === "signed-in" && !wantSearch &&
-          (path === "/" || path === "/index.html")) {
-        window.location.replace("/dashboard.html");
-        return;
-      }
+      /* Guests can view the dashboard and research introductions; their
+       * protected content is revealed below only after sign-in. The public
+       * homepage remains available to signed-in users as well. */
       if (state === "signed-in" || state === "signed-out") prevAuthState = state;
     } catch (e) {}
     try {
@@ -476,6 +459,12 @@
   /* Re-render on auth change, and re-apply the tier caps. */
   A._onChange(function () {
     renderAuth();
+    // A same-page sign-in can finish without a redirect. Release the
+    // top-layer dialog so the newly unlocked workspace is reachable.
+    if (A.isSignedIn && A.isSignedIn()) {
+      var dialog = document.getElementById("auth-modal");
+      if (dialog && dialog.open && dialog.close) dialog.close();
+    }
     try { if (typeof window !== "undefined" && window.applyTier) window.applyTier(); } catch (e) {}
   });
 

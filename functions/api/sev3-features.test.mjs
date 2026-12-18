@@ -9,7 +9,7 @@ import { DatabaseSync } from "node:sqlite";
 import { onRequest as seats } from "./seats.js";
 import { onRequest as replayText } from "./replay-text.js";
 import { extractPostText, chargeForFetch } from "../_lib/replay-text.js";
-import { resolveTier } from "../_lib/tier.js";
+import { resolveTier, resolveSearchTier } from "../_lib/tier.js";
 import { makeSessionToken } from "./credits-harness.mjs";
 import { isJwksUrl, jwksResponse } from "./clerk-jwt-harness.mjs";
 import { PUBLIC_SPKI_B64 } from "./stripe-webhook-harness.mjs";
@@ -200,16 +200,39 @@ test("member caps end when owner subscription lapses", async () => {
 });
 
 /* --- replay-text charging --- */
-const replayReq = (userId, body) => new Request(
+const replayReq = (userId, body, extraHeaders = {}) => new Request(
   "https://deletedproof.pages.dev/api/replay-text", {
     method: "POST",
     headers: { ...(userId ? { Authorization: "Bearer " +
       makeSessionToken({ sid: "sess_" + userId, sub: userId }) } : {}),
-      "content-type": "application/json" },
+      "content-type": "application/json", ...extraHeaders },
     body: JSON.stringify(body),
   });
 const coords = { s: "1", ts: "20060321205014",
   u: "https://x.com/jack/status/20" };
+
+test("Free search mode applies its text cap to an admin without losing identity", async () => {
+  const db = makeDB();
+  db.sqlite.prepare(`INSERT INTO passes
+    (clerk_user_id, email, kind, tier, starts_at, expires_at, status, created_at)
+    VALUES (?, ?, 'admin_grant', 'studio', ?, ?, 'active', ?)`)
+    .run('admin1', 'admin1@example.com', now() - 60, now() + 3600, now());
+  const ordinary = await resolveTier(env(db), replayReq('admin1', { ...coords, run_id: 'ordinary' }));
+  assert.equal(ordinary.admin, true);
+  const limited = await resolveSearchTier(env(db), replayReq('admin1',
+    { ...coords, run_id: 'free-admin' }, { 'x-archivecheck-search-mode': 'free' }));
+  assert.equal(limited.clerkUserId, 'admin1');
+  assert.equal(limited.admin, false);
+  for (let i = 0; i < 2; i++) {
+    const result = await replayText({ request: replayReq('admin1',
+      { ...coords, run_id: 'free-admin' }, { 'x-archivecheck-search-mode': 'free' }), env: env(db) });
+    assert.equal(result.status, 200);
+    assert.equal((await result.json()).charge, 'included');
+  }
+  const third = await replayText({ request: replayReq('admin1',
+    { ...coords, run_id: 'free-admin' }, { 'x-archivecheck-search-mode': 'free' }), env: env(db) });
+  assert.equal(third.status, 402);
+});
 
 test("free anonymous: 2 included per run, then 402; no-text free", async () => {
   const db = makeDB();

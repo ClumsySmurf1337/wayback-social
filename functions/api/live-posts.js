@@ -7,7 +7,7 @@
 // CDX-array shape, source tagged client-side as "live"; timestamp =
 // post creation time (NOT an archive capture — UI labels it).
 // Verified live 2026-12-14: bsky feed + mastodon statuses ~1s.
-import { resolveTier, clampLimit, clampFromDate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
+import { resolveSearchTier, clampLimit, clampFromDate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
 import { verifyTurnstile } from "../_lib/turnstile.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
@@ -120,7 +120,7 @@ export async function onRequest(context) {
   }
   const botCheck = await verifyTurnstile(env, request);
   if (botCheck) return jsonError(request, botCheck.error, 403);
-  const tierInfo = await resolveTier(env, request);
+  const tierInfo = await resolveSearchTier(env, request);
   const limit = clampLimit(params.get("limit"), tierInfo.caps);
   if (limit === null) return jsonError(request, "limit must be a positive integer", 400);
   const limited = await checkRateLimit(env, request, tierInfo);

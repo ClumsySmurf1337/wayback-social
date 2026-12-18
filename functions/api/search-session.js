@@ -1,13 +1,13 @@
 // POST /api/search-session — server-authoritative tier + broad
 // session (see _lib/broad-gate.js). GET /api/search-session is
 // the tier check single search uses instead of localStorage.
-import { resolveTier, corsHeaders } from "../_lib/tier.js";
+import { resolveSearchTier, corsHeaders } from "../_lib/tier.js";
 import { createSearchSession } from "../_lib/broad-gate.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 
 export async function onRequest(context) {
   const { request, env } = context;
-  const tierInfo = await resolveTier(env, request);
+  const tierInfo = await resolveSearchTier(env, request);
   const headers = { "content-type": "application/json", "cache-control": "no-store",
     ...corsHeaders(request) };
   if (request.method === "GET") {

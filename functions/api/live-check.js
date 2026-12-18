@@ -25,7 +25,7 @@
 // deleted_diff), enforced server-side via ../_lib/tier.js, plus
 // hourly rate limiting (../_lib/rate-limit.js). Anonymous/free
 // callers get an honest 403 with tier + required_tier for the UI.
-import { resolveTier, tierGate } from "../_lib/tier.js";
+import { resolveSearchTier, tierGate } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { isFetchableUrl } from "../_lib/host-guard.js";
 
@@ -171,7 +171,7 @@ export async function onRequest(context) {
       error: "at most " + MAX_URLS + " URLs per request",
     }), { status: 400, headers: { "content-type": "application/json" } });
   }
-  const tierInfo = await resolveTier(context.env, request);
+  const tierInfo = await resolveSearchTier(context.env, request);
   const gate = tierGate(tierInfo, "deleted_diff", "Deleted diff");
   if (gate) {
     return new Response(JSON.stringify(gate.body), {

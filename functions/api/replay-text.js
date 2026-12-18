@@ -20,7 +20,7 @@
 //   - anonymous free -> included 2/run, then 402 sign-in prompt
 //     (credits need an account or licence to debit)
 import { upstreamFor } from "./snapshot.js";
-import { resolveTier } from "../_lib/tier.js";
+import { resolveSearchTier } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { extractPostText, extractTitle, chargeForFetch } from "../_lib/replay-text.js";
 import { creditBalance, debitCredits, syncCreditsMetadata } from "../_lib/credits.js";
@@ -96,7 +96,7 @@ export async function onRequest(context) {
     return json({ ok: true, recovered: false, debited: 0,
       note: "This capture is an index record — no post text to recover. No charge." });
   }
-  const tierInfo = await resolveTier(env, request);
+  const tierInfo = await resolveSearchTier(env, request);
   if (tierInfo.flag === "account_suspended" || tierInfo.flag === "licence_suspended") {
     return json({ ok: false, error: SUSPENDED_ERROR }, 403);
   }

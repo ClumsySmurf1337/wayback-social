@@ -2,7 +2,7 @@
  * research.html is the tools page (batch, deleted diff, citations,
  * evidence pack). It loads the console scripts so the tools share
  * the same globals, but it has no search form of its own: the rows
- * it works on come from the last search on the homepage, carried
+ * it works on come from the last search in this tab, carried
  * over in sessionStorage by web/state.js (same tab, never uploaded).
  * This file restores those rows into the console's shared state
  * (setLastRows / WS_CONSOLE.getRows), renders the summary line, and
@@ -35,7 +35,7 @@
     });
     return "<b>" + n + " capture" + (n === 1 ? "" : "s") + "</b> from " + what + where +
       (parts.length ? " (" + parts.join(" · ") + ")" : "") +
-      " — run a search on <a href=\"/\">Home</a> to replace them.";
+      " — run a search in the <a href=\"/dashboard.html#search\">Dashboard</a> to replace them.";
   }
 
   function currentFilter() {
@@ -49,7 +49,7 @@
     var bundle = (typeof window !== "undefined" && window.WS_STATE)
       ? window.WS_STATE.loadRows() : null;
     if (!bundle || !bundle.rows.length) {
-      box.innerHTML = "No search results yet — run a search on <a href=\"/\">Home</a> first, then come back here. " +
+      box.innerHTML = "No search results yet — run a search in the <a href=\"/dashboard.html#search\">Dashboard</a> first, then come back here. " +
         "Batch and the deleted diff can also run on their own below, without a search.";
       return;
     }

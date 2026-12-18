@@ -31,7 +31,19 @@
       '<a href="/dashboard.html#account-card">Account &amp; sign out</a>';
     main.insertBefore(bar, main.firstChild);
   }
-  function init() { swipeHints(); compactAccount(); }
+  function keyboardNav() {
+    var toggle = document.querySelector('.app-shell-nav .navbar-toggler');
+    var menu = document.getElementById('siteNav');
+    if (!toggle || !menu) return;
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape' || toggle.getAttribute('aria-expanded') !== 'true') return;
+      if (event.target !== toggle && !menu.contains(event.target)) return;
+      event.preventDefault();
+      toggle.click();
+      toggle.focus();
+    });
+  }
+  function init() { swipeHints(); compactAccount(); keyboardNav(); }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else { init(); }

@@ -1,0 +1,199 @@
+/* Shared ArchiveCheck redesign. Brand colors continue to come from branding.js. */
+:root,body { --redesign-width: 1240px; --redesign-gap: 24px; }
+body { font-size: 16px; line-height: 1.55; }
+header,main,footer { max-width: var(--redesign-width); }
+header { padding-top: 36px; }
+header h1 { font-size: clamp(2rem, 3.6vw, 2.8rem); letter-spacing: -.035em; }
+header .sub, header > .muted { max-width: 78ch; font-size: 1rem; }
+.card,.plan { border-radius: 14px; box-shadow: none !important; }
+.card { padding: 24px; }
+h2 { font-size: 1.4rem; letter-spacing: -.025em; }
+.btn,.form-control,.form-select { min-height: 44px; }
+.btn { border-radius: 8px; }
+.search-tabs { border-radius: 10px; }
+.search-tabs button { min-height: 44px; }
+.home-main { gap: var(--redesign-gap); }
+.home-sample-rows li { padding: 12px 0; }
+.site-footer { margin-top: 24px; border-top: 1px solid var(--line); }
+/* One shared top navigation for both account states. */
+@media (min-width: 992px) {
+  body { padding-left: 0 !important; }
+  .app-shell-nav { position: sticky !important; top: 0; inset: auto !important; width: auto !important; z-index: 1040; background: var(--brand-surface); border: 0; border-bottom: 1px solid var(--line); padding: 0; overflow: visible; }
+  .app-shell-nav .topnav-inner { display: flex; flex-direction: row !important; align-items: center; max-width: var(--redesign-width); margin: auto; min-height: 68px; padding: 0 20px; gap: 8px; }
+  .app-shell-nav .navbar-brand { margin: 0 16px 0 0; font-size: 20px; }
+  .app-shell-nav .navbar-collapse { display: flex !important; flex: 1; flex-direction: row !important; align-items: center; width: auto; }
+  .app-shell-nav .navbar-nav { flex-direction: row; gap: 2px; width: auto; }
+  .app-shell-nav .nav-link { min-height: 44px; padding: 9px 12px; }
+  .app-shell-nav .nav-signin { margin-left: auto; width: auto; }
+  .app-shell-nav .nav-group,.app-shell-nav .sidebar-note { display: none; }
+  html[data-auth-state="signed-in"] .home-main { display: grid; }
+}
+/* Restore a usable mobile menu instead of hiding navigation on phones. */
+@media (max-width: 991px) {
+  .app-shell-nav .topnav-inner { flex-wrap: wrap !important; padding: 8px 16px; }
+  .app-shell-nav .navbar-toggler { display: inline-flex !important; order: 4; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  .app-shell-nav .navbar-collapse { display: contents; }
+  .app-shell-nav .nav-links { display: none !important; order: 5; flex-basis: 100%; width: 100%; overflow: visible; padding: 8px 0; }
+  .app-shell-nav .navbar-collapse.show .nav-links { display: flex !important; flex-direction: column; }
+  .app-shell-nav .nav-links a { min-height: 44px; }
+  .app-shell-nav .nav-signin { margin-left: auto !important; }
+  .mobile-bottom-nav { position: static; margin: 16px; box-shadow: none; }
+  body { padding-bottom: 0; }
+}
+/* Pricing: compact, comparable summaries; details retain all configured features. */
+body:has(#plans) > header { text-align: center; }
+body:has(#plans) > header .sub { margin-left: auto; margin-right: auto; }
+body:has(#plans) .period-toggle { margin: 8px auto 24px; }
+.pricing { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+.plan { margin: 0; padding: 22px; min-width: 0; }
+.plan.featured { border-color: var(--brand-accent); background: var(--accent-soft); }
+.plan .price { font-size: 2rem; }
+.plan-details { margin: 4px 0 12px; color: var(--muted); }
+.plan-details summary { cursor: pointer; font-weight: 600; color: var(--text); min-height: 44px; display: flex; align-items: center; }
+.plan-details summary::after { content: '+'; margin-left: auto; font-size: 1.2rem; }
+.plan-details[open] summary::after { content: '−'; }
+.plan-details ul { margin: 0; padding-left: 20px; }
+.trial-strip > summary { cursor: pointer; font-size: 1.1rem; font-weight: 700; min-height: 44px; }
+.trial-strip[open] > summary { margin-bottom: 12px; }
+.plan button { margin-top: auto; }
+.pricing > .plan:last-child:nth-child(5) { grid-column: 1 / -1; }
+#compare .table-responsive { overflow-x: auto; }
+@media (max-width: 991px) { .pricing { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) { .pricing { grid-template-columns: 1fr; } .pricing > .plan:last-child:nth-child(5) { grid-column: auto; } }
+/* Legal sections stay as real selectable text; contents links point to source headings. */
+.legal-document header { max-width: 1100px; }
+.legal-document main { max-width: 1100px; }
+.legal-document main > section { max-width: 75ch; padding: 22px 0; margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.legal-document main > section h2 { scroll-margin-top: 90px; }
+.legal-contents { margin: 0 0 20px; }
+.legal-contents h2 { font-size: 1rem; }
+.legal-contents ol { padding-left: 22px; }
+.legal-contents li { padding: 4px 0; }
+@media (min-width: 992px) {
+ .legal-document header { padding-left: 272px; }
+ .legal-document main { position: relative; padding-left: 272px; }
+ .legal-contents { position: absolute; left: 20px; top: 24px; width: 210px; border-right: 1px solid var(--line); padding-right: 20px; }
+}
+@media (max-width: 600px) { header { padding-top: 24px; } .card { padding: 18px; } .legal-document main > section { padding: 20px 0; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media (min-width: 601px) {
+ .pricing > .plan:last-child:nth-child(5) { display: grid; grid-template-columns: minmax(150px,1fr) minmax(120px,.7fr) minmax(220px,2fr) minmax(150px,1fr); gap: 16px; align-items: center; }
+ .pricing > .plan:last-child:nth-child(5) h3, .pricing > .plan:last-child:nth-child(5) .price, .pricing > .plan:last-child:nth-child(5) p { margin: 0; }
+ .pricing > .plan:last-child:nth-child(5) .plan-details { grid-column: 1 / 4; margin: 0; }
+ .pricing > .plan:last-child:nth-child(5) button { grid-column: 4; grid-row: 1; margin: 0; }
+}
+@media (min-width: 601px) {
+ .pricing > .plan:nth-child(5):has([data-plan="bundle"]) { grid-column: 1 / -1; }
+}
+@media (min-width: 992px) {
+  /* When the signed-out sample is hidden, search takes the available width. */
+  html[data-auth-state="signed-in"] .home-main > #search { grid-column: 1 / -1; }
+}
+/* Distinguish navigational and account panels without hiding their content. */
+#account-card, main > section[data-auth-guest] { border-color: var(--line); }
+#account-card #account-status { font-size: 1rem; }
+#account-card [data-auth-guest] { line-height: 1.7; }
+.research-summary { border-radius: 10px; }
+.not-found-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; }
+/* The staging selector belongs in the document flow so it never covers content. */
+.brand-preview { position: static; width: fit-content; max-width: calc(100% - 32px); margin: 16px auto; }
+.legal-document .legal-contents a { display: inline-block; padding: 4px 0; }
+.research-overview { margin: 28px 0; }
+.research-overview-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.research-overview-grid .card { margin: 0; }
+.research-overview-grid p { color: var(--muted); margin: 8px 0 0; }
+@media (max-width: 767px) { .research-overview-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+ .plan { padding: 16px; }
+ .plan .price { margin: 4px 0; }
+ .plan p { margin-bottom: 4px; }
+ .plan-details { margin: 0 0 8px; }
+}
+@media (max-width: 360px) { .app-shell-nav .v5-get-started { display: none !important; } }
+
+/* Account access stays in the global header across viewport sizes. */
+.header-account { position: relative; margin-left: auto; order: 3; }
+.header-account summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; font-weight: 600; list-style: none; }
+.header-account summary::-webkit-details-marker { display: none; }
+.header-account summary::after { content: "▾"; margin-left: 8px; }
+.header-account-menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 180px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--brand-surface); z-index: 1050; box-shadow: 0 8px 24px #0002; }
+.header-account-menu a { display: flex; align-items: center; min-height: 44px; padding: 8px; color: var(--text); text-decoration: none; }
+.header-account-menu a:hover, .header-account-menu a:focus-visible { background: var(--accent-soft); }
+@media (min-width: 992px) { .header-account { order: 0; margin-left: 8px; } }
+/* The account disclosure replaces the older duplicate account link. */
+html[data-auth-state="signed-in"] .app-shell-nav .nav-signin { display: none !important; }
+
+.dashboard-workflow-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.dash-tabs { max-width: var(--redesign-width); margin: 0 auto; padding: 0 20px; justify-content: flex-start; }
+.dashboard-primary #search, #overview, #recent, #packs, #account-card, #billing-card { scroll-margin-top: 90px; }
+.dashboard-primary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.dashboard-primary > * { min-width: 0; }
+.dashboard-primary .dashboard-workflows, .dashboard-primary #search { margin: 0; }
+@media (min-width: 992px) {
+ .dashboard-primary { grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr); gap: 16px; }
+ .dashboard-workflow-links { grid-template-columns: 1fr; }
+}
+.workflow-link { display:flex; flex-direction:column; gap:4px; min-height:80px; padding:16px; border:1px solid var(--line); border-radius:10px; color:var(--text); text-decoration:none; }
+.workflow-link:hover,.workflow-link:focus-visible { border-color:var(--brand-accent); background:var(--accent-soft); }
+.workflow-link span { color:var(--muted); }
+@media(max-width:600px) { .dashboard-workflow-links { grid-template-columns:1fr; } }
+
+/* Header account disclosure replaces the duplicate in-content mobile bar. */
+.v5-compact-account { display: none !important; }
+/* The public homepage presents a focused Free search; Dashboard keeps all modes. */
+.home-search-note { display: none; }
+#search :is(#status, #notice, #stats, #broad-results):empty { display: none; }
+#search .table-wrap:has(> #results[hidden]) { display: none; }
+/* Global navigation already supplies sign-in; retain auth error text. */
+body[data-brand-page="full"] #auth-area > button,
+body[data-brand-page="full"] #auth-area > .placeholder-glow { display: none; }
+body[data-brand-page="full"] #search .home-search-note { display: block; }
+body[data-brand-page="full"] #search .full-search-note,
+body[data-brand-page="full"] #search .search-tabs,
+body[data-brand-page="full"] #search .form-check,
+body[data-brand-page="full"] #search > .row:has(#from),
+body[data-brand-page="full"] #search .advanced,
+body[data-brand-page="full"] #results-tabs,
+body[data-brand-page="full"] #facet-chips,
+body[data-brand-page="full"] #actions > :not(#csv),
+body[data-brand-page="full"] #results .replay-text-btn { display: none !important; }
+body[data-brand-page="full"]:has(#results:not([hidden])) .home-sample { display: none; }
+@media (min-width: 992px) {
+ body[data-brand-page="full"]:has(#results:not([hidden])) .home-main > #search { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+ #search #stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+ #search #stats > div { padding: 12px; }
+ #search .v5-swipe { display: none; }
+ /* Keep table headers available to assistive technology when rows stack. */
+ #results thead { display: table-header-group; position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+ #results tbody tr:not(.replay-text-row) > td::before { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
+ #results tbody tr:not(.replay-text-row) > td:nth-child(1)::before { content: 'Archived'; }
+ #results tbody tr:not(.replay-text-row) > td:nth-child(2)::before { content: 'Post'; }
+ #results tbody tr:not(.replay-text-row) > td:nth-child(3)::before { content: 'Archived snapshot'; }
+ #results tbody tr:not(.replay-text-row) > td:nth-child(4)::before { content: 'Status'; }
+ #results tbody tr:not(.replay-text-row) > td:nth-child(5)::before { content: 'Source'; }
+}
+/* Keep primary and outline buttons aligned with each active brand. */
+.btn.btn-primary { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--brand-ink); }
+.btn.btn-primary:hover:not(:disabled), .btn.btn-primary:focus-visible { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--brand-ink); }
+.btn.btn-outline-primary { color: var(--brand-accent); border-color: var(--brand-accent); }
+.btn.btn-outline-primary:hover, .btn.btn-outline-primary:focus-visible { background: var(--brand-accent); color: var(--brand-ink); }
+/* Compact mobile plan summaries; the shared launch note remains visible above. */
+@media (max-width: 600px) {
+  .pricing .plan { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; align-items: center; padding: 16px; }
+  .pricing .plan h3 { grid-column: 1; margin: 0; }
+  .pricing .plan .price { grid-column: 2; grid-row: 1 / span 2; font-size: 1.65rem; text-align: right; }
+  .pricing .plan > p { grid-column: 1; margin: 0; }
+  .pricing .plan .plan-details { grid-column: 1 / -1; margin: 0; }
+  .pricing .plan button { grid-column: 1 / -1; margin: 0; }
+  .pricing .plan .badge { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 600px) {
+  .pricing .plan:has(> .badge) > .badge { grid-column: 1; grid-row: 1; }
+  .pricing .plan:has(> .badge) > h3 { grid-row: 2; }
+  .pricing .plan:has(> .badge) > .price { grid-row: 1 / span 3; }
+  .pricing .plan:has(> .badge) > p { grid-row: 3; }
+}
+/* Let long contents links wrap with their list marker instead of jumping a line. */
+.legal-document .legal-contents a { display: inline; padding: 0; }

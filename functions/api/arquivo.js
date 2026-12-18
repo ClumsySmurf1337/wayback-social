@@ -46,7 +46,7 @@
 // open — that is the state until the human step in
 // docs/clerk-auth.md §6.
 import { verifyTurnstile } from "../_lib/turnstile.js";
-import { resolveTier, clampLimit, clampFromDate, tierGate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
+import { resolveSearchTier, clampLimit, clampFromDate, tierGate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 
@@ -181,7 +181,7 @@ export async function onRequest(context) {
   if (!validDate(from) || !validDate(to)) {
     return jsonError(request, "from/to must be YYYYMMDD", 400);
   }
-  const tierInfo = await resolveTier(context.env, request);
+  const tierInfo = await resolveSearchTier(context.env, request);
   from = clampFromDate(tierInfo.tier, from);
   const limit = clampLimit(params.get("limit"), tierInfo.caps);
   if (limit === null) {

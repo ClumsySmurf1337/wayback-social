@@ -240,6 +240,15 @@ export async function resolveTier(env, request) {
   return result("free", "anonymous");
 }
 
+// Search pages may request the Free experience while retaining their
+// authenticated identity for abuse controls and account status. The request
+// can only reduce entitlements; it never grants a paid tier.
+export async function resolveSearchTier(env, request) {
+  const resolved = await resolveTier(env, request);
+  if (request.headers.get("x-archivecheck-search-mode") !== "free") return resolved;
+  return { ...resolved, tier: "free", caps: CAPS.free, admin: false };
+}
+
 // Gate check for a paid feature. Returns null when allowed, else
 // { status: 403, body } with the proxy error shape ({error, ...})
 // plus tier/required_tier so the UI can prompt an honest upgrade.
@@ -336,7 +345,7 @@ export function corsHeaders(request) {
 // only anonymous single-search answers stay publicly cacheable,
 // and Vary names the headers the answer depends on either way.
 export const SEARCH_VARY =
-  "Authorization, x-licence-key, x-broad-session, x-broad-network";
+  "Authorization, x-licence-key, x-broad-session, x-broad-network, x-archivecheck-search-mode";
 export function searchCacheControl(request, cacheable) {
   const h = request && request.headers;
   let priv = !!(h && typeof h.get === "function" &&

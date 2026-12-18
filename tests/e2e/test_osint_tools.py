@@ -77,7 +77,15 @@ def mock_cdx(page):
                 break
         route.fulfill(status=200, content_type="application/json",
                       body=json.dumps(rows))
-    page.route("**/api/cdx*", fulfill)
+    page.route("**/api/cdx**", fulfill)
+    page.route("**/cdx/search/cdx**", fulfill)
+    page.route("**/arquivo.pt/**", lambda route: route.fulfill(
+        status=200, content_type="application/json", body=json.dumps([HEADER])))
+    # Keep the workflow test deterministic and avoid waiting on other
+    # archive providers; their returned rows are not the subject here.
+    for source in ("arquivo", "ghostarchive", "commoncrawl", "live-posts", "memgator"):
+        page.route("**/api/" + source + "**", lambda route: route.fulfill(
+            status=200, content_type="application/json", body=json.dumps([HEADER])))
 
 
 def mock_live_check(page):
@@ -104,18 +112,22 @@ def mint(page, tier="pro"):
 
 
 def verify_on_page(page, key):
-    page.fill("#licence-key", key)
-    page.click("#licence-verify")
-    page.wait_for_function(
-        "['Demo key active', 'Licence active', 'Licence verified', 'Invalid key'].some("
-        "  t => document.getElementById('licence-status').innerText.includes(t))",
-        timeout=15_000)
-    return page.locator("#licence-status").inner_text()
+    # The redesign removes the legacy homepage key field. Set a verified
+    # test-only demo tier for this local mocked-workflow test instead.
+    return page.evaluate("""async (key) => {
+      const result = await window.WAYBACK_LICENCE.verifyAnyKey(key, window.WAYBACK_LICENCE.DEMO_SECRET);
+      if (!result.valid) throw new Error(result.reason);
+      localStorage.setItem('ws_licence', key);
+      localStorage.setItem('ws_licence_tier', result.tier);
+      localStorage.setItem('ws_licence_demo', '1');
+      return result.tier[0].toUpperCase() + result.tier.slice(1);
+    }""", key)
 
 
 def open_tools(page):
-    """Expand the research-tools section (collapsed on the apex host)."""
-    page.click("#osint-toggle")
+    """Open the tools if they have been collapsed."""
+    if page.locator("#osint-panels").is_hidden():
+        page.click("#osint-toggle")
     page.wait_for_selector("#osint-panels:not([hidden])", timeout=5_000)
 
 
@@ -127,6 +139,7 @@ def show_tab(page, tab):
 def run_batch(page):
     mock_cdx(page)
     goto_research(page)
+    assert page.evaluate("window.WS_FETCH.cdxBase()") == "/api/cdx"
     open_tools(page)
     show_tab(page, "batch")
     page.fill("#batch-lines",
@@ -165,23 +178,25 @@ def run_diff(page, network="x", handle="jack", posts=3):
 
 # --- Section + routing ------------------------------------------------------
 
-def test_osint_section_present_and_collapsed_on_apex(page, dev_server):
+def test_osint_section_open_on_apex(signed_in_page, dev_server):
+    page = signed_in_page
     goto_research(page)
     page.wait_for_selector("#osint-tools", timeout=10_000)
-    assert page.locator("#osint-panels").is_hidden()
-    assert "Research tools" in page.locator("#osint-toggle").inner_text()
+    assert page.locator("#osint-panels").is_visible()
+    assert "Hide research tools" in page.locator("#osint-toggle").inner_text()
     open_tools(page)
     assert page.locator("#osint-panel-batch").is_visible()
     assert page.locator("#osint-panel-diff").is_hidden()
     assert page.locator("#osint-panel-citations").is_hidden()
 
 
-def test_routing_resolves_each_host(page, dev_server):
+def test_routing_resolves_each_host(signed_in_page, dev_server):
+    page = signed_in_page
     goto_research(page)
     resolved = page.evaluate("""() => {
       const r = window.ArchiveBranding.resolveBrand;
       return {
-        apex: r("deletedproof.northforgelabs.dev"),
+        apex: r("archivecheck.northforgelabs.dev"),
         app: r("app.deletedproof.northforgelabs.dev"),
         verify: r("verify.deletedproof.northforgelabs.dev"),
         osint: r("osint.deletedproof.northforgelabs.dev"),
@@ -196,7 +211,8 @@ def test_routing_resolves_each_host(page, dev_server):
 
 @pytest.mark.parametrize("brand,tab", [
     ("osint", "batch"), ("legal", "citations"), ("app", "batch")])
-def test_routing_opens_primary_mode_per_brand(page, dev_server, brand, tab):
+def test_routing_opens_primary_mode_per_brand(signed_in_page, dev_server, brand, tab):
+    page = signed_in_page
     goto_research(page)
     page.evaluate("""(brand) => {
       document.body.setAttribute("data-brand", brand);
@@ -206,36 +222,35 @@ def test_routing_opens_primary_mode_per_brand(page, dev_server, brand, tab):
     assert page.locator(f"#osint-panel-{tab}").is_visible()
 
 
-def test_routing_stays_collapsed_on_apex(page, dev_server):
+def test_routing_opens_on_apex(signed_in_page, dev_server):
+    page = signed_in_page
     goto_research(page)
     page.evaluate("""() => {
       document.body.setAttribute("data-brand", "apex");
       window.WS_OSINT_TOOLS.init();
     }""")
-    assert page.locator("#osint-panels").is_hidden()
+    assert page.locator("#osint-panels").is_visible()
 
 
 # --- Batch ------------------------------------------------------------------
 
-def test_batch_mode_mocked_cdx(page, dev_server):
+def test_batch_mode_mocked_cdx(signed_in_page, dev_server):
+    page = signed_in_page
     status = run_batch(page)
-    # Free tier caps the batch at 3 targets — the 4th line waits.
-    assert "4 lines, tier cap 3" in status, status
-    assert "2/3 targets found captures" in status, status
+    # The configured Free tier runs one target at a time.
+    assert "4 lines, tier cap 1" in status, status
+    assert "1/1 targets found captures" in status, status
     results = page.locator("#batch-results").inner_text()
     # X: both patterns return the same 3 posts, deduped to 3 captures.
     assert "X / Twitter @jack — 3 captures" in results, results
-    # Instagram: 1 post capture + 1 profile-page capture (batch counts
-    # raw captures; only the diff skips non-post rows).
-    assert "Instagram @nasa — 2 captures" in results, results
-    assert "Bluesky @bsky.app — 0 captures" in results, results
-    assert "No captures for this target." in results, results
+    assert "Instagram @nasa" not in results
     # Every rendered row keeps its snapshot link.
-    assert page.locator('#batch-results a[href*="web.archive.org"]').count() >= 3
+    assert page.locator('#batch-results a[href*="/api/snapshot?"]').count() >= 3
     assert page.locator("#batch-actions").is_visible()
 
 
-def test_batch_csv_downloads_and_json_is_gated_on_free(page, dev_server):
+def test_batch_csv_downloads_and_json_is_gated_on_free(signed_in_page, dev_server):
+    page = signed_in_page
     run_batch(page)
     with page.expect_download(timeout=15_000) as dl:
         page.click("#batch-csv")
@@ -249,15 +264,16 @@ def test_batch_csv_downloads_and_json_is_gated_on_free(page, dev_server):
 
 # --- Deleted diff -------------------------------------------------------------
 
-def test_diff_mode_verdicts_and_only_deleted_filter(page, dev_server):
+def test_diff_mode_verdicts_and_only_deleted_filter(signed_in_page, dev_server):
+    page = signed_in_page
     status = run_diff(page)
     assert "live 1, deleted 1, unknown 1" in status, status
     rows = page.locator("#diff-results tr")
     assert rows.count() == 3, f"expected 3 diff rows, got {rows.count()}"
     text = page.locator("#diff-results").inner_text()
     assert "live" in text and "deleted" in text and "unknown" in text
-    # Every row keeps its Wayback snapshot link.
-    assert page.locator('#diff-results a[href*="web.archive.org"]').count() == 3
+    # Every row keeps its snapshot link.
+    assert page.locator('#diff-results a[href*="/api/snapshot?"]').count() == 3
     # Only-deleted filter narrows to the one deleted post.
     page.check("#diff-only-deleted")
     page.wait_for_function(
@@ -270,7 +286,8 @@ def test_diff_mode_verdicts_and_only_deleted_filter(page, dev_server):
         timeout=5_000)
 
 
-def test_diff_skips_non_post_captures(page, dev_server):
+def test_diff_skips_non_post_captures(signed_in_page, dev_server):
+    page = signed_in_page
     # Instagram: 1 post capture + 1 profile-page capture. The profile
     # row is skipped and counted — a 404 on a profile page is not a
     # deleted post (same rule as the CLI diff).
@@ -281,7 +298,8 @@ def test_diff_skips_non_post_captures(page, dev_server):
     assert "instagram.com/nasa/p/abc" in page.locator("#diff-results").inner_text()
 
 
-def test_diff_free_tier_blocked(page, dev_server):
+def test_diff_free_tier_blocked(signed_in_page, dev_server):
+    page = signed_in_page
     goto_research(page)
     open_tools(page)
     show_tab(page, "diff")
@@ -296,7 +314,11 @@ def test_diff_free_tier_blocked(page, dev_server):
 
 # --- Evidence pack ------------------------------------------------------------
 
-def test_evidence_pack_gated_free_blocked_studio_allowed(page, dev_server):
+def test_evidence_pack_gated_free_blocked_studio_allowed(signed_in_page, dev_server):
+    page = signed_in_page
+    # Simulated server allowance; this test does not consume a real report.
+    page.route('**/api/evidence-usage', lambda route: route.fulfill(
+        status=403, content_type='application/json', body='{"error":"No reports included"}'))
     run_batch(page)
     # Free tier: 0 reports — blocked with the top-up prompt, no download.
     page.click("#batch-actions .evidence-pack-btn")
@@ -309,6 +331,9 @@ def test_evidence_pack_gated_free_blocked_studio_allowed(page, dev_server):
     goto_dev(page)
     status = verify_on_page(page, mint(page, "studio"))
     assert "Studio" in status, status
+    page.unroute('**/api/evidence-usage')
+    page.route('**/api/evidence-usage', lambda route: route.fulfill(
+        status=200, content_type='application/json', body='{"allowance_source":"test"}'))
     run_batch(page)
     with page.expect_download(timeout=60_000) as dl:
         page.click("#batch-actions .evidence-pack-btn")
@@ -322,7 +347,8 @@ def test_evidence_pack_gated_free_blocked_studio_allowed(page, dev_server):
 
 # --- Citations ------------------------------------------------------------------
 
-def test_citations_export_and_disclaimer(page, dev_server):
+def test_citations_export_and_disclaimer(signed_in_page, dev_server):
+    page = signed_in_page
     run_diff(page)
     show_tab(page, "citations")
     panel = page.locator("#osint-panel-citations")
@@ -333,7 +359,7 @@ def test_citations_export_and_disclaimer(page, dev_server):
         "document.getElementById('cite-output').value.length > 100",
         timeout=15_000)
     out = page.locator("#cite-output").input_value()
-    assert "web.archive.org/web/20220101000000/https://x.com/jack/status/21" in out
+    assert "/api/snapshot?s=1&ts=20220101000000&u=https%3A%2F%2Fx.com%2Fjack%2Fstatus%2F21" in out
     assert "live: deleted" in out
     assert "Triage, not court-ready" in out
     with page.expect_download(timeout=15_000) as dl:

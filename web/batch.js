@@ -1,9 +1,7 @@
 /* OSINT research tools — batch mode + section routing
  * (issue #13 follow-up). Lives on research.html (it used to be the
- * #osint-tools section of index.html); osint. opens with it as the
- * primary mode, legal. opens with the Citations tab, app. opens it
- * too. Other hosts keep it collapsed behind a toggle — same tool,
- * same caps, same archive.
+ * #osint-tools section of index.html). The tools open on every host;
+ * legal starts on Citations, while the other brands start on Batch.
  *
  * Batch: paste `NETWORK @handle` lines (one per line, same format as
  * the package batch file), capped to the tier's batch_targets. Each
@@ -174,7 +172,7 @@ async function runBatch() {
     return;
   }
   const caps = currentCapsLocal();
-  const limit = Math.min(parseInt($("batch-limit").value) || 20, caps.archive_limit);
+  const limit = Math.max(1, Math.min(parseInt($("batch-limit").value, 10) || 10, caps.archive_limit));
   let targets = parsed.targets;
   if (targets.length > caps.batch_targets) {
     $("batch-status").textContent = "Your plan runs " + caps.batch_targets + " handles at a time — running the first " + caps.batch_targets + " of " + targets.length + ".";
@@ -245,10 +243,8 @@ function downloadBatch(fmt) {
 }
 
 // --- Tabs + host routing ------------------------------------------------
-// osint. opens with this section as the primary mode (Batch tab);
-// legal. opens with the Citations tab; app. opens it too (Batch).
-// Other hosts keep the panels collapsed behind the toggle — same
-// tool, same caps, same archive, one click away.
+// Every brand opens the tools on this dedicated page. Legal starts
+// on Citations; the other brands start on Batch.
 function showTab(tab) {
   ["batch", "diff", "citations"].forEach(function (t) {
     const panel = $("osint-panel-" + t);
@@ -270,15 +266,19 @@ function initOsintTools() {
   brand = brand || "apex";
   const panels = $("osint-panels");
   const toggle = $("osint-toggle");
-  const open = brand === "osint" || brand === "legal" || brand === "app";
+  // This is the dedicated research workspace: show its tools on every
+  // brand instead of making signed-in users discover a second opener.
+  const open = true;
   if (panels) panels.hidden = !open;
   if (toggle) {
     toggle.setAttribute("aria-pressed", open ? "true" : "false");
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
     toggle.textContent = open ? "Hide research tools" : "Research tools — batch, deleted diff, citations";
     toggle.addEventListener("click", function () {
       const now = panels.hidden;
       panels.hidden = !now;
       toggle.setAttribute("aria-pressed", now ? "true" : "false");
+      toggle.setAttribute("aria-expanded", now ? "true" : "false");
       toggle.textContent = now ? "Hide research tools" : "Research tools — batch, deleted diff, citations";
     });
   }

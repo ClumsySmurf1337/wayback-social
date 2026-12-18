@@ -5,7 +5,7 @@
 // Exact-URL only (TimeMap is per-URL). Fail fast 20s: it is one of
 // several merged sources, never a dead end. Verified live 2026-12-14:
 // timemap jack/status/20 -> mementos from 2008 in ~6.5s.
-import { resolveTier, clampLimit, clampFromDate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
+import { resolveSearchTier, clampLimit, clampFromDate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
 import { verifyTurnstile } from "../_lib/turnstile.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
@@ -53,7 +53,7 @@ export async function onRequest(context) {
   }
   const botCheck = await verifyTurnstile(env, request);
   if (botCheck) return jsonError(request, botCheck.error, 403);
-  const tierInfo = await resolveTier(env, request);
+  const tierInfo = await resolveSearchTier(env, request);
   const limit = clampLimit(params.get("limit"), tierInfo.caps);
   if (limit === null) return jsonError(request, "limit must be a positive integer", 400);
   const limited = await checkRateLimit(env, request, tierInfo);

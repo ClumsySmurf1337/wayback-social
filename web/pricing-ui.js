@@ -168,13 +168,12 @@
     $("plans").innerHTML = cfg.PRICING.map(p => `<div class="plan card shadow-sm ${p.featured ? "featured" : ""}">
     ${p.featured ? '<span class="badge text-bg-primary">RECOMMENDED</span>' : ""}
     <h3>${p.name}</h3><div class="price">${p.regular ? `<span class="strike">${p.regular}</span>` : ""}${p.price} <small>${p.cadence}</small></div>
-    ${p.regular ? `<p class="muted" style="font-size:13px;margin:6px 0 0"><b>Launch price.</b> ${cfg.LAUNCH_NOTE || ""} This pack: ${p.price} now, ${p.regular} after launch.</p>` : ""}
-    <p class="muted">${p.blurb}</p><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
+    <p class="muted">${p.blurb}</p><details class="plan-details"><summary>Plan details</summary><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul></details>
     <button class="btn btn-primary" data-plan="${p.id}">${p.cta}</button></div>`).join("");
     plansNote(`Secure checkout via <b>${PROVIDER_LABEL[prov] || prov}</b> · Sign in first — your plan lands on your account automatically. Secure checkout opens in a new tab.`);
     document.querySelectorAll("[data-plan]").forEach(b => b.onclick = () => {
       const p = cfg.PRICING.find(x => x.id === b.dataset.plan);
-      if (!p.checkout) { showDlg("Free — you're already in", "No payment needed. The free search is on the homepage."); return; }
+      if (!p.checkout) { location.assign("/#search"); return; }
       if (!requireSignIn()) return;
       const link = checkoutUrl(p.checkout, null, prov);
       if (!link) { showDlg("Checkout not connected yet", `${p.name} (${p.price} ${p.cadence}) via ${PROVIDER_LABEL[prov] || prov} — checkout isn't connected yet. Please check back soon.`); return; }
@@ -191,7 +190,7 @@
       return `<div class="plan card shadow-sm ${p.featured ? "featured" : ""}">
     ${p.featured ? '<span class="badge text-bg-primary">RECOMMENDED</span>' : ""}
     <h3>${p.name}</h3><div class="price">${p.price} <small>${p.cadence}</small></div>
-    <p class="muted">${p.blurb}</p><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
+    <p class="muted">${p.blurb}</p><details class="plan-details"><summary>Plan details</summary><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul></details>
     <button class="btn btn-primary" data-sub-plan="${p.id}"${disabled ? " disabled" : ""}>${disabled ? "Subscribe — coming soon" : p.cta}</button></div>`;
     }).join("");
     const anySubLink = plans.some(p => p.checkout && p.checkout !== "bundle" && checkoutUrl(p.checkout, null, prov));
@@ -202,7 +201,7 @@
         : `Subscription checkout is coming soon — prices above are final, and the Bundle button works today. One-time packs are on the <b>One-time</b> tab.`);
     document.querySelectorAll("[data-sub-plan]").forEach(b => b.onclick = () => {
       const p = plans.find(x => x.id === b.dataset.subPlan);
-      if (!p.checkout) { showDlg("Free — you're already in", "No payment needed. The free search is on the homepage."); return; }
+      if (!p.checkout) { location.assign("/#search"); return; }
       if (!requireSignIn()) return;
       const link = checkoutUrl(p.checkout, null, prov);
       if (!link) { showDlg("Subscriptions coming soon", `${p.name} (${p.price} ${p.cadence}) — subscription checkout is coming soon. One-time packs work today, on the One-time tab.`); return; }

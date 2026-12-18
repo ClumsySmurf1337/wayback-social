@@ -26,7 +26,7 @@
 // Headers x-cdx-rows / x-cdx-attempts / x-cdx-cache make the
 // distinction observable in prod without logging handles.
 import { verifyTurnstile } from "../_lib/turnstile.js";
-import { resolveTier, clampLimit, clampFromDate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
+import { resolveSearchTier, clampLimit, clampFromDate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
 
@@ -115,7 +115,7 @@ export async function onRequest(context) {
   }
   const botCheck = await verifyTurnstile(env, request);
   if (botCheck) return jsonError(request, botCheck.error, 403);
-  const tierInfo = await resolveTier(env, request);
+  const tierInfo = await resolveSearchTier(env, request);
   const limit = clampLimit(reqUrl.searchParams.get("limit"), tierInfo.caps);
   if (limit === null) {
     return jsonError(request, "limit must be a positive integer", 400);

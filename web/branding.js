@@ -407,10 +407,7 @@
       });
     } catch (e) { /* icons are cosmetic */ }
 
-    // Sidebar groups + mobile bottom nav (TailAdmin shell):
-    // Menu / Tools / Resources labels in the sidebar; a fixed
-    // bottom bar (Search, Dashboard, Pricing, Research) on mobile
-    // so the main destinations are one thumb-tap away.
+    // Sidebar groups for the shared navigation.
     try {
       var links = doc.querySelectorAll ? doc.querySelectorAll(".app-shell-nav .nav-link") : [];
       var GROUPS = { "/": "Menu", "/research.html": "Tools", "/guides/": "Resources" };
@@ -422,28 +419,6 @@
         g.className = "nav-group"; g.textContent = GROUPS[href];
         a.parentNode.insertBefore(g, a);
       });
-      if (doc.body && !doc.querySelector(".mobile-bottom-nav")) {
-        var here = (typeof window !== "undefined" && window.location.pathname) || "/";
-        /* John design rule: signed-out = home/sample/limited
-         * search, NO dashboard tab; signed-in = dashboard tabs.
-         * CSS shows/hides by auth state/hint. */
-        /* Bottom tab bar is app chrome (M3/HIG 3-5 destinations):
-         * signed-in only. Signed-out mobile = top bar + search. */
-        var items = [["/?search=1", "Search", "auth-in"],
-                     ["/dashboard.html", "Dashboard", "auth-in"],
-                     ["/research.html", "Research", "auth-in"],
-                     ["/dashboard.html#account-card", "Account", "auth-in"]];
-        var bar = doc.createElement("nav");
-        bar.className = "mobile-bottom-nav";
-        bar.setAttribute("aria-label", "Primary");
-        bar.innerHTML = items.map(function (it) {
-          var active = here === it[0] || (it[0] !== "/" && here.indexOf(it[0].replace(".html", "")) === 0);
-          var cls = (it[2] || "") + (active ? " active" : "");
-          return '<a href="' + it[0] + '"' + (cls ? ' class="' + cls + '"' : "") +
-            (active ? ' aria-current="page"' : "") + ">" + it[1] + "</a>";
-        }).join("");
-        doc.body.appendChild(bar);
-      }
     } catch (e) { /* nav extras are cosmetic */ }
 
     // SaaS shell split (research: docs/ui-saas-shell-research-2026-12-14.md):
@@ -472,6 +447,29 @@
         if (AUTH_OUT[href]) a.classList.add("auth-out");
       });
     } catch (e) { /* shell split is cosmetic; gates still enforce */ }
+
+    // A shared, keyboard-operable account disclosure in the header. The
+    // linked sections retain their existing authentication and billing logic.
+    try {
+      var navInner = doc.querySelector && doc.querySelector(".app-shell-nav .topnav-inner");
+      if (navInner && !doc.querySelector(".header-account")) {
+        var account = doc.createElement("details");
+        account.className = "header-account auth-in";
+        account.innerHTML = '<summary>Account</summary><div class="header-account-menu"><a href="/dashboard.html#account-card">My account</a><a href="/dashboard.html#billing-card">Billing</a></div>';
+        navInner.appendChild(account);
+        account.addEventListener("keydown", function (event) {
+          if (event.key === "Escape" && account.open) {
+            account.open = false;
+            var summary = account.querySelector("summary");
+            if (summary) summary.focus();
+            event.preventDefault();
+          }
+        });
+        doc.addEventListener("click", function (event) {
+          if (account.open && !account.contains(event.target)) account.open = false;
+        });
+      }
+    } catch (e) { /* account navigation is an enhancement */ }
 
     // Nav wordmark — every page that carries the nav (web/nav.html).
     var navWord = doc.querySelector && doc.querySelector(".nav-wordmark");

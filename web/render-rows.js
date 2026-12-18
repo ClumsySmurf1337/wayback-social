@@ -118,7 +118,9 @@ function finishSearch(rows, rowSources, limit, meta){
         ? "No captures found for that keyword. Try different words, or widen the range (🔒 all-time: Starter+)."
         : meta.url
         ? "No captures found for that post URL. The post may never have been archived, or the URL may be wrong — check it opens in a browser first."
-        : "No captures found for that handle on this network. Check the spelling, try All networks, or widen the range (🔒 all-time: Starter+) — some networks are barely archived.")
+        : (document.body && document.body.getAttribute && document.body.getAttribute("data-brand-page") === "full")
+          ? "No captures found for that handle on this network. Check the spelling, try another network, or open the Dashboard for broader search options."
+          : "No captures found for that handle on this network. Check the spelling, try All networks, or widen the range (🔒 all-time: Starter+) — some networks are barely archived.")
       + (meta.failed ? " (" + meta.failed + " request(s) to the archive didn't answer — the archive may be slow; retry.)" : "")
       + (meta.arquivoNote ? " " + meta.arquivoNote : "")
       + (meta.ghostarchiveNote ? " " + meta.ghostarchiveNote : "")
