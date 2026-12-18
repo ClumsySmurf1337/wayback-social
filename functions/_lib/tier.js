@@ -245,7 +245,7 @@ export async function resolveTier(env, request) {
 // can only reduce entitlements; it never grants a paid tier.
 export async function resolveSearchTier(env, request) {
   const resolved = await resolveTier(env, request);
-  if (request.headers.get("x-archivecheck-search-mode") !== "free") return resolved;
+  if (!request.headers || request.headers.get("x-archivecheck-search-mode") !== "free") return resolved;
   return { ...resolved, tier: "free", caps: CAPS.free, admin: false };
 }
 

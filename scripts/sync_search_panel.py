@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 START = "  <!-- SEARCH-PANEL:START -->"
 END = "  <!-- SEARCH-PANEL:END -->"
-SOURCE = ROOT / "web/search-panel.fragment.html"
+SOURCE = ROOT / "scripts/templates/search-panel.html"
 PAGES = (ROOT / "web/index.html", ROOT / "web/dashboard.html")
 
 
