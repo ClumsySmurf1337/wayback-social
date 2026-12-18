@@ -619,7 +619,7 @@ const csvEl = $("csv"); if (csvEl) csvEl.onclick=()=>{
   // column keeps its position). An Arquivo.pt row's snapshot link
   // points to arquivo.pt, never web.archive.org.
   const head="network,identifier,archived_timestamp,original_post_url,archived_post_url,archived_statuscode,archived_mimetype,source\n";
-  const body=lastRows.map((r,i)=>[rowNet(i),lastId || $("handle").value,r[1],r[2],archiveLink(rowSource(i),r[1],r[2],r[7]),r[4],r[3],"ArchiveCheck index"].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const body=lastRows.map((r,i)=>[rowNet(i),lastId || $("handle").value,r[1],r[2],archiveLink(rowSource(i),r[1],r[2],r[7]),r[4],r[3],"ArchiveCheck index"].map(v=>{const s=String(v==null?"":v);return `"${(/^[=+\-@\t\r]/.test(s)?"'"+s:s).replace(/"/g,'""')}"`;}).join(",")).join("\n");
   download("archivecheck-captures.csv", head+body, "text/csv");
 };
 const jsonEl = $("json"); if (jsonEl) jsonEl.onclick=()=>{

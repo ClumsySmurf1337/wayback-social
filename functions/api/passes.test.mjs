@@ -217,8 +217,8 @@ test("webhook: pass checkout grants (no licence), rebuy refused, refund revokes"
   const env = makeEnv(db, fetchCalls);
   const passEvent = (eventId, sessionId, pi) => sessionCompletedEvent(eventId, sessionId, {
     payment_intent: pi,
-    client_reference_id: "user_1",
-    metadata: { kind: "sample", tier: "starter", product: "archivecheck" },
+    metadata: { kind: "sample", tier: "starter", product: "archivecheck",
+      clerk_user_id: "user_1" },
   });
 
   const bought = await postWebhook(env, passEvent("evt_p1", "cs_p1", "pi_p1"));

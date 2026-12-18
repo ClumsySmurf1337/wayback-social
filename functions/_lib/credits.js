@@ -38,6 +38,7 @@ function isNoSuchTable(err) {
  * row is ever counted twice. Throws on a missing table — the
  * caller turns that into a 500 so Stripe retries a top-up. */
 export async function creditBalance(db, clerkUserId, email) {
+  if (!clerkUserId && !email) return 0;
   const row = await db.prepare(
     `SELECT COALESCE(SUM(delta), 0) AS balance FROM credit_ledger
      WHERE clerk_user_id = ? OR (clerk_user_id IS NULL AND lower(email) = lower(?))`
@@ -212,4 +213,39 @@ export async function reverseTopupByPaymentIntent(db, eventId, paymentIntent) {
     if (inserted.inserted) debited += take;
   }
   return { reversed: found.length, debited };
+}
+
+/** Atomically debit `amount` credits: the balance check lives
+ * inside the INSERT, so concurrent spends cannot both pass a
+ * read-then-debit check and drive the balance negative.
+ * Returns {inserted, duplicate, insufficient}. Idempotent on ref:
+ * a duplicate ref reports duplicate, never insufficient. */
+export async function debitCredits(db, entry) {
+  const amount = Math.floor(entry.amount || 0);
+  if (!(amount > 0)) return { inserted: false, duplicate: false, insufficient: false };
+  const now = Math.floor(Date.now() / 1000);
+  const res = await db.prepare(
+    `INSERT OR IGNORE INTO credit_ledger
+     (clerk_user_id, email, delta, kind, ref, stripe_session_id,
+      stripe_payment_intent, note, created_at)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+     WHERE (SELECT COALESCE(SUM(delta), 0) FROM credit_ledger
+            WHERE clerk_user_id = ? OR (clerk_user_id IS NULL AND lower(email) = lower(?))) >= ?`
+  ).bind(
+    entry.clerkUserId || null, entry.email || null, -amount,
+    entry.kind || "spend", entry.ref || null, entry.sessionId || null,
+    entry.paymentIntent || null, entry.note || null, now,
+    entry.clerkUserId || null, entry.email || null, amount,
+  ).run();
+  if (res && res.meta && res.meta.changes > 0) {
+    return { inserted: true, duplicate: false, insufficient: false };
+  }
+  // No row landed: either the ref already exists (duplicate) or
+  // the balance could not cover the debit (insufficient).
+  if (entry.ref) {
+    const seen = await db.prepare(
+      "SELECT id FROM credit_ledger WHERE ref = ?").bind(entry.ref).first();
+    if (seen) return { inserted: false, duplicate: true, insufficient: false };
+  }
+  return { inserted: false, duplicate: false, insufficient: true };
 }

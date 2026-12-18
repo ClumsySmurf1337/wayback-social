@@ -266,6 +266,7 @@ export function tierGate(tierInfo, feature, label) {
 export function clampLimit(raw, caps) {
   const cap = caps.archive_limit;
   if (raw == null || raw === "") return Math.min(50, cap);
+  if (!/^\d+$/.test(String(raw).trim())) return null;
   const n = Number(raw);
   if (!Number.isInteger(n) || n <= 0) return null;
   return Math.min(n, cap);
@@ -278,7 +279,11 @@ export const FREE_RANGE_YEARS = 2;
 export function clampFromDate(tier, from, now) {
   if (tier !== "free") return from || "";
   const d = now ? new Date(now) : new Date();
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
   d.setUTCFullYear(d.getUTCFullYear() - FREE_RANGE_YEARS);
+  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, lastDay));
   const floor = d.toISOString().slice(0,10).replace(/-/g,"");
   return (!from || from < floor) ? floor : from;
 }
@@ -290,7 +295,11 @@ export function clampFromDate(tier, from, now) {
 export function corsOrigin(request) {
   const origin = (request.headers && request.headers.get("Origin")) || "";
   let host;
-  try { host = new URL(origin).hostname.toLowerCase(); } catch (e) {
+  try {
+    const u = new URL(origin);
+    if (u.username || u.password || (u.pathname !== "/" && u.pathname !== "")) return null;
+    host = u.hostname.toLowerCase();
+  } catch (e) {
     return null;
   }
   if (["archivecheck.northforgelabs.dev",
@@ -330,9 +339,12 @@ export const SEARCH_VARY =
   "Authorization, x-licence-key, x-broad-session, x-broad-network";
 export function searchCacheControl(request, cacheable) {
   const h = request && request.headers;
-  const priv = !!(h && typeof h.get === "function" &&
+  let priv = !!(h && typeof h.get === "function" &&
     (h.get("authorization") || h.get("x-licence-key") ||
      h.get("x-broad-session")));
+  if (!priv && request && request.url) {
+    try { priv = new URL(request.url).searchParams.has("licence_key"); } catch (e) {}
+  }
   return cacheable && !priv ? "public, max-age=300" : "no-store";
 }
 export function appendSearchVary(headers) {

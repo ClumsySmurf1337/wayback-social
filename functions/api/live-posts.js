@@ -11,6 +11,7 @@ import { resolveTier, clampLimit, clampFromDate, corsHeaders, searchCacheControl
 import { verifyTurnstile } from "../_lib/turnstile.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
+import { isBlockedHost } from "../_lib/host-guard.js";
 
 const FETCH_TIMEOUT_MS = 12_000;
 const CDX_HEADER = ["urlkey", "timestamp", "original", "mimetype",
@@ -86,7 +87,9 @@ export function arcticRows(data) {
 export function mastodonTarget(handle) {
   const m = /^@?([^@\s]+)(?:@([a-z0-9.-]+\.[a-z]{2,}))?$/i.exec(handle || "");
   if (!m) return null;
-  return { user: m[1], instance: (m[2] || "mastodon.social").toLowerCase() };
+  const instance = (m[2] || "mastodon.social").toLowerCase();
+  if (isBlockedHost(instance)) return null;
+  return { user: m[1], instance };
 }
 export function rssUrl(network, handle) {
   const h = encodeURIComponent(handle);

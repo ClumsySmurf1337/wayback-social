@@ -36,10 +36,10 @@ async function main() {
     check("citation record hides the source", recs.map((r) => r.source), ["ArchiveCheck index", "ArchiveCheck index"]);
     check("arquivo citation links arquivo.pt",
       recs[1].archived_post_url,
-      "https://deletedproof.northforgelabs.dev/api/snapshot?s=2&ts=20230301120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F3");
+      "https://archivecheck.northforgelabs.dev/api/snapshot?s=2&ts=20230301120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F3");
     check("wayback citation still links web.archive.org",
       recs[0].archived_post_url,
-      "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
+      "https://archivecheck.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
     checkHas("citation text names the ArchiveCheck index source",
       buildCitationText(recs, {}), "source: ArchiveCheck index");
     // No sources passed (diff rows, older callers): defaults Wayback.
@@ -54,12 +54,12 @@ async function main() {
     const records = [
       { network: "x", identifier: "jack", post_id: "", archived_timestamp: "20230101120000",
         original_post_url: "https://twitter.com/jack/status/1",
-        archived_post_url: "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1",
+        archived_post_url: "https://archivecheck.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1",
         source: "wayback", archived_statuscode: "200", archived_mimetype: "text/html",
         live_verdict: "", live_http_status: "", live_checked_at: "" },
       { network: "x", identifier: "jack", post_id: "", archived_timestamp: "20230301120000",
         original_post_url: "https://twitter.com/jack/status/3",
-        archived_post_url: "https://deletedproof.northforgelabs.dev/api/snapshot?s=2&ts=20230301120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F3",
+        archived_post_url: "https://archivecheck.northforgelabs.dev/api/snapshot?s=2&ts=20230301120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F3",
         source: "arquivo", archived_statuscode: "200", archived_mimetype: "text/html",
         live_verdict: "", live_http_status: "", live_checked_at: "" },
     ];

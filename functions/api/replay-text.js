@@ -23,7 +23,7 @@ import { upstreamFor } from "./snapshot.js";
 import { resolveTier } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { extractPostText, extractTitle, chargeForFetch } from "../_lib/replay-text.js";
-import { creditBalance, insertCredit, syncCreditsMetadata } from "../_lib/credits.js";
+import { creditBalance, debitCredits, syncCreditsMetadata } from "../_lib/credits.js";
 import { SUSPENDED_ERROR } from "../_lib/suspension.js";
 
 const TIMEOUT_MS = 25_000;
@@ -173,10 +173,18 @@ export async function onRequest(context) {
   let debited = 0;
   if (charge.kind === "credit") {
     const ref = `replay:${runId}:${before + 1}:${ownerKey.slice(0, 32)}`;
-    const inserted = await insertCredit(env.DB, {
-      clerkUserId, email, delta: -1, kind: "spend", ref,
+    const inserted = await debitCredits(env.DB, {
+      clerkUserId, email, amount: 1, kind: "spend", ref,
       note: `web replay-text past included cap (${included} included, run ${runId.slice(0, 12)})`,
     });
+    if (inserted.insufficient) {
+      // A concurrent fetch spent the last credit first.
+      await releaseSlot(env.DB, runId, ownerKey);
+      return json({ ok: false, recovered: false, debited: 0,
+        error: "Your credit balance is 0. Add the $15 top-up (500 credits, never expire) on Pricing to keep fetching.",
+        included, fetched_in_run: before, balance: 0,
+        tier: tierInfo.tier }, 402);
+    }
     if (!inserted.inserted) {
       // Same slot already debited (retry) — text already paid for.
       debited = 0;

@@ -508,6 +508,15 @@ export async function handleStripeEvent(event, env, db) {
   }
 
   if (eventType === "charge.refunded") {
+    // Partial refund (goodwill/price adjustment) is not a
+    // chargeback: only a full refund revokes the purchase.
+    if (typeof object?.amount === "number"
+        && typeof object?.amount_refunded === "number"
+        && object.amount_refunded < object.amount) {
+      await recordEvent(db, eventId, eventType);
+      return { status: 200, body: { ok: true, event_id: eventId, revoked: 0,
+        reason: "partial refund — purchase stands" } };
+    }
     const paymentIntent = object?.payment_intent || null;
     if (!paymentIntent) {
       await recordEvent(db, eventId, eventType);
@@ -553,6 +562,13 @@ export async function handleStripeEvent(event, env, db) {
       return { status: 400, body: { error: `cannot determine subscription tier: unmapped price_id: ${fields.stripePriceId} — set STRIPE_PRICE_IDS`, price_id: fields.stripePriceId } };
     }
     if (eventType === "customer.subscription.deleted") fields.status = "canceled";
+    else if (existing && existing.status === "canceled") {
+      // Out-of-order stale created/updated after deletion must
+      // not resurrect a canceled subscription.
+      await recordEvent(db, eventId, eventType);
+      return { status: 200, body: { ok: true, event_id: eventId,
+        ignored: "subscription already canceled" } };
+    }
     let row;
     try {
       row = await upsertSubscription(db, fields);

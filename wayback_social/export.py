@@ -70,8 +70,17 @@ def _base_filename(network_id: str, identifier: str) -> str:
     return f"{network_id}_{safe}_{_stamp()}"
 
 
+def _csv_safe(v):
+    # Spreadsheet formula injection: a cell starting with = + - @
+    # (or tab/CR then one) executes when the CSV is opened.
+    s = "" if v is None else str(v)
+    if s[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + s
+    return s
+
+
 def _rows(records, fields):
-    return [[r.get(f, "") for f in fields] for r in records]
+    return [[_csv_safe(r.get(f, "")) for f in fields] for r in records]
 
 
 def save_csv(records, fields, path: Path):
@@ -103,7 +112,8 @@ def save_html(records, fields, path: Path, network_id: str, identifier: str):
         for f in fields:
             v = r.get(f, "") or ""
             v = html_mod.escape(str(v))
-            if f in ("archived_post_url", "original_post_url") and v:
+            if f in ("archived_post_url", "original_post_url") and v \
+                    and v.lower().startswith(("https://", "http://")):
                 v = f'<a href="{v}">{v[:80]}</a>'
             cells.append(f"<td>{v}</td>")
         rows += "<tr>" + "".join(cells) + "</tr>\n"

@@ -36,7 +36,8 @@ export function parseTimemap(data, original, from, to) {
     if (!uri || ts.length < 8 || seen.has(uri)) continue;
     seen.add(uri);
     const d = ts.slice(0, 8);
-    if ((from && d < from) || (to && d > to)) continue;
+    const lo = String(from || "").slice(0, 8), hi = String(to || "").slice(0, 8);
+    if ((lo && d < lo) || (hi && d > hi)) continue;
     rows.push(["", ts.padEnd(14, "0"), original, "text/html", "200", "", "", uri]);
   }
   rows.sort((a, b) => (a[1] < b[1] ? -1 : 1));

@@ -86,13 +86,22 @@ function fixSlashes(url) {
 function inRange(ts, from, to) {
   const d = String(ts || "").slice(0, 8);
   if (!d) return false;
-  if (from && d < from) return false;
-  if (to && d > to) return false;
+  // Bounds may arrive as 14-digit timestamps: compare by day, or a
+  // 14-digit `from` lexicographically excludes its own day.
+  const lo = String(from || "").slice(0, 8);
+  const hi = String(to || "").slice(0, 8);
+  if (lo && d < lo) return false;
+  if (hi && d > hi) return false;
   return true;
 }
 
 function validDate(s) {
-  return !s || /^\d{8}$/.test(s) || /^\d{14}$/.test(s);
+  if (!s) return true;
+  if (!/^\d{8}$/.test(s) && !/^\d{14}$/.test(s)) return false;
+  const y = +s.slice(0, 4), m = +s.slice(4, 6), d = +s.slice(6, 8);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1
+    && dt.getUTCDate() === d;
 }
 
 // One Arquivo.pt CDX JSONL row -> a CDX-array row (or null).

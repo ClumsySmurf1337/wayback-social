@@ -172,7 +172,7 @@ export async function onRequest(context) {
     // secret (anonymous bucket, fail-open if D1 is down; the WAF
     // rule is the outer layer).
     const limited = await checkRateLimit(env, request,
-      { tier: "free", source: "anonymous" });
+      { tier: "free", source: "anonymous" }, undefined, "admin");
     if (limited) return json({ ok: false, error: limited.body.error }, 429);
     const provided = request.headers.get("x-admin-secret") || "";
     if (!(await secretMatches(provided, env.ADMIN_SECRET))) {

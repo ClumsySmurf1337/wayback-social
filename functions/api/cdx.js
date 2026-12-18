@@ -209,8 +209,16 @@ export async function onRequest(context) {
       }
       break;
     }
-    if (!wantJson || res.status !== 200) {
-      // Non-JSON output / upstream 4xx: pass through uncached.
+    if (res.status !== 200) {
+      // Upstream 4xx body/content-type never pass through under
+      // our origin (it can name the source / carry HTML): honest
+      // JSON 502, unknown not empty.
+      return jsonError(request,
+        "The ArchiveCheck index didn't answer — try again", 502,
+        null, { "x-cdx-attempts": String(attempts) });
+    }
+    if (!wantJson) {
+      // Non-JSON output mode: pass through uncached.
       const headers = new Headers(corsHeaders(request));
       const ct = res.headers.get("content-type");
       if (ct) headers.set("content-type", ct);

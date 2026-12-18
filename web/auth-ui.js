@@ -128,7 +128,7 @@
     var nav = document.querySelector && document.querySelector(".nav-signin");
     if (!nav) return;
     var user = A._state().user;
-    if (user) { nav.textContent = "My account"; nav.setAttribute("href", "/dashboard.html"); }
+    if (user) { nav.textContent = "My account"; nav.setAttribute("href", "/dashboard.html"); nav.onclick = null; }
     else if (A._state().status === "signed-out" || uiState === "unconfigured") {
       nav.textContent = "Sign in";
       nav.setAttribute("href", isProdAlias() ? canonicalUrl() : "/dashboard.html");
@@ -275,7 +275,7 @@
   }
   function clerkOptions() {
     var info = brandInfo();
-    var brand = info.name || "DeletedProof";
+    var brand = info.name || "ArchiveCheck";
     /* Apex indigo fallback when branding.js has not loaded (or the
      * brand carries no accent); ink is the text colour on accent. */
     var accent = info.accent || "#454cd0";

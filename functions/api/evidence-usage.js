@@ -242,6 +242,12 @@ async function handlePost(request, env) {
     "INSERT OR IGNORE INTO evidence_report_logs (idempotency_key, key_hash, created_at) VALUES (?, ?, ?)"
   ).bind(idem, hash, now).run();
   if (!claimed.meta || claimed.meta.changes === 0) {
+    const owner = await env.DB.prepare(
+      "SELECT key_hash FROM evidence_report_logs WHERE idempotency_key = ?"
+    ).bind(idem).first();
+    if (owner && owner.key_hash !== hash) {
+      return json({ error: "idempotency_key already used by another account — generate a fresh one per report", ...c, verified: true }, 409);
+    }
     const fresh = await env.DB.prepare(
       "SELECT reports_used FROM licences WHERE key_hash = ?"
     ).bind(hash).first();

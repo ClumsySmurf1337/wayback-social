@@ -54,7 +54,7 @@ def test_parse_sitemap_skips_missing_loc_and_handles_garbage():
 def _report(report_date=date(2026, 12, 12), entries=None, results=None):
     return seo_weekly.render_report(
         report_date,
-        "https://deletedproof.northforgelabs.dev",
+        "https://archivecheck.northforgelabs.dev",
         results if results is not None else [
             ("homepage reachable (200)", True, "HTTP 200"),
             ("sitemap.xml reachable + valid", False, "HTTP 404"),
@@ -69,7 +69,7 @@ def test_render_report_header_summary_and_table():
     report = _report()
     assert "# Weekly SEO report — 2026-12-12" in report
     assert "- Date: 2026-12-12" in report
-    assert "- Base: https://deletedproof.northforgelabs.dev" in report
+    assert "- Base: https://archivecheck.northforgelabs.dev" in report
     assert "1/2 passed, 1 failed" in report
     assert "| homepage reachable (200) | PASS | HTTP 200 |" in report
     assert "| sitemap.xml reachable + valid | FAIL | HTTP 404 |" in report
@@ -162,7 +162,7 @@ def test_cli_stdout_default_base_no_file(monkeypatch, capsys, tmp_path):
     monkeypatch.chdir(tmp_path)
     assert seo_weekly.main(["--stdout"]) == 0
     out = capsys.readouterr().out
-    assert seen["base"] == "https://deletedproof.northforgelabs.dev"
+    assert seen["base"] == "https://archivecheck.northforgelabs.dev"
     assert seen["pages"] == ["guides/find-deleted-tweets/"]
     assert "# Weekly SEO report" in out
     assert "- URL count: 3" in out

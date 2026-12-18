@@ -248,11 +248,13 @@ async function testProdGuard() {
   const dom = makeDom(["auth-area"]);
   const Ui = loadUi(dom);
   const opts = Ui._clerkOptions();
+  // No branding.js loaded: fallback is the main brand, ArchiveCheck
+  // (archivecheck host + preview), not DeletedProof.
   check("clerk sign-in title carries brand",
-    opts.localization.signIn.start.title === "Sign in to DeletedProof",
+    opts.localization.signIn.start.title === "Sign in to ArchiveCheck",
     opts.localization.signIn.start.title);
   check("clerk sign-up title carries brand",
-    opts.localization.signUp.start.title.indexOf("DeletedProof") !== -1);
+    opts.localization.signUp.start.title.indexOf("ArchiveCheck") !== -1);
   check("clerk primary button has explicit colors",
     opts.appearance.elements.formButtonPrimary.color === "#ffffff" &&
     !!opts.appearance.elements.formButtonPrimary.backgroundColor);

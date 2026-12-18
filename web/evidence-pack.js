@@ -66,7 +66,8 @@ function sourceLabel(records) {
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
-function csvCell(v) { return "\"" + String(v == null ? "" : v).replace(/"/g, "\"\"") + "\""; }
+function csvCell(v) { var s = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return "\"" + s.replace(/"/g, "\"\"") + "\""; }
+function safeEvidenceHref(u) { return /^https?:\/\//i.test(String(u || "")) ? escHtml(u) : "#"; }
 function recordsCsv(records) {
   const head = "network,identifier,post_id,archived_timestamp,original_post_url,archived_post_url,archived_statuscode,archived_mimetype,live_verdict,live_http_status,live_checked_at\n";
   return head + records.map(function (r) {
@@ -77,13 +78,13 @@ function recordsCsv(records) {
 }
 function reportHtml(records, meta, fileHashes) {
   const rows = records.map(function (r) {
-    return "<tr><td><a href=\"" + escHtml(r.original_post_url) + "\">" + escHtml(r.original_post_url) + "</a>" +
+    return "<tr><td><a href=\"" + safeEvidenceHref(r.original_post_url) + "\">" + escHtml(r.original_post_url) + "</a>" +
       (r.available_post_text ? "<br><em>" + escHtml(r.available_post_text) + "</em>" : "") + "</td>" +
-      "<td><a href=\"" + escHtml(r.archived_post_url) + "\">" + escHtml(r.archived_post_url) + "</a></td>" +
+      "<td><a href=\"" + safeEvidenceHref(r.archived_post_url) + "\">" + escHtml(r.archived_post_url) + "</a></td>" +
       "<td>" + escHtml(r.archived_timestamp) + "</td><td>" + escHtml(r.live_verdict || "not checked") + "</td></tr>";
   }).join("\n");
   const hashes = Object.keys(fileHashes).sort().map(function (n) {
-    return "<li><code>" + escHtml(n) + "</code> — <code>" + fileHashes[n] + "</code></li>";
+    return "<li><code>" + escHtml(n) + "</code> — <code>" + escHtml(fileHashes[n]) + "</code></li>";
   }).join("");
   return "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
     "<title>Evidence pack — " + escHtml(meta.identifier) + " (" + escHtml(meta.network) + ")</title>" +
@@ -330,5 +331,5 @@ if (typeof window !== "undefined") {
   window.WS_EVIDENCE_PACK = { buildEvidencePack: buildEvidencePack, sourceLabel: sourceLabel, sha256Hex: sha256Hex, PACK_FILES: PACK_FILES, evidenceRoute: evidenceRoute };
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { buildEvidencePack: buildEvidencePack, sourceLabel: sourceLabel, sha256Hex: sha256Hex, PACK_FILES: PACK_FILES, evidenceRoute: evidenceRoute };
+  module.exports = { buildEvidencePack: buildEvidencePack, sourceLabel: sourceLabel, sha256Hex: sha256Hex, PACK_FILES: PACK_FILES, evidenceRoute: evidenceRoute, reportHtml: reportHtml, recordsCsv: recordsCsv };
 }

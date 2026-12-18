@@ -221,15 +221,19 @@ test("subscription checkout (guest via client_reference_id absent): email claim 
   assert.equal(row.tier, "starter");
 });
 
-test("subscription checkout via client_reference_id links the account", async () => {
+test("subscription checkout: client_reference_id alone never links (URL-editable)", async () => {
   const { db, env } = setup();
   const event = subCheckoutEvent("evt_sub_3", {
     metadata: { tier: "pro", billing_period: "month" },
     client_reference_id: "user_ref456",
   });
   const { body } = await postWebhook(env, event);
-  assert.equal(body.clerk_user_id, "user_ref456");
-  assert.equal(db.subscriptions.get("sub_test123").clerk_user_id, "user_ref456");
+  // Track A 2026-12-17: anyone can put another account's id in a
+  // Payment Link URL. The row stays unclaimed; the buyer claims
+  // by checkout email on sign-in instead.
+  assert.notEqual(body.clerk_user_id, "user_ref456");
+  assert.equal(db.subscriptions.get("sub_test123").clerk_user_id, null);
+  assert.equal(db.subscriptions.get("sub_test123").email, "buyer@example.com");
 });
 
 test("subscription.updated/deleted: cancel at period end keeps tier, then ends", async () => {

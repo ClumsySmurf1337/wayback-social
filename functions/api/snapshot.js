@@ -33,7 +33,8 @@ export function upstreamFor(s, ts, u, x) {
       return u ? "https://ghostarchive.org/search?term=" +
         encodeURIComponent(u) : null;
     case "4": {
-      const crawl = /^[A-Z0-9-]{4,40}$/.test(x || "") ? x : "CC-MAIN-2026-47";
+      if (x && !/^[A-Z0-9-]{4,40}$/.test(x)) return null; // never silently swap crawls
+      const crawl = x || "CC-MAIN-2026-47";
       return u ? "https://index.commoncrawl.org/" + crawl +
         "-index?url=" + encodeURIComponent(u) + "&output=json" : null;
     }
@@ -41,6 +42,7 @@ export function upstreamFor(s, ts, u, x) {
       try {
         const m = new URL(x || "");
         if (m.protocol !== "https:" && m.protocol !== "http:") return null;
+        if (m.username || m.password || m.port) return null;
         const host = m.hostname.toLowerCase();
         if (!ARCHIVE_HOST_SUFFIXES.some((suf) =>
           host === suf || host.endsWith("." + suf))) return null;
@@ -119,17 +121,37 @@ export async function onRequest(context) {
   } catch (e) { /* limiting must never break a snapshot */ }
   let res;
   try {
-    res = await fetch(upstream, {
-      headers: { "User-Agent": "ArchiveCheck/1.0 (+https://archivecheck.northforgelabs.dev)",
-        Accept: "text/html,application/json,text/plain,image/*,*/*" },
-      redirect: "follow",
-      signal: typeof AbortSignal.timeout === "function"
-        ? AbortSignal.timeout(TIMEOUT_MS) : undefined,
-    });
+    // Manual redirects: every hop must stay on an archive host.
+    // redirect:"follow" would let an allowlisted host bounce the
+    // fetch to an arbitrary (incl. internal) address.
+    let target = upstream;
+    for (let hop = 0; hop <= 5; hop++) {
+      res = await fetch(target, {
+        headers: { "User-Agent": "ArchiveCheck/1.0 (+https://archivecheck.northforgelabs.dev)",
+          Accept: "text/html,application/json,text/plain,image/*,*/*" },
+        redirect: "manual",
+        signal: typeof AbortSignal.timeout === "function"
+          ? AbortSignal.timeout(TIMEOUT_MS) : undefined,
+      });
+      if (![301, 302, 303, 307, 308].includes(res.status)) break;
+      const loc = res.headers.get("location");
+      if (!loc || hop === 5) { res = null; break; }
+      const next = new URL(loc, target);
+      const host = next.hostname.toLowerCase();
+      if ((next.protocol !== "https:" && next.protocol !== "http:")
+        || next.username || next.password || next.port
+        || !ARCHIVE_HOST_SUFFIXES.some((suf) =>
+          host === suf || host.endsWith("." + suf))) { res = null; break; }
+      target = next.toString();
+    }
   } catch (e) {
     return errorPage(502, "The ArchiveCheck index couldn't load this capture right now — try again in a minute.");
   }
-  if (!res.ok && res.status !== 404)
+  if (!res)
+    return errorPage(502, "The ArchiveCheck index couldn't load this capture right now — try again in a minute.");
+  if (res.status === 404)
+    return errorPage(404, "That capture isn't in the ArchiveCheck index.");
+  if (!res.ok)
     return errorPage(502, "The ArchiveCheck index couldn't load this capture right now — try again in a minute.");
   const len = Number(res.headers.get("content-length") || 0);
   if (len > MAX_BYTES) return errorPage(502, "That capture is too large to display here.");

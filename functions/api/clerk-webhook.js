@@ -59,8 +59,10 @@ async function ensureSchema(db) {
 /** Primary email from a Clerk user object ("" when none). */
 export function primaryEmail(data) {
   const list = Array.isArray(data?.email_addresses) ? data.email_addresses : [];
+  const usable = (e) => e && e.email_address
+    && (!e.verification || e.verification.status === "verified");
   const primary = list.find((e) => e?.id && e.id === data.primary_email_address_id);
-  return (primary || list[0])?.email_address || "";
+  return (usable(primary) ? primary : list.find(usable))?.email_address || "";
 }
 
 async function upsertUser(db, data, eventTsMs) {

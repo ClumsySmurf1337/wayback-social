@@ -24,11 +24,20 @@ function parsePickerDate(datestr) {
   if (typeof datestr !== "string") return undefined;
   const s = datestr.trim();
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s) || /^(\d{4})(\d{2})(\d{2})$/.exec(s);
-  if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  if (m) {
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    // Reject rollovers (20230230 -> Mar 2, 20231301 -> next Jan):
+    // a typed date must never silently land on a different day.
+    return (d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 &&
+      d.getDate() === +m[3]) ? d : undefined;
+  }
   const d = new Date(s); // "December 31, 2023", "Dec 31, 2023", ...
   return isNaN(d.getTime()) ? undefined : d;
 }
 function initDatePickers() {
+  // console.js provides $; if it failed to load, plain inputs stay
+  // usable instead of this script throwing at load.
+  if (typeof $ !== "function" || typeof window === "undefined") return false;
   const fromEl = $("from"), toEl = $("to");
   if (!fromEl || !toEl) return false;
   // No flatpickr (vendored file failed to load): the plain YYYYMMDD
@@ -47,6 +56,18 @@ function initDatePickers() {
   const toPicker = window.flatpickr(toEl, Object.assign({}, common, {
     onChange: (dates) => { if (dates[0] && fromPicker) fromPicker.set("maxDate", dates[0]); },
   }));
+  // flatpickr hides the labelled original input and shows an
+  // unlabelled alt input — screen readers got no name for the
+  // visible date field (sev2). Name the alt input, hide the original.
+  [[fromPicker, "From date"], [toPicker, "To date"]].forEach(function (pair) {
+    const picker = pair[0];
+    if (picker && picker.altInput && picker.altInput.setAttribute)
+      picker.altInput.setAttribute("aria-label", pair[1]);
+    if (picker && picker.input && picker.input.setAttribute) {
+      picker.input.setAttribute("aria-hidden", "true");
+      picker.input.setAttribute("tabindex", "-1");
+    }
+  });
   window.WS_DATEPICKERS = { from: fromPicker, to: toPicker };
   const fc = $("from-clear");
   if (fc) fc.onclick = () => { fromPicker.clear(); if (toPicker) toPicker.set("minDate", undefined); };

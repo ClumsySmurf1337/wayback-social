@@ -44,7 +44,7 @@ export async function creditAdjust(db, { email, delta, idempotencyKey, reason })
 export async function passRevoke(db, { email, clerkUserId, kind, reason }) {
   let sql = `UPDATE passes SET status = 'revoked'
              WHERE status = 'active' AND (clerk_user_id = ? OR lower(email) = lower(?))`;
-  const binds = [clerkUserId || null, email || ""];
+  const binds = [clerkUserId || null, email || null];
   if (kind) { sql += " AND kind = ?"; binds.push(kind); }
   let res;
   try {
@@ -110,7 +110,7 @@ export async function setBillingPaused(env, { email, clerkUserId }, paused, fetc
        WHERE (lower(email) = lower(?) OR clerk_user_id = ?)
          AND status IN ('active', 'past_due', 'trialing')
          AND stripe_subscription_id IS NOT NULL`,
-    ).bind(email || "", clerkUserId || null).all();
+    ).bind(email || null, clerkUserId || null).all();
     rows = res?.results || [];
   } catch (e) {
     if (/no such table/i.test(e?.message || "")) {
@@ -159,19 +159,21 @@ export async function setBillingPaused(env, { email, clerkUserId }, paused, fetc
  * when buyers >= limit or started_on + days passes, follow the
  * runbook in docs/admin-ops.md (regular-price checkout links). */
 export async function launchStatus(db, { buyersLimit = 500 } = {}) {
-  let buyers = 0;
-  try {
-    const row = await db.prepare(
-      `SELECT COUNT(*) AS n FROM (
-         SELECT lower(email) AS e FROM licences WHERE email IS NOT NULL
-         UNION
-         SELECT lower(email) AS e FROM subscriptions WHERE email IS NOT NULL
-       )`,
-    ).first();
-    buyers = row?.n || 0;
-  } catch (e) {
-    if (!/no such table/i.test(e?.message || "")) throw e;
+  const emails = new Set();
+  let unknown = false;
+  for (const table of ["licences", "subscriptions"]) {
+    try {
+      const res = await db.prepare(
+        `SELECT DISTINCT lower(email) AS e FROM ${table}
+         WHERE email IS NOT NULL AND email <> ''`).bind().all();
+      for (const r of (res && res.results) || []) if (r.e) emails.add(r.e);
+    } catch (e) {
+      if (!/no such table/i.test(e?.message || "")) throw e;
+      unknown = true; // one source missing: count is a floor, not exact
+    }
   }
+  const buyers = emails.size;
   return { ok: true, action: "launch_status", buyers,
-    buyers_limit: buyersLimit, launch_ended_by_buyers: buyers >= buyersLimit };
+    buyers_limit: buyersLimit, launch_ended_by_buyers: buyers >= buyersLimit,
+    ...(unknown ? { buyers_is_floor: true } : {}) };
 }

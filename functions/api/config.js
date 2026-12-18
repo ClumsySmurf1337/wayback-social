@@ -51,7 +51,11 @@ export async function onRequest(context) {
   if (request.method !== "GET") {
     return json({ error: "method not allowed" }, 405);
   }
-  const clerkKey = publicKey(env && env.CLERK_PUBLISHABLE_KEY);
+  // Publishable keys only: a secret pasted into this var must
+  // never be served (and publicly cached) as the "public" key.
+  const rawClerk = env && env.CLERK_PUBLISHABLE_KEY;
+  const clerkKey = typeof rawClerk === "string"
+    && /^pk_(live|test)_/.test(rawClerk) ? publicKey(rawClerk) : null;
   // TURNSTILE_DISABLED=1 (John's call 2026-12-11): bot check off —
   // report no site key so the page sends no token; the proxies
   // skip verification on the same env var. Remove it to re-enable.

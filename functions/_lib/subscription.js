@@ -90,6 +90,10 @@ export function reportsAllowance(row, nowSec) {
   const included = row && row.tier === "studio" ? STUDIO_SUB_REPORTS_PER_MONTH : 0;
   let start = (row && row.reports_period_start) || null;
   let used = (row && row.reports_used_period) || 0;
+  if (!Number.isFinite(nowSec) || (start && !Number.isFinite(Number(start)))) {
+    return { included, used, remaining: Math.max(0, included - used), periodStart: null };
+  }
+  if (start) start = Number(start);
   if (!start && included) {
     // No anchor yet (checkout row before its first invoice):
     // anchor at now so the first consume persists a start and
@@ -205,7 +209,7 @@ export async function effectiveTier(db, { clerkUserId, email, licenceTier, now }
       `SELECT ${COLUMNS} FROM subscriptions
        WHERE clerk_user_id = ?
           OR (clerk_user_id IS NULL AND lower(email) = lower(?))`
-    ).bind(clerkUserId || null, email || "").all();
+    ).bind(clerkUserId || null, email || null).all();
     rows = (res && res.results) || [];
   } catch (e) {
     if (!isNoSuchTable(e)) throw e;
@@ -277,10 +281,12 @@ export async function grantSubscriptionCredits(db, row, invoiceId) {
  * (set by our own checkout creation) or client_reference_id
  * (Payment Links append ?client_reference_id=...). Null = guest. */
 export function clerkUserIdFromSession(session) {
+  // Metadata only: client_reference_id rides on the Payment Link
+  // URL, so anyone can put another account's id there and attach
+  // a purchase (or a once-per-account pass) to that account.
+  // Guest/payment-link buyers still claim by checkout email.
   const fromMeta = session?.metadata?.clerk_user_id;
   if (typeof fromMeta === "string" && fromMeta.startsWith("user_")) return fromMeta;
-  const fromRef = session?.client_reference_id;
-  if (typeof fromRef === "string" && fromRef.startsWith("user_")) return fromRef;
   return null;
 }
 
@@ -417,7 +423,11 @@ export async function applyInvoicePaid(db, env, invoice, nowSec) {
   // invoices. Proration/manual invoices (subscription_update)
   // must NOT reset it — that would mint a second 10/month.
   // Best-effort: a missing column must not fail payment.
-  if (reason === "subscription_create" || reason === "subscription_cycle") try {
+  // Duplicate delivery of the same invoice carries the same
+  // period start: resetting again would mint a second 10/month.
+  const samePeriod = row.reports_period_start
+    && Number(row.reports_period_start) === Number(periodStart);
+  if ((reason === "subscription_create" || reason === "subscription_cycle") && !samePeriod) try {
     await db.prepare(
       `UPDATE subscriptions SET reports_used_period = 0,
          reports_period_start = ? WHERE stripe_subscription_id = ?`

@@ -58,8 +58,10 @@ async function sha256Hex(text) {
 export async function bucketKeys(request, tierInfo) {
   const keys = [];
   const get = (n) => (request.headers && request.headers.get(n)) || "";
-  const ip = get("cf-connecting-ip") ||
-    get("x-forwarded-for").split(",")[0].trim();
+  // Only Cloudflare's own header is trusted: x-forwarded-for is
+  // caller-supplied off-Cloudflare and rotating it would mint a
+  // fresh bucket per request.
+  const ip = get("cf-connecting-ip");
   if (ip) keys.push("ip:" + await sha256Hex(ip));
   if (tierInfo && tierInfo.licenceKeyHash) {
     keys.push("lic:" + tierInfo.licenceKeyHash);

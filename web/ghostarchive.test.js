@@ -133,13 +133,13 @@ async function main() {
       GH.ghostarchivePattern("@jack", "x"), "twitter.com/jack/status/");
     check("archiveLink(ghostarchive) points at the /archive/ id",
       GH.archiveLink("ghostarchive", "20240414033258", "https://twitter.com/jack/status/20", "AJzyo"),
-      "https://deletedproof.northforgelabs.dev/api/snapshot?s=3&ts=20240414033258&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F20&x=AJzyo");
+      "https://archivecheck.northforgelabs.dev/api/snapshot?s=3&ts=20240414033258&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F20&x=AJzyo");
     check("archiveLink(ghostarchive, no id) falls back to search",
       GH.archiveLink("ghostarchive", "20240414033258", "https://twitter.com/jack/status/20", ""),
-      "https://deletedproof.northforgelabs.dev/api/snapshot?s=3&ts=20240414033258&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F20");
+      "https://archivecheck.northforgelabs.dev/api/snapshot?s=3&ts=20240414033258&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F20");
     check("archiveLink(wayback) points at web.archive.org",
       GH.archiveLink("wayback", "20230101120000", "https://twitter.com/jack/status/1"),
-      "https://deletedproof.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
+      "https://archivecheck.northforgelabs.dev/api/snapshot?s=1&ts=20230101120000&u=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1");
     check("parse keeps the archive id + tags the source",
       GH.parseGhostarchiveCdxArray(GHOST_BODY, "ghostarchive"),
       [G_ROW1.concat(["ghostarchive"]), G_ROW2.concat(["ghostarchive"])]);

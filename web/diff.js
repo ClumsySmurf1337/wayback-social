@@ -113,8 +113,8 @@ function renderDiff(posts, skipped, onlyDeleted) {
   $("diff-table").hidden = false;
   $("diff-results").innerHTML = shown.length ? shown.map(function (p) {
     return "<tr><td>" + fmtTs(p.archived_timestamp) + "</td>" +
-      "<td><a href=\"" + esc(p.original_post_url) + "\" target=\"_blank\" rel=\"noopener\">" + esc(p.original_post_url) + "</a></td>" +
-      "<td><a href=\"" + esc(p.archived_post_url) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td>" +
+      "<td><a href=\"" + safeHref(p.original_post_url) + "\" target=\"_blank\" rel=\"noopener\">" + esc(p.original_post_url) + "</a></td>" +
+      "<td><a href=\"" + safeHref(p.archived_post_url) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td>" +
       "<td>" + verdictCell(p.live_verdict) + "</td></tr>";
   }).join("") : '<tr><td colspan="4" class="muted">No deleted posts in this set.</td></tr>';
   $("diff-actions").hidden = !posts.length;
@@ -234,7 +234,7 @@ async function runDiff() {
   $("diff-go").disabled = false;
 }
 
-function csvCellDiff(v) { return "\"" + String(v == null ? "" : v).replace(/"/g, "\"\"") + "\""; }
+function csvCellDiff(v) { var s = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return "\"" + s.replace(/"/g, "\"\"") + "\""; }
 function downloadDiff(fmt) {
   const posts = WS_OSINT.diffRows || [];
   if (!posts.length) return;

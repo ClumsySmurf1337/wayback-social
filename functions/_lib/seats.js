@@ -143,28 +143,34 @@ export async function revokeSeat(db, ownerClerkId, rawEmail) {
  * passes claim:false to stay read-only. */
 export async function seatMembership(db, { clerkUserId, email } = {}, { claim = false } = {}) {
   if (!db || (!clerkUserId && !email)) return null;
-  let row = null;
+  let rows = [];
   try {
     await ensureSeatTable(db);
-    row = await db.prepare(
+    const res = await db.prepare(
       `SELECT id, owner_clerk_id, owner_email, invitee_email, member_clerk_id, status
        FROM seat_invites
        WHERE status != 'revoked'
          AND (member_clerk_id = ? OR lower(invitee_email) = lower(?))
-       ORDER BY created_at ASC LIMIT 1`
-    ).bind(clerkUserId || null, email || "").first();
+       ORDER BY created_at ASC`
+    ).bind(clerkUserId || null, email || "").all();
+    rows = (res && res.results) || [];
   } catch (e) { return null; }
+  // Every invite is checked: an earlier invite from an owner who
+  // lapsed / was suspended must not mask a later live invite.
+  let row = null;
+  for (const candidate of rows) {
+    if (candidate.owner_clerk_id === clerkUserId) continue; // own pool
+    try {
+      if (await isUserSuspended(db, {
+        clerkUserId: candidate.owner_clerk_id, email: candidate.owner_email,
+      })) continue;
+    } catch (e) { /* suspension table absent: entitlement decides */ }
+    const owner = await ownerEntitlement(db, {
+      clerkUserId: candidate.owner_clerk_id, email: candidate.owner_email,
+    });
+    if (owner.studio) { row = candidate; break; }
+  }
   if (!row) return null;
-  if (row.owner_clerk_id === clerkUserId) return null; // own pool
-  try {
-    if (await isUserSuspended(db, {
-      clerkUserId: row.owner_clerk_id, email: row.owner_email,
-    })) return null;
-  } catch (e) { /* suspension table absent: entitlement decides */ }
-  const owner = await ownerEntitlement(db, {
-    clerkUserId: row.owner_clerk_id, email: row.owner_email,
-  });
-  if (!owner.studio) return null;
   let status = row.status;
   if (claim && clerkUserId && (row.member_clerk_id !== clerkUserId || status !== "active")) {
     try {

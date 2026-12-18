@@ -71,7 +71,7 @@ export async function isUserSuspended(db, { clerkUserId, email, licenceKeyHash }
     checks.push(["SELECT status FROM users WHERE clerk_user_id = ?", clerkUserId]);
   }
   if (email) {
-    checks.push(["SELECT status FROM users WHERE email = ? AND status = 'suspended'", email]);
+    checks.push(["SELECT status FROM users WHERE lower(email) = lower(?) AND status = 'suspended'", email]);
   }
   if (licenceKeyHash) {
     checks.push(["SELECT status FROM users WHERE licence_key_hash = ?", licenceKeyHash]);
@@ -132,19 +132,19 @@ export async function suspendUser(db, { clerkUserId, email, reason } = {}) {
     const res = await db.prepare(
       `UPDATE users SET status = 'suspended', suspended_at = ?,
          suspension_reason = ?, updated_at = ?
-       WHERE email = ?`
+       WHERE lower(email) = lower(?)`
     ).bind(now, cleanReason(reason), now, email).run();
     updated += (res?.meta?.changes) || 0;
     if (!resolvedClerkId) {
       const row = await db.prepare(
-        "SELECT clerk_user_id FROM users WHERE email = ?"
+        "SELECT clerk_user_id FROM users WHERE lower(email) = lower(?)"
       ).bind(email).first();
       if (row && row.clerk_user_id && !row.clerk_user_id.startsWith("email:")) {
         resolvedClerkId = row.clerk_user_id;
       }
     }
   }
-  if (updated === 0 && email && !clerkUserId) {
+  if (updated === 0 && email) { // also when a clerk id was given but no row exists yet
     // Pre-emptive ban: no account row yet. The tombstone's
     // clerk_user_id can never collide with a real Clerk id
     // (those start with "user_"), and enforcement checks by email.
@@ -181,12 +181,12 @@ export async function unsuspendUser(db, { clerkUserId, email, reason } = {}) {
     const res = await db.prepare(
       `UPDATE users SET status = 'active', suspended_at = NULL,
          suspension_reason = NULL, updated_at = ?
-       WHERE email = ?`
+       WHERE lower(email) = lower(?)`
     ).bind(now, email).run();
     updated += (res?.meta?.changes) || 0;
     if (!resolvedClerkId) {
       const row = await db.prepare(
-        "SELECT clerk_user_id FROM users WHERE email = ?"
+        "SELECT clerk_user_id FROM users WHERE lower(email) = lower(?)"
       ).bind(email).first();
       if (row && row.clerk_user_id && !row.clerk_user_id.startsWith("email:")) {
         resolvedClerkId = row.clerk_user_id;
@@ -213,7 +213,7 @@ export async function suspendLicence(db, { keyPrefix, email, reason } = {}) {
     res = await db.prepare(
       `UPDATE licences SET status = 'suspended', suspended_at = ?,
          suspension_reason = ?
-       WHERE email = ? AND status = 'active'`
+       WHERE lower(email) = lower(?) AND status = 'active'`
     ).bind(now, cleanReason(reason), email).run();
   }
   await audit(db, "suspend_licence", "licence", keyPrefix || email, reason);
@@ -235,7 +235,7 @@ export async function unsuspendLicence(db, { keyPrefix, email, reason } = {}) {
     res = await db.prepare(
       `UPDATE licences SET status = 'active', suspended_at = NULL,
          suspension_reason = NULL
-       WHERE email = ? AND status = 'suspended'`
+       WHERE lower(email) = lower(?) AND status = 'suspended'`
     ).bind(email).run();
   }
   await audit(db, "unsuspend_licence", "licence", keyPrefix || email, reason);

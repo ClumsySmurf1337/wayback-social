@@ -66,10 +66,15 @@ function ownSnapshot(code, ts, orig, extra) {
 }
 function snapshotCode(src){return {wayback:"1",arquivo:"2",ghostarchive:"3",commoncrawl:"4",memgator:"5"}[src]||"1";}
 function fmtTs(ts) {
-  return ts && ts.length >= 12
+  // Only a numeric timestamp is formatted; anything else is escaped
+  // text (callers insert this into innerHTML).
+  return /^\d{12}/.test(String(ts || ""))
     ? ts.slice(0, 4) + "-" + ts.slice(4, 6) + "-" + ts.slice(6, 8) + " " +
       ts.slice(8, 10) + ":" + ts.slice(10, 12)
-    : (ts || "");
+    : esc(ts || "");
+}
+function safeHref(u) {
+  return /^https?:\/\//i.test(String(u || "")) ? esc(u) : "#";
 }
 function esc(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -138,8 +143,8 @@ function renderBatch(perTarget, totalTargets, stopped, skippedNote) {
       (phrase ? ' <span class="muted">(' + esc(phrase) + ")</span>" : "") + "</h3>";
     if (!p.rows.length) return head + '<p class="muted">No captures for this target.</p>';
     const rowsHtml = p.rows.slice(0, 5).map(function (r, i) {
-      return "<tr><td>" + fmtTs(r[1]) + "</td><td><a href=\"" + esc(r[2]) + "\" target=\"_blank\" rel=\"noopener\">" + esc(r[2]) + "</a></td>" +
-        "<td><a href=\"" + esc(ownSnapshot(snapshotCode((p.sources || [])[i]), r[1], r[2], r[7])) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td></tr>";
+      return "<tr><td>" + fmtTs(r[1]) + "</td><td><a href=\"" + safeHref(r[2]) + "\" target=\"_blank\" rel=\"noopener\">" + esc(r[2]) + "</a></td>" +
+        "<td><a href=\"" + safeHref(ownSnapshot(snapshotCode((p.sources || [])[i]), r[1], r[2], r[7])) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td></tr>";
     }).join("");
     return head + '<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Snapshot</th></tr></thead><tbody>' + rowsHtml + "</tbody></table></div>" +
       (p.rows.length > 5 ? '<p class="muted">Showing 5 of ' + p.rows.length + ' — download the CSV/JSON for all of them.</p>' : "");
@@ -211,7 +216,7 @@ async function runBatch() {
   $("batch-go").disabled = false;
 }
 
-function csvCell(v) { return "\"" + String(v == null ? "" : v).replace(/"/g, "\"\"") + "\""; }
+function csvCell(v) { var s = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return "\"" + s.replace(/"/g, "\"\"") + "\""; }
 // JSON export is a paid-tier format (free exports CSV only) — same gate
 // as the main console's Download JSON button. Shared with diff.js.
 function jsonExportAllowed() {
@@ -320,5 +325,5 @@ if (typeof window !== "undefined") {
   window.WS_OSINT_TOOLS = { parseTargets: parseTargets, runBatch: runBatch, showTab: showTab, init: initOsintTools };
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { parseTargets: parseTargets, fmtTs: fmtTs };
+  module.exports = { parseTargets: parseTargets, fmtTs: fmtTs, safeHref: safeHref, csvCell: csvCell, esc: esc };
 }

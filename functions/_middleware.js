@@ -234,14 +234,16 @@ export async function onRequest(context) {
       (context.request.method === "GET" || context.request.method === "HEAD") &&
       !reqUrl.pathname.startsWith("/api/")) {
     reqUrl.hostname = "archivecheck.northforgelabs.dev";
-    reqUrl.protocol = "https:";
+    reqUrl.protocol = "https:"; reqUrl.port = "";
+    reqUrl.username = ""; reqUrl.password = "";
     return Response.redirect(reqUrl.toString(), 301);
   }
   const legacyTarget = LEGACY_HOST_REDIRECTS[reqUrl.hostname];
   if (legacyTarget &&
       (context.request.method === "GET" || context.request.method === "HEAD")) {
     reqUrl.hostname = legacyTarget;
-    reqUrl.protocol = "https:";
+    reqUrl.protocol = "https:"; reqUrl.port = "";
+    reqUrl.username = ""; reqUrl.password = "";
     return Response.redirect(reqUrl.toString(), 301);
   }
   const response = await context.next();

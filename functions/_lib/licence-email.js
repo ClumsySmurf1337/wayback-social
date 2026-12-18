@@ -37,11 +37,17 @@ export const SANDBOX_FROM = "ArchiveCheck <onboarding@resend.dev>";
 async function sendResend(env, { email, subject, html, text, skippedReason }) {
   if (!env.RESEND_API_KEY) return { sent: false, reason: skippedReason };
   const from = env.RESEND_FROM || SANDBOX_FROM;
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [email], subject, html, text }),
-  });
+  let res;
+  try {
+    res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [email], subject, html, text }),
+    });
+  } catch (e) {
+    // Email never blocks a purchase: a thrown fetch is sent:false.
+    return { sent: false, reason: "Resend fetch failed: " + String(e?.message || e).slice(0, 160) };
+  }
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
     return { sent: false, reason: `Resend ${res.status}: ${detail.slice(0, 200)}` };
