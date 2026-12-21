@@ -101,6 +101,11 @@
       if (opts.mode === "keyword") {
         u.searchParams.set("q", opts.keyword);
         u.searchParams.set("handle", opts.handle);
+        if (opts.keywordOpts) {
+          if (opts.keywordOpts.language) u.searchParams.set("language", opts.keywordOpts.language);
+          if (opts.keywordOpts.site) u.searchParams.set("site", opts.keywordOpts.site);
+          if (opts.keywordOpts.type) u.searchParams.set("type", opts.keywordOpts.type);
+        }
       } else {
         u.searchParams.set("url", opts.pattern.replace("{id}", opts.handle));
       }
@@ -123,7 +128,14 @@
     }
     if (opts.mode === "keyword") {
       u = new URL(cfg.ARQUIVO_TEXTSEARCH_BASE, location.href);
-      u.searchParams.set("q", opts.keyword);
+      var parsedDirect = (typeof window !== "undefined" && window.WS_KEYWORD_QUERY)
+        ? window.WS_KEYWORD_QUERY.parseKeywordQuery(opts.keyword, opts.keywordOpts || {}) : null;
+      u.searchParams.set("q", parsedDirect && !parsedDirect.error ? parsedDirect.q : opts.keyword);
+      if (parsedDirect && !parsedDirect.error) {
+        if (parsedDirect.language) u.searchParams.set("language", parsedDirect.language);
+        if (parsedDirect.sites.length) u.searchParams.set("siteSearch", parsedDirect.sites.join(","));
+        if (parsedDirect.type) u.searchParams.set("type", parsedDirect.type);
+      }
       // Date range upstream + wider page (#115, mirrors the proxy):
       // filtering after maxItems read in-range matches as 0.
       // Upstream `to` is start-of-period; send end-of-day.
@@ -250,7 +262,7 @@
         label: "Full-text index — keyword \"" + ctx.keyword + "\"",
         run: async function (signal) {
           var rows = await fetchArquivoTimed(
-            { mode: "keyword", keyword: ctx.keyword, handle: ctx.id,
+            { mode: "keyword", keyword: ctx.keyword, keywordOpts: ctx.keywordOpts, handle: ctx.id,
               limit: ctx.limit, from: ctx.from, to: ctx.to },
             signal, timedMs());
           var out = [];

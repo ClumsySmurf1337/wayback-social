@@ -105,8 +105,9 @@ def test_pricing_cta_and_search_cta():
 
 def test_linked_from_homepage_hero_and_sitemap():
     index = (WEB / "index.html").read_text()
-    header = index.split("<main", 1)[0]
-    assert 'href="sample.html"' in header  # hero, not just the footer
+    # John's homepage image (2026-12-21) has no sample button in the
+    # hero; the link lives in the proof card + meta row, not just footer.
+    assert 'href="sample.html"' in index.split("<footer", 1)[0]
     sitemap = (WEB / "sitemap.xml").read_text()
     assert "<loc>https://archivecheck.northforgelabs.dev/sample</loc>" in sitemap
 

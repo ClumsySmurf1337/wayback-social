@@ -124,8 +124,8 @@ function loadRenderRows() {
   const Ui = sandbox.window.WS_AUTH;
   A._setClerk({ user: null, session: null, addListener: () => {} });
   A._setStatus("signed-out"); Ui.renderAuth();
-  check("signed-out nav is Sign in with handler",
-    nav.textContent === "Sign in" && typeof nav.onclick === "function");
+  check("signed-out nav is Log in with handler",
+    nav.textContent === "Log in" && typeof nav.onclick === "function");
   A._setClerk({ user: { id: "u1", firstName: "Jo" }, session: null, addListener: () => {} });
   Ui.renderAuth();
   check("signed-in nav is My account, stale sign-in handler cleared",
@@ -179,7 +179,7 @@ function loadRenderRows() {
       check(f + " dialog has accessible name", /aria-(label|labelledby)=/.test(m[0]), m[0]));
   });
   check("single asset version across pages", versions.size === 1, [...versions].join(","));
-  check("asset version is 20261217c", versions.has("20261217c"));
+  check("asset version is 20261221a", versions.has("20261221a"));
   const css = read("site.css") + read("v5.css");
   check("responsive: table scroll + dialog viewport cap + img cap",
     /\.table-responsive\{[^}]*overflow-x:auto/.test(css) &&
