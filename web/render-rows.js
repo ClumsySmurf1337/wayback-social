@@ -11,17 +11,10 @@
  * for a row always come from the row's own source — a row is
  * never presented as coming from another archive.
  */
-// Per-row source label — named rowSourceLabel, NOT sourceLabel:
-// evidence-pack.js already defines a global sourceLabel(records)
-// (the pack-level label for a LIST of records), and it loads after
-// this file, so a second global sourceLabel here would be
-// overwritten by it and this call would throw
-// "(records || []).forEach is not a function" on a string.
-// (Track K fix, 2026-11-27 — the collision broke every search
-// render; see TEST-REPORT.md Track K §2.)
-function rowSourceLabel(src){
-  return "ArchiveCheck";
-}
+// No Source column (#83): the public label was the constant
+// "ArchiveCheck" on every row (upstream sources are never named),
+// so the column carried no information. Per-row source still
+// drives archiveLink/snapLabelFor internally via rowSource(i).
 function statusLabel(r){
   // Removed/suspended posts stay searchable in the archive; when
   // a live check proved it gone, highlight it (Xarchive-style
@@ -72,8 +65,7 @@ function renderRows(rows, sources){
     tr.innerHTML=`<td>${escRow(dateCell)}</td>
     <td><a href="${safeHref(orig)}" target="_blank" rel="noopener">${escRow(orig)}</a>${r[9] ? `<div><strong>${escRow(r[9])}</strong></div>` : ""}${r[8] ? `<div class="muted">${escRow(r[8])}</div>` : ""}${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")] > 1 ? ` <span class="badge rounded-pill text-bg-secondary">${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")]} snapshots</span>` : ""}</td>
     <td><a href="${safeHref(snap)}" target="_blank" rel="noopener">${escRow(snapLabel)}</a></td>
-    <td>${statusLabel(r)}</td>
-    <td>${rowSourceLabel(src)}</td>`;
+    <td>${statusLabel(r)}</td>`;
     tb.appendChild(tr);
   });
   $("results").hidden = !rows.length;

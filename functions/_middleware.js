@@ -321,8 +321,13 @@ export async function onRequest(context) {
   // Footer brand line on every branded page (span only, so the
   // operator + Terms/Privacy links survive); index also gets the
   // wordmark/tagline. Legacy pages without the span keep the old
-  // whole-footer swap on the index only.
-  rewriter.on("[data-brand-footer]", new SetText(brand.footer));
+  // whole-footer swap on the index only. The structured footer
+  // (2026-12-21) wordmark/tagline column swaps on every page too,
+  // matching branding.js, so no apex brand flashes on subdomains.
+  rewriter
+    .on("[data-brand-footer]", new SetText(brand.footer))
+    .on("[data-brand-footer-wordmark]", new SetText(brand.wordmarkHtml, true))
+    .on("[data-brand-footer-tagline]", new SetText(brand.tagline));
   if (isIndex) {
     rewriter
       .on("h1", new SetText(brand.hero))

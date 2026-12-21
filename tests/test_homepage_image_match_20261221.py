@@ -42,6 +42,20 @@ def test_search_card_and_ids_preserved():
         assert needle in INDEX, needle
 
 
+def test_turnstile_visible_in_search_card_and_no_source_column():
+    # Widget + honest status sit in the search card under Search,
+    # before #status/results (never after the footer).
+    assert INDEX.index('id="go"') < INDEX.index('id="turnstile-wrap"') \
+        < INDEX.index('id="turnstile-widget"') \
+        < INDEX.index('id="turnstile-status"') < INDEX.index('id="status"')
+    assert 'aria-live="polite"' in INDEX.split('id="turnstile-status"')[1][:120]
+    # #83: Source column was the constant "ArchiveCheck" on every row.
+    thead = INDEX.split('id="results"')[1].split("</thead>")[0]
+    assert ">Source<" not in thead
+    for col in ("Archived", "Post", "Archived snapshot", "Status"):
+        assert f">{col}<" in thead, col
+
+
 def test_proof_card_matches_image():
     for needle in ("What a result proves", "Saved capture", "Dec 20, 2024",
                    "@jack", "Deleted (not on the live profile)",

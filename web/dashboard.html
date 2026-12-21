@@ -14,11 +14,11 @@
 <meta name="description" content="Your ArchiveCheck dashboard: your plan, usage this month, passes, credits and search history in one place.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://archivecheck.northforgelabs.dev/dashboard">
-<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261221a">
-<link rel="stylesheet" href="site.css?v=20261221a">
-<link rel="stylesheet" href="v5.css?v=20261221a">
-<script src="auth-hint.js?v=20261221a"></script>
-<script src="branding.js?v=20261221a"></script>
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261221b">
+<link rel="stylesheet" href="site.css?v=20261221b">
+<link rel="stylesheet" href="v5.css?v=20261221b">
+<script src="auth-hint.js?v=20261221b"></script>
+<script src="branding.js?v=20261221b"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -122,23 +122,56 @@
 
 </main>
 <footer class="site-footer">
-  <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
-  <nav class="footer-links" aria-label="Footer"><a href="/">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a></nav>
-  <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
+  <div class="footer-main">
+    <div class="footer-brand">
+      <a class="footer-wordmark" href="/" data-brand-footer-wordmark>Archive<span>Check</span></a>
+      <p class="footer-tagline" data-brand-footer-tagline>Check the archive before you trust the profile.</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <div class="footer-group">
+        <h2 class="footer-heading">Product</h2>
+        <ul>
+          <li><a href="/">Search</a></li>
+          <li><a href="/dashboard.html">Dashboard</a></li>
+          <li><a href="/pricing.html">Pricing</a></li>
+          <li><a href="/research.html">Research</a></li>
+        </ul>
+      </div>
+      <div class="footer-group footer-group-resources">
+        <h2 class="footer-heading">Resources</h2>
+        <ul>
+          <li><a href="/guides/">Guides</a></li>
+          <li><a href="/trust.html">Trust &amp; safety</a></li>
+        </ul>
+      </div>
+      <div class="footer-group">
+        <h2 class="footer-heading">Legal</h2>
+        <ul>
+          <li><a href="/terms.html">Terms</a></li>
+          <li><a href="/privacy.html">Privacy</a></li>
+        </ul>
+      </div>
+    </nav>
+  </div>
+  <div class="footer-bottom">
+    <span class="footer-operator">Operated by Northforge Labs LLC</span>
+    <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
+    <span class="footer-legal"><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a></span>
+  </div>
 </footer>
 
-<script src="config.js?v=20261221a"></script>
-<script src="runtime-config.js?v=20261221a"></script>
-<script src="analytics.js?v=20261221a"></script>
-<script src="licence.js?v=20261221a"></script>
-<script src="evidence-usage.js?v=20261221a"></script>
-<script src="dashboard-server.js?v=20261221a"></script>
-<script src="auth.js?v=20261221a"></script>
-<script src="credits-ui.js?v=20261221a"></script>
-<script src="packs-ui.js?v=20261221a"></script>
-<script src="seats-ui.js?v=20261221a"></script>
-<script src="auth-ui.js?v=20261221a"></script>
-<script src="dashboard-ui.js?v=20261221a"></script>
+<script src="config.js?v=20261221b"></script>
+<script src="runtime-config.js?v=20261221b"></script>
+<script src="analytics.js?v=20261221b"></script>
+<script src="licence.js?v=20261221b"></script>
+<script src="evidence-usage.js?v=20261221b"></script>
+<script src="dashboard-server.js?v=20261221b"></script>
+<script src="auth.js?v=20261221b"></script>
+<script src="credits-ui.js?v=20261221b"></script>
+<script src="packs-ui.js?v=20261221b"></script>
+<script src="seats-ui.js?v=20261221b"></script>
+<script src="auth-ui.js?v=20261221b"></script>
+<script src="dashboard-ui.js?v=20261221b"></script>
 <script>
 // Dashboard account card (auth.js / auth-ui.js must have loaded).
 // Signed out: shows Sign in / Sign up buttons. Signed in: shows the
@@ -483,7 +516,7 @@ $("log-evidence").onclick = async () => {
 };
 render();
 </script>
-<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261221a"></script>
-<script src="v5-ui.js?v=20261221a"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261221b"></script>
+<script src="v5-ui.js?v=20261221b"></script>
 </body>
 </html>

@@ -57,6 +57,54 @@
   var CHALLENGE_TIMEOUT_MS = 15 * 1000;
   var SCRIPT_TIMEOUT_MS = 10 * 1000;
 
+  var STATUS_CHECKING = "Checking you're human\u2026 if a bot-check " +
+    "challenge appears above, complete it to continue.";
+  var STATUS_FAILED = "Verification failed \u2014 the bot check didn't " +
+    "complete, so no search was run. Tap Search to retry, or sign " +
+    "in to skip the bot check.";
+
+  /* Visible status in the search card (index/research wrap the
+   * widget + #turnstile-status directly under Search / inside
+   * <main>). Invisible mode renders nothing until an interactive
+   * challenge is needed, and the page-load warm-up used to swallow
+   * failures silently \u2014 so a failed check looked like nothing
+   * happened (or its text sat off-screen). States: checking and
+   * failed reserve widget space via CSS [data-state]; idle (never
+   * ran / succeeded / signed-in / unconfigured) collapses and
+   * hides the line. No DOM (Node tests) or no widget = no-op. */
+  function setWidgetStatus(state) {
+    try {
+      if (typeof document === "undefined" || !document.getElementById) return;
+      var widget = document.getElementById("turnstile-widget");
+      if (!widget) return;
+      var wrap = document.getElementById("turnstile-wrap");
+      var status = document.getElementById("turnstile-status");
+      if (!status && document.createElement && widget.parentNode &&
+          widget.parentNode.insertBefore) {
+        status = document.createElement("p");
+        status.id = "turnstile-status";
+        status.className = "turnstile-status";
+        if (status.setAttribute) {
+          status.setAttribute("role", "status");
+          status.setAttribute("aria-live", "polite");
+        }
+        widget.parentNode.insertBefore(status, widget.nextSibling || null);
+      }
+      [widget, wrap].forEach(function (el) {
+        if (el && el.dataset) el.dataset.state = state;
+        else if (el && el.setAttribute) el.setAttribute("data-state", state);
+      });
+      if (!status) return;
+      if (state === "checking") {
+        status.textContent = STATUS_CHECKING; status.hidden = false;
+      } else if (state === "failed") {
+        status.textContent = STATUS_FAILED; status.hidden = false;
+      } else {
+        status.textContent = ""; status.hidden = true;
+      }
+    } catch (e) {}
+  }
+
   var turnstileObj = null; // injectable for tests
   var widgetId = null;
   var cached = null; // {token, idem, at}
@@ -132,6 +180,7 @@
         size: "invisible",
         callback: function (token) {
           cached = { token: token, idem: newIdempotencyKey(), at: Date.now() };
+          setWidgetStatus("idle");
           if (pendingResolve) { var r = pendingResolve; pendingResolve = null; r(currentToken()); }
         },
         "error-callback": function () {
@@ -169,7 +218,8 @@
       resolveSiteKey(cfg || (typeof window !== "undefined" && window.WAYBACK_SOCIAL_CONFIG) || {});
     if (!siteKey) return null;
     var fresh = currentToken();
-    if (fresh) return fresh;
+    if (fresh) { setWidgetStatus("idle"); return fresh; }
+    setWidgetStatus("checking");
     var t = getTurnstile();
     if (!t) {
       try { t = await loadScript(); } catch (e) { throw new Error("Bot check failed to load — check your connection and retry."); }
@@ -210,7 +260,9 @@
   async function ensureToken(cfg) {
     try {
       if (typeof window !== "undefined" && window.WS_AUTH &&
-          window.WS_AUTH.isSignedIn && window.WS_AUTH.isSignedIn()) return null;
+          window.WS_AUTH.isSignedIn && window.WS_AUTH.isSignedIn()) {
+        setWidgetStatus("idle"); return null;
+      }
     } catch (e) {}
     if (inFlight) return inFlight;
     inFlight = ensureTokenRetries(cfg);
@@ -230,6 +282,7 @@
       }
     }
     scriptPromise = null; widgetId = null;
+    setWidgetStatus("failed");
     throw lastErr || new Error("Bot check timed out — tap Search to retry.");
   }
 
@@ -254,6 +307,8 @@
     TURNSTILE_API: TURNSTILE_API, PLACEHOLDER: PLACEHOLDER,
     TEST_SITEKEY_PASS: TEST_SITEKEY_PASS, TEST_SITEKEY_BLOCK: TEST_SITEKEY_BLOCK,
     TEST_SITEKEY_CHALLENGE: TEST_SITEKEY_CHALLENGE, TOKEN_TTL_MS: TOKEN_TTL_MS,
+    STATUS_CHECKING: STATUS_CHECKING, STATUS_FAILED: STATUS_FAILED,
+    setWidgetStatus: setWidgetStatus,
     resolveSiteKey: resolveSiteKey, isConfigured: isConfigured,
     newIdempotencyKey: newIdempotencyKey, isTokenFresh: isTokenFresh,
     currentToken: currentToken, ensureToken: ensureToken,

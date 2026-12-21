@@ -104,7 +104,7 @@
     "favicon": "/favicon-app.svg",
     "faviconIco": "/favicon-app.svg",
     "footer": "DeletedProof by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
-    "hero": "The full console — broad search, batch, deleted-only diff and evidence packs.",
+    "hero": "What did they post — and what did they delete?",
     "jsonLdName": "DeletedProof by ArchiveCheck",
     "key": "app",
     "manifest": "/manifest-app.webmanifest",
@@ -113,7 +113,7 @@
     "ogImage": "https://deletedproof.northforgelabs.dev/og-app.png",
     "preset": null,
     "seoTitle": "DeletedProof — ArchiveCheck console: deleted posts, batch, evidence",
-    "tagline": "Every capture. Every deletion. One console. Proof a post existed, dated and sourced.",
+    "tagline": "Check the archive before you trust the profile.",
     "theme": {
       "accent": "#53dacb",
       "bg": "#0b111c",
@@ -132,7 +132,7 @@
     "favicon": "/favicon-legal.svg",
     "faviconIco": "/favicon-legal.svg",
     "footer": "PastProof by ArchiveCheck · Triage, not court-ready. Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
-    "hero": "For lawyers and paralegals — evidence packs, citation format, replay links. Triage, not court-ready.",
+    "hero": "What did they post — and what did they delete?",
     "jsonLdName": "PastProof by ArchiveCheck",
     "key": "legal",
     "manifest": "/manifest-legal.webmanifest",
@@ -141,7 +141,7 @@
     "ogImage": "https://pastproof.northforgelabs.dev/og-legal.png",
     "preset": "legal",
     "seoTitle": "PastProof — Archived social media evidence for lawyers & paralegals",
-    "tagline": "Proof from the past — archived posts, dated and sourced, ready to cite.",
+    "tagline": "Check the archive before you trust the profile.",
     "theme": {
       "accent": "#e3b66c",
       "bg": "#191b1a",
@@ -160,7 +160,7 @@
     "favicon": "/favicon-osint.svg",
     "faviconIco": "/favicon-osint.svg",
     "footer": "PostTrace by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
-    "hero": "For researchers and journalists — batch, date ranges, deleted-only diff, evidence packs.",
+    "hero": "What did they post — and what did they delete?",
     "jsonLdName": "PostTrace by ArchiveCheck",
     "key": "osint",
     "manifest": "/manifest-osint.webmanifest",
@@ -169,7 +169,7 @@
     "ogImage": "https://posttrace.northforgelabs.dev/og-osint.png",
     "preset": "journalist",
     "seoTitle": "PostTrace — OSINT archive search for journalists & researchers",
-    "tagline": "Trace their posts across 14 networks — what they said, when, and what vanished.",
+    "tagline": "Check the archive before you trust the profile.",
     "theme": {
       "accent": "#d1adff",
       "bg": "#191423",
@@ -188,7 +188,7 @@
     "favicon": "/favicon-verify.svg",
     "faviconIco": "/favicon-verify.svg",
     "footer": "HandleHistory by ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.",
-    "hero": "Check their past before you meet them — old posts, old bios, old handles.",
+    "hero": "What did they post — and what did they delete?",
     "jsonLdName": "HandleHistory by ArchiveCheck",
     "key": "verify",
     "manifest": "/manifest-verify.webmanifest",
@@ -197,7 +197,7 @@
     "ogImage": "https://handlehistory.northforgelabs.dev/og-verify.png",
     "preset": "catfish",
     "seoTitle": "HandleHistory — Is this a catfish? Check a dating profile's past posts",
-    "tagline": "Is your match who they say they are? Read their handle's history before you meet.",
+    "tagline": "Check the archive before you trust the profile.",
     "theme": {
       "accent": "#91c5ff",
       "bg": "#0b1727",
@@ -351,12 +351,21 @@
     // "Local-first" line — because only fullPage swapped it
     // (2026-12-14). Only the [data-brand-footer] span is swapped,
     // so operator/Terms/Privacy links and page extras survive.
+    // The structured footer (2026-12-21) adds a wordmark + tagline
+    // column swapped the same way, so the footer brand follows the
+    // subdomain on every page (middleware does the same server-side).
     var footSpan = doc.querySelector && doc.querySelector("[data-brand-footer]");
     if (footSpan) footSpan.textContent = brand.footer;
     else if (fullPage) {
       var foot = doc.querySelector && doc.querySelector("footer");
       if (foot) foot.textContent = brand.footer;
     }
+    var footWord = doc.querySelector &&
+      doc.querySelector("[data-brand-footer-wordmark]");
+    if (footWord) footWord.innerHTML = brand.wordmarkHtml;
+    var footTag = doc.querySelector &&
+      doc.querySelector("[data-brand-footer-tagline]");
+    if (footTag) footTag.textContent = brand.tagline;
     // Nav sign-in label from the last known auth state (auth.js
     // writes ws_auth_hint on sync/sign-out): pages without Clerk
     // (trust, guides, sample) must not say "Sign in" to a signed-in
