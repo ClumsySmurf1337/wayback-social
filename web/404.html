@@ -13,11 +13,11 @@
 <title>Page not found — ArchiveCheck</title>
 <meta name="description" content="That page doesn't exist. Search archived and deleted posts free with ArchiveCheck, or browse the guides.">
 <meta name="robots" content="noindex, follow">
-<link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css?v=20261221a">
-<link rel="stylesheet" href="/site.css?v=20261221a">
-<link rel="stylesheet" href="/v5.css?v=20261221a">
-<script src="/auth-hint.js?v=20261221a"></script>
-<script src="/branding.js?v=20261221a"></script>
+<link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css?v=20261221b">
+<link rel="stylesheet" href="/site.css?v=20261221b">
+<link rel="stylesheet" href="/v5.css?v=20261221b">
+<script src="/auth-hint.js?v=20261221b"></script>
+<script src="/branding.js?v=20261221b"></script>
 </head>
 <body class="narrow">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -37,17 +37,60 @@
     </div>
   </div>
 </nav>
-<main id="main" class="center">
-  <h1>404 — page not found</h1>
-  <p class="sub">That page doesn't exist (or was deleted — we know a tool for that).</p>
-  <p><a href="/">Search the archive</a> · <a href="/pricing">Pricing</a> · <a href="/guides/">Guides</a> · <a href="/trust">Trust &amp; safety</a></p>
+<main id="main" class="not-found">
+  <section class="card not-found-card" aria-labelledby="not-found-title">
+    <p class="not-found-code" aria-hidden="true">404</p>
+    <h1 id="not-found-title">Page not found</h1>
+    <p class="sub">That page doesn't exist (or was deleted — we know a tool for that). The archive itself is still here: search a handle, exact URL, or keyword across 14 networks, free to start.</p>
+    <div class="not-found-actions">
+      <a class="btn btn-primary" href="/">Search the archive</a>
+      <a class="btn btn-outline-secondary" href="/pricing.html">See pricing</a>
+    </div>
+    <ul class="not-found-links">
+      <li><a href="/guides/">Guides</a><span>How to find deleted posts, check a dating profile, and cite a capture.</span></li>
+      <li><a href="/trust.html">Trust &amp; safety</a><span>What we search, what we never host, and the honest limits.</span></li>
+    </ul>
+  </section>
 </main>
 <footer class="site-footer">
-  <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
-  <nav class="footer-links" aria-label="Footer"><a href="/">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a></nav>
-  <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
+  <div class="footer-main">
+    <div class="footer-brand">
+      <a class="footer-wordmark" href="/" data-brand-footer-wordmark>Archive<span>Check</span></a>
+      <p class="footer-tagline" data-brand-footer-tagline>Check the archive before you trust the profile.</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <div class="footer-group">
+        <h2 class="footer-heading">Product</h2>
+        <ul>
+          <li><a href="/">Search</a></li>
+          <li><a href="/dashboard.html">Dashboard</a></li>
+          <li><a href="/pricing.html">Pricing</a></li>
+          <li><a href="/research.html">Research</a></li>
+        </ul>
+      </div>
+      <div class="footer-group footer-group-resources">
+        <h2 class="footer-heading">Resources</h2>
+        <ul>
+          <li><a href="/guides/">Guides</a></li>
+          <li><a href="/trust.html">Trust &amp; safety</a></li>
+        </ul>
+      </div>
+      <div class="footer-group">
+        <h2 class="footer-heading">Legal</h2>
+        <ul>
+          <li><a href="/terms.html">Terms</a></li>
+          <li><a href="/privacy.html">Privacy</a></li>
+        </ul>
+      </div>
+    </nav>
+  </div>
+  <div class="footer-bottom">
+    <span class="footer-operator">Operated by Northforge Labs LLC</span>
+    <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
+    <span class="footer-legal"><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a></span>
+  </div>
 </footer>
-<script src="/vendor/bootstrap/bootstrap.bundle.min.js?v=20261221a"></script>
-<script src="/v5-ui.js?v=20261221a"></script>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js?v=20261221b"></script>
+<script src="/v5-ui.js?v=20261221b"></script>
 </body>
 </html>

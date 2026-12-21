@@ -56,6 +56,22 @@ def test_generated_files_match_brands_json():
         assert f'"seoTitle": "{brand["seoTitle"]}"' in brands_js, key
 
 
+def test_hero_and_tagline_identical_on_every_brand():
+    """Single foundation (John, 2026-12-18): only color/brand change
+    by subdomain. Hero + tagline are the apex wording on all five
+    brands; name/seoTitle/meta stay per-brand (brand/SEO)."""
+    data = _load()
+    apex = data["brands"]["apex"]
+    assert apex["hero"] == "What did they post \u2014 and what did they delete?"
+    assert apex["tagline"] == "Check the archive before you trust the profile."
+    for key, brand in data["brands"].items():
+        assert brand["hero"] == apex["hero"], key
+        assert brand["tagline"] == apex["tagline"], key
+    assert len({b["name"] for b in data["brands"].values()}) == 5
+    assert len({b["seoTitle"] for b in data["brands"].values()}) == 5
+    assert len({b["metaDescription"] for b in data["brands"].values()}) == 5
+
+
 def test_seo_copy_fits_the_gates():
     """seo_check.py enforces these on the served page; the sync
     script validates them too — this test pins them at the JSON level
