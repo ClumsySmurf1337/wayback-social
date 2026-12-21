@@ -95,6 +95,15 @@ function archiveLink(source, ts, orig, extra){
     if ((source === "memgator" || source === "live") && window.WS_EXTRA_SOURCES) {
       return window.WS_EXTRA_SOURCES.archiveLink(source, ts, orig, extra);
     }
+    if (source === "warp") {
+      // Row col 8 is already our own /api/snapshot?s=6 path.
+      if (extra && String(extra).indexOf("/api/snapshot?") === 0) {
+        var o = (typeof location !== "undefined" && /^https?:$/.test(location.protocol))
+          ? location.origin : "https://archivecheck.northforgelabs.dev";
+        return o + extra;
+      }
+      return ownSnapshot("6", ts, orig, extra);
+    }
     if (source === "commoncrawl" && window.WS_COMMONCRAWL) {
       return window.WS_COMMONCRAWL.archiveLink(source, ts, orig, extra);
     }
@@ -110,7 +119,7 @@ function ownSnapshot(code, ts, orig, extra) {
   if (extra) q += "&x=" + encodeURIComponent(extra);
   return origin + "/api/snapshot" + q;
 }
-function snapshotCode(src){return {wayback:"1",arquivo:"2",ghostarchive:"3",commoncrawl:"4",memgator:"5"}[src]||"1";}
+function snapshotCode(src){return {wayback:"1",arquivo:"2",ghostarchive:"3",commoncrawl:"4",memgator:"5",warp:"6"}[src]||"1";}
   return ownSnapshot("1", ts, orig);
 }
 // Shared with the osint tools (batch.js, citations.js, evidence-pack.js):
@@ -252,6 +261,73 @@ function recordHistory(network, handle, captures){
 // loaded after this file — same for the preset picker and the
 // search-failure UI. If modes.js fails to load, search() falls back
 // to a single-network search and says so.
+
+// WARP exact-URL source (#152/#155): Japanese public-institution
+// scope, exact post URL only — never per-handle/keyword/broad.
+// Proxy-only (/api/warp); a timeout/5xx throws so the job counts
+// it as didn't-answer, never as an answered empty. Public copy
+// never names/links the upstream archive.
+async function fetchWarpRows(urlPattern, limit, from, to, signal) {
+  var u = new URL("/api/warp", location.href);
+  u.searchParams.set("url", urlPattern);
+  u.searchParams.set("limit", String(limit));
+  if (from) u.searchParams.set("from", from);
+  if (to) u.searchParams.set("to", to);
+  if (window.WS_TURNSTILE) {
+    var t = window.WS_TURNSTILE.currentToken();
+    if (t) { u.searchParams.set("cf-turnstile-response", t.token);
+      if (t.idem) u.searchParams.set("cf-turnstile-idem", t.idem); }
+  }
+  var ctrl = new AbortController(), timedOut = false;
+  var timer = setTimeout(function () { timedOut = true; ctrl.abort(); }, 25000);
+  var onAbort = function () { ctrl.abort(); };
+  if (signal) {
+    if (signal.aborted) ctrl.abort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+  }
+  try {
+    var opts = { signal: ctrl.signal };
+    if (window.WS_API_AUTH) {
+      opts.headers = await window.WS_API_AUTH.credentialHeaders(
+        window.WS_API_AUTH.broadHeaders(false));
+    }
+    var res = await fetch(u.toString(), opts);
+    if (!res.ok) {
+      var body = null; try { body = await res.json(); } catch (e) {}
+      if (window.WS_API_AUTH) {
+        var perr = window.WS_API_AUTH.proxyError(res.status, body, "The index");
+        if (perr.gate || perr.rateLimited || perr.suspended) throw perr;
+      }
+      throw new Error("Part of the index didn't answer — try again.");
+    }
+    var data = await res.json();
+    var rows = (Array.isArray(data) ? data.slice(1) : [])
+      .filter(function (r) { return Array.isArray(r) && r.length >= 7; });
+    if (window.WS_API_AUTH) window.WS_API_AUTH.noteLocked(res, rows);
+    return rows;
+  } catch (e) {
+    if (timedOut && e && e.name === "AbortError") {
+      var err = new Error("Part of the index didn't answer in time — try again.");
+      err.name = "TimeoutError"; throw err;
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", onAbort);
+  }
+}
+function warpSteps(ctx) {
+  if (!ctx || !ctx.urlPattern) return []; // exact-URL only
+  return [{ label: "Public-institution index — this post",
+    run: async function (signal) {
+      var rows = await fetchWarpRows(ctx.urlPattern, ctx.limit,
+        ctx.from, ctx.to, signal);
+      return rows.filter(function (r) { return ctx.addRow(r, "warp"); });
+    } }];
+}
+if (typeof window !== "undefined") {
+  window.WS_WARP = { steps: warpSteps, fetchRows: fetchWarpRows };
+}
 async function searchBroad(id, limit, from, to, clampNote){
   if (window.WS_MODES) { await window.WS_MODES.searchBroad(id, limit, from, to, clampNote); return; }
   $("status").textContent = "All-network search is unavailable right now — try one network at a time.";
@@ -326,6 +402,14 @@ async function search(){
   // Tab-scoped: a stale keyword on another tab never hijacks a
   // handle/URL search, and keyword needs no network/handle.
   const keyword = (kwPanel && AQ && keywordEl && !keywordEl.disabled) ? keywordEl.value.trim() : "";
+  const keywordOpts = kwPanel ? { language: ($("keyword-language")||{}).value || "",
+    site: (($("keyword-site")||{}).value || "").trim(), type: ($("keyword-type")||{}).value || "" } : {};
+  let keywordScope = "";
+  if (keyword && window.WS_KEYWORD_QUERY) {
+    const parsedKw = window.WS_KEYWORD_QUERY.parseKeywordQuery(keyword, keywordOpts);
+    if (parsedKw.error) { $("status").textContent = parsedKw.error + " No search was run."; return; }
+    keywordScope = parsedKw.scope;
+  }
   if (keyword && !caps.keyword_search) {
     showDlg("Keyword search needs Pro",
       "Keyword full-text search — searching inside archived post text, no network or handle needed — is a Pro feature. Handle search works on every plan. See the Pricing page for Pro.");
@@ -384,6 +468,12 @@ async function search(){
   let runArquivo = source === "arquivo" || source === "both";
   let runGhostarchive = !kwPanel && (source === "ghostarchive" || source === "both");
   let runCommoncrawl = !kwPanel && (source === "commoncrawl" || source === "both");
+  // WARP: exact post URL only (Japanese public-institution scope);
+  // no per-handle listing, so handle/keyword/broad never run it.
+  const runWarp = !!postUrl && !kwPanel && source === "both";
+  const warpNote = runWarp
+    ? "One part of the index covers Japanese public institutions only, for this exact URL — captures may be missing for other sites."
+    : "";
   const arquivoPatterns = AQ ? AQ.patternsFor(net) : null;
   let arquivoNote = "";
   // URL mode skips the per-handle-listing gate: Arquivo.pt CDX
@@ -426,7 +516,7 @@ async function search(){
   $("go").disabled=true;  $("status").textContent=""; $("notice").textContent="";
   const fa = $("fail-actions"); if (fa) fa.hidden = true;
   const seen=new Set(); let rows=[]; let rowSources=[];
-  const counts = {wayback: 0, arquivo: 0, ghostarchive: 0, commoncrawl: 0, memgator: 0, live: 0};
+  const counts = {wayback: 0, arquivo: 0, ghostarchive: 0, commoncrawl: 0, memgator: 0, live: 0, warp: 0};
   // Dedup is by (timestamp, canonical URL) across BOTH archives:
   // the same capture in both archives renders once (Wayback steps
   // run first, so Wayback wins the tie) but counts per source still
@@ -478,7 +568,7 @@ async function search(){
       // search-job.js missing: legacy loop, but a pattern that fails
       // is still counted — all patterns failing is a failed search,
       // not an empty result.
-      let failed = 0, failedArquivo = 0, failedWayback = 0, failedGhostarchive = 0, failedCommoncrawl = 0, total = 0;
+      let failed = 0, failedArquivo = 0, failedWayback = 0, failedGhostarchive = 0, failedCommoncrawl = 0, failedWarp = 0, total = 0;
       if (runWayback) {
         // URL mode: one step, the exact URL — no {id} in it, so
         // fetchSingle's replace is a no-op (same as the package).
@@ -491,7 +581,7 @@ async function search(){
         }
       }
       if (runArquivo && AQ) {
-        const asteps = AQ.arquivoSteps({net, id, keyword, limit, from, to, addRow, urlPattern: postUrl || null});
+        const asteps = AQ.arquivoSteps({net, id, keyword, keywordOpts, limit, from, to, addRow, urlPattern: postUrl || null});
         for (const st of asteps) {
           total += 1;
           try { await st.run(); } catch (e) { failed += 1; failedArquivo += 1; }
@@ -517,11 +607,17 @@ async function search(){
           try { await st.run(); } catch (e) { failed += 1; }
         }
       }
+      if (runWarp) {
+        for (const st of warpSteps({net, id, limit, from, to, addRow, urlPattern: postUrl})) {
+          total += 1;
+          try { await st.run(); } catch (e) { failed += 1; failedWarp += 1; }
+        }
+      }
       if (total && failed === total) { fail(failQ); return; }
       finish(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
-        failedGhostarchive, failedCommoncrawl,
-        counts: (runArquivo || runGhostarchive || runCommoncrawl) ? counts : null,
-        arquivoNote, ghostarchiveNote, commoncrawlNote, clampNote, stopped: false, url: postUrl || null, keyword: keyword || null});
+        failedGhostarchive, failedCommoncrawl, failedWarp,
+        counts: (runArquivo || runGhostarchive || runCommoncrawl || runWarp) ? counts : null,
+        arquivoNote, ghostarchiveNote, commoncrawlNote, warpNote, clampNote, stopped: false, url: postUrl || null, keyword: keyword || null, keywordScope});
       return;
     }
     // One SearchJob step per CDX pattern (Wayback) plus the Arquivo.pt
@@ -548,14 +644,14 @@ async function search(){
             for (const r of await fetchSingle(pat, id, limit, from, to, signal)) {
               if (addRow(r, "wayback")) out.push(r);
             }
-            if (!runArquivo && !runGhostarchive && !runCommoncrawl && rows.length >= limit && ref.job) ref.job.complete(); // enough rows, no other source to run: end as done
+            if (!runArquivo && !runGhostarchive && !runCommoncrawl && !runWarp && rows.length >= limit && ref.job) ref.job.complete(); // enough rows, no other source to run: end as done
             return out;
           },
         });
       });
     }
     if (runArquivo && AQ) {
-      steps.push(...AQ.arquivoSteps({net, id, keyword, limit, from, to, addRow, urlPattern: postUrl || null}));
+      steps.push(...AQ.arquivoSteps({net, id, keyword, keywordOpts, limit, from, to, addRow, urlPattern: postUrl || null}));
     }
     if (runGhostarchive && GH) {
       steps.push(...GH.ghostarchiveSteps({net, id, limit, from, to, addRow, urlPattern: postUrl || null}));
@@ -565,6 +661,9 @@ async function search(){
     }
     if (window.WS_EXTRA_SOURCES) {
       steps.push(...window.WS_EXTRA_SOURCES.steps({net, id, limit, from, to, addRow, urlPattern: postUrl || null}));
+    }
+    if (runWarp) {
+      steps.push(...warpSteps({net, id, limit, from, to, addRow, urlPattern: postUrl}));
     }
     const job = new SJ.SearchJob(steps, { concurrency: 3, // sources in parallel, not serial dead-end
       // Single status line: #job-text (painted by bindSearchControls,
@@ -595,12 +694,13 @@ async function search(){
       const failedArquivo = failedSteps.filter((r) => (r.label || "").indexOf("Full-text index") === 0).length;
       const failedGhostarchive = failedSteps.filter((r) => (r.label || "").indexOf("Social index") === 0).length;
       const failedCommoncrawl = failedSteps.filter((r) => (r.label || "").indexOf("Broad index") === 0).length;
-      const failedWayback = failed - failedArquivo - failedGhostarchive - failedCommoncrawl;
+      const failedWarp = failedSteps.filter((r) => (r.label || "").indexOf("Public-institution index") === 0).length;
+      const failedWayback = failed - failedArquivo - failedGhostarchive - failedCommoncrawl - failedWarp;
       if (job.state === "failed") { fail(failQ); return; }
       finish(rows, rowSources, limit, {net, id, failed, failedArquivo, failedWayback,
-        failedGhostarchive, failedCommoncrawl,
-        counts: (runArquivo || runGhostarchive || runCommoncrawl) ? counts : null,
-        arquivoNote, ghostarchiveNote, commoncrawlNote, clampNote, stopped: job.state === "stopped", url: postUrl || null, keyword: keyword || null});
+        failedGhostarchive, failedCommoncrawl, failedWarp,
+        counts: (runArquivo || runGhostarchive || runCommoncrawl || runWarp) ? counts : null,
+        arquivoNote, ghostarchiveNote, commoncrawlNote, warpNote, clampNote, stopped: job.state === "stopped", url: postUrl || null, keyword: keyword || null, keywordScope});
       if (job.state !== "stopped") return;
       if (!(await job.waitForResume())) return; // a newer search started
     }

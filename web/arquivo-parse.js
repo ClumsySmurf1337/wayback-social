@@ -68,7 +68,9 @@ function parseArquivoKeyword(data, handle) {
     var ts = String(item.tstamp || "");
     if (!url || !ts) return;
     rows.push(["", ts, url, item.mimeType || "",
-      String(item.status || ""), item.digest || "", ""]);
+      String(item.status || ""), item.digest || "", "", "",
+      String(item.snippet || item.summary || "").replace(/<[^>]*>/g, "").slice(0, 300),
+      String(item.title || "").slice(0, 200), String(item.language || "")]);
   });
   rows.sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; });
   return rows;

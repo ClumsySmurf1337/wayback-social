@@ -17,12 +17,12 @@ const MAX_BYTES = 8 * 1024 * 1024;
 const ARCHIVE_HOST_SUFFIXES = [
   "archive.org", "arquivo.pt", "ghostarchive.org", "archive.today",
   "archive.ph", "archive.md", "archive.is", "archive.li",
-  "archive.vn", "archive.fo", "perma.cc", "swap.stanford.edu",
+  "archive.vn", "archive.fo", "perma.cc", "swap.stanford.edu", "warp.ndl.go.jp",
   "bibnum.bnf.fr", "arquivo.pt", "commoncrawl.org",
 ];
 
 export function upstreamFor(s, ts, u, x) {
-  if (!/^\d{4,14}$/.test(ts || "") && s !== "3" && s !== "5") return null;
+  if (!/^\d{4,14}$/.test(ts || "") && s !== "3" && s !== "5" && s !== "6") return null;
   if (u && !/^https?:\/\/[^\s<>"']{1,2000}$/.test(u)) return null;
   switch (s) {
     case "1": return u ? "https://web.archive.org/web/" + ts + "/" + u : null;
@@ -46,6 +46,15 @@ export function upstreamFor(s, ts, u, x) {
         const host = m.hostname.toLowerCase();
         if (!ARCHIVE_HOST_SUFFIXES.some((suf) =>
           host === suf || host.endsWith("." + suf))) return null;
+        return m.toString();
+      } catch (e) { return null; }
+    }
+    case "6": {
+      // WARP memento URI: fixed-host allowlist only (SSRF guard).
+      try {
+        const m = new URL(x || "");
+        if (m.protocol !== "https:" || m.username || m.password || m.port) return null;
+        if (m.hostname.toLowerCase() !== "warp.ndl.go.jp") return null;
         return m.toString();
       } catch (e) { return null; }
     }

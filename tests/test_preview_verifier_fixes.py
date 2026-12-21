@@ -19,9 +19,11 @@ def test_desktop_top_header_signed_out():
     assert "body{padding-left:264px}" in (WEB / "site.css").read_text()
 
 def test_home_sample_panel_beside_search():
+    # John's homepage image (2026-12-21): proof panel replaces the old
+    # sample-result panel beside search; illustrative label stays.
     assert 'class="home-main"' in INDEX
-    assert 'home-sample' in INDEX and "Sample result" in INDEX
-    assert "Illustrative — not a live result" in INDEX  # no invented rows claimed
+    assert 'home-sample' in INDEX and "What a result proves" in INDEX
+    assert "Illustrative example — not a live result" in INDEX
     assert "See full sample report" in INDEX
     assert "grid-template-columns:minmax(0,7fr) minmax(0,5fr)" in CSS
     assert ".home-main>.home-sample{grid-column:2;grid-row:1" in CSS

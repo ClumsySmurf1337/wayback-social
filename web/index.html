@@ -37,12 +37,12 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ArchiveCheck","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Windows, macOS, Linux","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"9","priceCurrency":"USD","name":"Starter"},{"@type":"Offer","price":"19","priceCurrency":"USD","name":"Pro Pack"},{"@type":"Offer","price":"49","priceCurrency":"USD","name":"Studio"},{"@type":"Offer","price":"59","priceCurrency":"USD","name":"All-in Bundle"},{"@type":"Offer","price":"15","priceCurrency":"USD","name":"Text-fetch top-up (500 credits)"}],"description":"Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+."}
 </script>
-<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261217c">
-<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261217c">
-<link rel="stylesheet" href="site.css?v=20261217c">
-<link rel="stylesheet" href="v5.css?v=20261217c">
-<script src="auth-hint.js?v=20261217c"></script>
-<script src="branding.js?v=20261217c"></script>
+<link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css?v=20261221a">
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261221a">
+<link rel="stylesheet" href="site.css?v=20261221a">
+<link rel="stylesheet" href="v5.css?v=20261221a">
+<script src="auth-hint.js?v=20261221a"></script>
+<script src="branding.js?v=20261221a"></script>
 </head>
 <body data-brand-page="full">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -58,17 +58,16 @@
           <a class="nav-link" href="/guides/">Guides</a>
           <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
       </div>
-      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
-      <a class="btn btn-primary v5-get-started" href="/dashboard.html">Get started</a>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Log in</a>
+      <a class="btn btn-primary v5-get-started" href="/pricing.html">Upgrade</a>
       <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
   </div>
 </nav>
-<header>
+<header class="home-hero">
   <h1>What did they post — and what did they delete?</h1>
-  <p class="sub auth-out">Check the archive before you trust the profile.</p>
-  <p class="muted auth-out">A search engine for public web archives: one search across 14 networks, merged into one dated list — including deleted posts. We don't host archived content; we help you find it.</p>
-  <div class="meta-row"><span class="badge text-bg-light border" id="tier-badge">Free plan · 10 captures/search · 2 networks shown</span><a class="btn btn-sm btn-outline-secondary auth-out" href="sample.html">Sample report</a><a class="btn btn-sm btn-outline-primary" id="upgrade-cta" href="pricing.html" hidden>Upgrade</a><span id="auth-area"><span class="placeholder-glow" aria-hidden="true"><span class="placeholder auth-skeleton-pill"></span></span><span class="visually-hidden">Checking your sign-in…</span></span></div>
+  <div class="hero-subcopy"><p class="sub auth-out">Check the archive before you trust the profile.</p>
+  <p class="muted auth-out">Search public web archives across 14 networks, merged into one dated list — including deleted posts. We don't host archived content; we help you find it.</p></div>
 </header>
 <main id="main" class="home-main">
   <section class="card shadow-sm" id="search">
@@ -80,8 +79,8 @@
     </div>
     <div id="tab-handle" role="tabpanel" aria-labelledby="stab-handle" tabindex="0">
       <div class="row g-3">
-        <div class="col-md-6"><label class="form-label" for="network">Network</label><select class="form-select" id="network"></select></div>
-        <div class="col-md-6"><label class="form-label" for="handle">Handle / username (no @)</label><input class="form-control" id="handle" placeholder="e.g. jack"></div>
+        <div class="col-12"><label class="form-label" for="network">Network</label><select class="form-select" id="network"></select></div>
+        <div class="col-md-7"><label class="form-label" for="handle">Handle / username (no @)</label><input class="form-control" id="handle" placeholder="e.g. jack"></div>
       </div>
       <div class="form-check mt-3"><input class="form-check-input" type="checkbox" id="broad" checked><label class="form-check-label" for="broad"><strong>All networks</strong> <span class="text-body-secondary">— checks all 14 (Free shows 2 · Starter 7 · Pro/Studio all)</span></label></div>
     </div>
@@ -90,9 +89,14 @@
       <p class="muted">The network is detected from the link.</p>
     </div>
     <div id="tab-keyword" role="tabpanel" aria-labelledby="stab-keyword" tabindex="0" hidden>
-      <div><label class="form-label" for="keyword">Keyword — full-text search (Pro)</label><input class="form-control" id="keyword" placeholder="e.g. twttr"></div>
+      <div><label class="form-label" for="keyword">Keyword — full-text search (Pro)</label><input class="form-control" id="keyword" placeholder='e.g. "exact phrase" -exclude site:x.com language:es' aria-describedby="keyword-help"></div>
+      <div class="row g-3 mt-1">
+        <div class="col-md-4"><label class="form-label" for="keyword-language">Language</label><select class="form-select" id="keyword-language"><option value="">Any language</option><option value="en">English</option><option value="pt">Portuguese</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="nl">Dutch</option><option value="ja">Japanese</option><option value="zh">Chinese</option><option value="ar">Arabic</option><option value="ru">Russian</option></select></div>
+        <div class="col-md-4"><label class="form-label" for="keyword-site">Site filter <span class="text-body-secondary">(optional)</span></label><input class="form-control" id="keyword-site" placeholder="x.com or *.wikipedia.org"></div>
+        <div class="col-md-4"><label class="form-label" for="keyword-type">File type</label><select class="form-select" id="keyword-type"><option value="">Any type</option><option value="html">Web page (html)</option><option value="pdf">PDF</option><option value="doc">Word (doc)</option><option value="docx">Word (docx)</option><option value="txt">Text</option></select></div>
+      </div>
       <div class="mt-2"><label class="form-label" for="keyword-handle">Handle filter <span class="text-body-secondary">(optional)</span></label><input class="form-control" id="keyword-handle" placeholder="Only posts from this handle"></div>
-      <p class="muted">No network or handle needed — keyword searches archived post text across the index (Pro). Add a handle only to narrow it.</p>
+      <p class="muted" id="keyword-help">Operators work too: <code>"exact phrase"</code>, <code>-exclude</code>, <code>site:x.com</code>, <code>language:es</code>, <code>type:pdf</code>. Full-text results are at least a year old and coverage skews Portuguese-weighted — other languages search, but an empty result is not proof nothing exists. No network or handle needed.</p>
     </div>
     <div class="row g-3 mt-1">
       <div class="col-md-6"><label class="form-label" for="from">From date</label><div class="date-wrap"><input class="form-control" id="from" placeholder="20240101" inputmode="numeric"><button type="button" class="btn btn-outline-secondary btn2 date-clear" id="from-clear" title="Clear the From date" aria-label="Clear the From date">×</button></div></div>
@@ -127,21 +131,32 @@
     <p id="actions" hidden><button class="btn btn-outline-secondary btn2" id="csv">Download CSV</button> <button class="btn btn-outline-secondary btn2" id="json">Download JSON</button> <button class="btn btn-outline-secondary btn2" id="jsonl">Download JSONL (Pro)</button> <button class="btn btn-outline-secondary btn2" id="html-export">Download HTML (Pro)</button> <button class="btn btn-outline-secondary btn2 evidence-pack-btn">Evidence pack (Studio)</button></p>
   </section>
 
-  <aside class="card shadow-sm auth-out home-sample" aria-label="Sample result">
-    <div class="home-sample-head"><h2>Sample result</h2><span class="muted">@jack · X / Twitter</span></div>
-    <p><span class="badge rounded-pill pill">Illustrative — not a live result</span></p>
-    <ul class="home-sample-rows">
-      <li><div class="home-sample-meta"><time datetime="2006-03-21">2006-03-21</time><span>X / Twitter</span><span class="badge text-bg-light border">Archived · not checked live</span></div>
-      <p>Verified capture of @jack's first post — the one real row in the sample report.</p>
-      <p class="muted">Snapshot described in the sample; linked in a real report.</p></li>
-      <li><div class="home-sample-meta"><span>Example row</span><span class="badge text-bg-light border">Deleted</span></div>
-      <p class="muted">In a real report, a deleted verdict means the original was checked and is gone, while the dated snapshot remains.</p></li>
-      <li><div class="home-sample-meta"><span>Example row</span><span class="badge text-bg-light border">Status unknown</span></div>
-      <p class="muted">If the live check doesn't answer, the row says so — never counted as deleted, never shown as zero.</p></li>
+  <aside class="card shadow-sm auth-out home-sample proof-card" aria-label="What a result proves">
+    <h2>What a result proves</h2>
+    <p class="muted">A saved capture shows that a post existed on a certain date in a public archive. It can reveal deleted, edited, or later-removed content.</p>
+    <div class="capture-panel" role="img" aria-label="Illustrative example: a saved capture of a post by @jack, marked deleted and not on the live profile">
+      <div class="capture-top"><span class="capture-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Saved capture</span><time datetime="2024-12-20">Dec 20, 2024</time></div>
+      <div class="capture-card" aria-hidden="true">
+        <div class="capture-who"><span class="capture-avatar"></span><div class="capture-lines"><b>@jack</b><span class="capture-bar"></span><span class="capture-bar capture-bar-short"></span></div></div>
+        <span class="deleted-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Deleted (not on the live profile)</span>
+      </div>
+    </div>
+    <ul class="proof-checks">
+      <li><span class="proof-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Confirms the post existed</b><p>A dated capture shows the content as it appeared then.</p></div></li>
+      <li><span class="proof-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Shows deleted or removed posts</b><p>Find content that's no longer on the live profile.</p></div></li>
+      <li><span class="proof-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Provides evidence you can review</b><p>Open the capture to see the actual content and saved date.</p></div></li>
     </ul>
-    <p class="muted">A full search checks all 14 networks and merges captures into one dated list; your plan decides how many networks' results are shown.</p>
-    <p><a href="sample.html">See full sample report →</a></p>
+    <p class="proof-foot muted">Illustrative example — not a live result. <a href="sample.html">See full sample report →</a></p>
   </aside>
+
+  <section class="home-features auth-out" aria-label="Highlights">
+    <div class="home-feature"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><div><b>14 networks</b><p>Search across 14 supported networks.</p></div></div>
+    <div class="home-feature"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><div><b>Dated captures</b><p>Results are merged into one dated list.</p></div></div>
+    <div class="home-feature"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><div><b>Private &amp; safe</b><p>Public archived posts only. We don't host content.</p></div></div>
+    <div class="home-feature"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span><div><b>Honest limits</b><p>Free: last 2 years · All-time range: Starter+.</p></div></div>
+  </section>
+
+  <div class="meta-row home-meta-row"><span class="badge text-bg-light border" id="tier-badge">Free plan · 10 captures/search · 2 networks shown</span><a class="btn btn-sm btn-outline-secondary auth-out" href="sample.html">Sample report</a><a class="btn btn-sm btn-outline-primary" id="upgrade-cta" href="pricing.html" hidden>Upgrade</a><span id="auth-area"><span class="placeholder-glow" aria-hidden="true"><span class="placeholder auth-skeleton-pill"></span></span><span class="visually-hidden">Checking your sign-in…</span></span></div>
 
   <section class="card shadow-sm auth-out" aria-label="How it works">
     <div class="steps">
@@ -176,41 +191,42 @@
 <dialog id="dlg" class="app-dialog shadow" aria-labelledby="dlgTitle"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn btn-primary" onclick="document.getElementById('dlg').close()">Close</button></dialog>
 <dialog id="auth-modal" class="app-dialog shadow" aria-label="Sign in"><div id="auth-mount"></div><p><button class="btn btn-outline-secondary btn2" onclick="document.getElementById('auth-modal').close()">Close</button></p></dialog>
 
-<script src="config.js?v=20261217c"></script>
-<script src="runtime-config.js?v=20261217c"></script>
-<script src="analytics.js?v=20261217c"></script>
-<script src="licence.js?v=20261217c"></script>
-<script src="state.js?v=20261217c"></script>
-<script src="vendor/flatpickr/flatpickr.min.js?v=20261217c"></script>
-<script src="search-job.js?v=20261217c"></script>
-<script src="turnstile.js?v=20261217c"></script>
-<script src="auth.js?v=20261217c"></script>
-<script src="auth-ui.js?v=20261217c"></script>
-<script src="api-auth.js?v=20261217c"></script>
-<script src="url-alias.js?v=20261217c"></script>
-<script src="url-mode.js?v=20261217c"></script>
-<script src="handle-filter.js?v=20261217c"></script>
-<script src="console-fetch.js?v=20261217c"></script>
-<script src="console.js?v=20261217c"></script>
-<script src="render-rows.js?v=20261217c"></script>
-<script src="results-tabs.js?v=20261217c"></script>
-<script src="datepickers.js?v=20261217c"></script>
-<script src="presets-ui.js?v=20261217c"></script>
-<script src="modes.js?v=20261217c"></script>
-<script src="arquivo-parse.js?v=20261217c"></script>
-<script src="arquivo.js?v=20261217c"></script>
-<script src="ghostarchive.js?v=20261217c"></script>
-<script src="commoncrawl.js?v=20261217c"></script>
-<script src="extra-sources.js?v=20261217c"></script>
-<script src="live-check.js?v=20261217c"></script>
-<script src="evidence-usage.js?v=20261217c"></script>
-<script src="citations.js?v=20261217c"></script>
-<script src="zip-store.js?v=20261217c"></script>
-<script src="evidence-pack.js?v=20261217c"></script>
-<script src="cloud-pack.js?v=20261217c"></script>
-<script src="replay-text-ui.js?v=20261217c"></script>
-<script src="exports-ui.js?v=20261217c"></script>
-<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261217c"></script>
-<script src="v5-ui.js?v=20261217c"></script>
+<script src="config.js?v=20261221a"></script>
+<script src="runtime-config.js?v=20261221a"></script>
+<script src="analytics.js?v=20261221a"></script>
+<script src="licence.js?v=20261221a"></script>
+<script src="state.js?v=20261221a"></script>
+<script src="vendor/flatpickr/flatpickr.min.js?v=20261221a"></script>
+<script src="search-job.js?v=20261221a"></script>
+<script src="turnstile.js?v=20261221a"></script>
+<script src="auth.js?v=20261221a"></script>
+<script src="auth-ui.js?v=20261221a"></script>
+<script src="api-auth.js?v=20261221a"></script>
+<script src="url-alias.js?v=20261221a"></script>
+<script src="url-mode.js?v=20261221a"></script>
+<script src="handle-filter.js?v=20261221a"></script>
+<script src="console-fetch.js?v=20261221a"></script>
+<script src="console.js?v=20261221a"></script>
+<script src="render-rows.js?v=20261221a"></script>
+<script src="results-tabs.js?v=20261221a"></script>
+<script src="datepickers.js?v=20261221a"></script>
+<script src="presets-ui.js?v=20261221a"></script>
+<script src="modes.js?v=20261221a"></script>
+<script src="keyword-query.js?v=20261221a"></script>
+<script src="arquivo-parse.js?v=20261221a"></script>
+<script src="arquivo.js?v=20261221a"></script>
+<script src="ghostarchive.js?v=20261221a"></script>
+<script src="commoncrawl.js?v=20261221a"></script>
+<script src="extra-sources.js?v=20261221a"></script>
+<script src="live-check.js?v=20261221a"></script>
+<script src="evidence-usage.js?v=20261221a"></script>
+<script src="citations.js?v=20261221a"></script>
+<script src="zip-store.js?v=20261221a"></script>
+<script src="evidence-pack.js?v=20261221a"></script>
+<script src="cloud-pack.js?v=20261221a"></script>
+<script src="replay-text-ui.js?v=20261221a"></script>
+<script src="exports-ui.js?v=20261221a"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261221a"></script>
+<script src="v5-ui.js?v=20261221a"></script>
 </body>
 </html>
