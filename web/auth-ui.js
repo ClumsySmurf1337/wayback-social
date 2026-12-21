@@ -130,7 +130,7 @@
     var user = A._state().user;
     if (user) { nav.textContent = "My account"; nav.setAttribute("href", "/dashboard.html"); nav.onclick = null; }
     else if (A._state().status === "signed-out" || uiState === "unconfigured") {
-      nav.textContent = "Sign in";
+      nav.textContent = "Log in"; // John's homepage image label (2026-12-21)
       nav.setAttribute("href", isProdAlias() ? canonicalUrl() : "/dashboard.html");
       nav.onclick = function (ev) {
         if (isProdAlias()) return; // follow canonical href
