@@ -11,17 +11,10 @@
  * for a row always come from the row's own source — a row is
  * never presented as coming from another archive.
  */
-// Per-row source label — named rowSourceLabel, NOT sourceLabel:
-// evidence-pack.js already defines a global sourceLabel(records)
-// (the pack-level label for a LIST of records), and it loads after
-// this file, so a second global sourceLabel here would be
-// overwritten by it and this call would throw
-// "(records || []).forEach is not a function" on a string.
-// (Track K fix, 2026-11-27 — the collision broke every search
-// render; see TEST-REPORT.md Track K §2.)
-function rowSourceLabel(src){
-  return "ArchiveCheck";
-}
+// No Source column (#83): the public label was the constant
+// "ArchiveCheck" on every row (upstream sources are never named),
+// so the column carried no information. Per-row source still
+// drives archiveLink/snapLabelFor internally via rowSource(i).
 function statusLabel(r){
   // Removed/suspended posts stay searchable in the archive; when
   // a live check proved it gone, highlight it (Xarchive-style
@@ -70,10 +63,9 @@ function renderRows(rows, sources){
       ? `${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}`
       : "no date";
     tr.innerHTML=`<td>${escRow(dateCell)}</td>
-    <td><a href="${safeHref(orig)}" target="_blank" rel="noopener">${escRow(orig)}</a>${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")] > 1 ? ` <span class="badge rounded-pill text-bg-secondary">${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")]} snapshots</span>` : ""}</td>
+    <td><a href="${safeHref(orig)}" target="_blank" rel="noopener">${escRow(orig)}</a>${r[9] ? `<div><strong>${escRow(r[9])}</strong></div>` : ""}${r[8] ? `<div class="muted">${escRow(r[8])}</div>` : ""}${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")] > 1 ? ` <span class="badge rounded-pill text-bg-secondary">${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")]} snapshots</span>` : ""}</td>
     <td><a href="${safeHref(snap)}" target="_blank" rel="noopener">${escRow(snapLabel)}</a></td>
-    <td>${statusLabel(r)}</td>
-    <td>${rowSourceLabel(src)}</td>`;
+    <td>${statusLabel(r)}</td>`;
     tb.appendChild(tr);
   });
   $("results").hidden = !rows.length;
@@ -81,9 +73,9 @@ function renderRows(rows, sources){
   // Undated rows (Ghostarchive) are excluded from the range: the
   // earliest/latest years come from dated captures only.
   const dates = rows.map(r=>r[1]).filter(Boolean).sort();
-  const counts = {wayback: 0, arquivo: 0, ghostarchive: 0, commoncrawl: 0};
+  const counts = {wayback: 0, arquivo: 0, ghostarchive: 0, commoncrawl: 0, warp: 0};
   lastRowsSource.forEach(s => { if (counts[s] !== undefined) counts[s] += 1; });
-  const multi = counts.arquivo + counts.ghostarchive + counts.commoncrawl > 0;
+  const multi = counts.arquivo + counts.ghostarchive + counts.commoncrawl + counts.warp > 0;
   $("stats").innerHTML = rows.length
     ? `<div><b>${rows.length}</b>captures</div><div><b>${Object.keys(depth).length}</b>unique URLs</div>`
       + (dates.length
@@ -112,7 +104,7 @@ function finishSearch(rows, rowSources, limit, meta){
     $("status").textContent = meta.stopped
       ? "Search stopped before any captures were found — no results yet. Resume to continue with the remaining patterns."
       : (meta.failed || meta.failedArquivo || meta.failedWayback ||
-         meta.failedGhostarchive || meta.failedCommoncrawl)
+         meta.failedGhostarchive || meta.failedCommoncrawl || meta.failedWarp)
         ? "Couldn't confirm any captures — part of the index didn't answer, so this is not a confirmed empty result. Retry in a minute."
       : (meta.keyword
         ? "No captures found for that keyword. Try different words, or widen the range (🔒 all-time: Starter+)."
@@ -124,7 +116,9 @@ function finishSearch(rows, rowSources, limit, meta){
       + (meta.failed ? " (" + meta.failed + " request(s) to the archive didn't answer — the archive may be slow; retry.)" : "")
       + (meta.arquivoNote ? " " + meta.arquivoNote : "")
       + (meta.ghostarchiveNote ? " " + meta.ghostarchiveNote : "")
-      + (meta.commoncrawlNote ? " " + meta.commoncrawlNote : "");
+      + (meta.keyword ? " Scope: " + (meta.keywordScope || "all languages/sites") + " · full-text results are at least a year old — empty here is not proof nothing exists." : "")
+      + (meta.commoncrawlNote ? " " + meta.commoncrawlNote : "")
+      + (meta.warpNote ? " " + meta.warpNote : "");
   } else {
     const uniq = new Set(rows.map(r=>String(r[2]||"").toLowerCase())).size; const shownNote = ` (${uniq} unique URL${uniq===1?"":"s"})` + (rows.length > limit ? ` Showing the newest ${limit} captures.` : "");
     // Keyword search has no network (and the handle is only an
@@ -148,9 +142,12 @@ function finishSearch(rows, rowSources, limit, meta){
       : "Part of the index didn't answer — results may be incomplete.");
     if (meta.failedGhostarchive) bits.push("Part of the index didn't answer — some captures may be missing.");
     if (meta.failedCommoncrawl) bits.push("Part of the index didn't answer — some captures may be missing.");
+    if (meta.failedWarp) bits.push("Part of the index didn't answer — some captures may be missing.");
+    if (meta.keyword) bits.push("Scope: " + (meta.keywordScope || "all languages/sites") + " · full-text results are at least a year old, coverage skews Portuguese-weighted.");
     if (meta.arquivoNote) bits.push(meta.arquivoNote);
     if (meta.ghostarchiveNote) bits.push(meta.ghostarchiveNote);
     if (meta.commoncrawlNote) bits.push(meta.commoncrawlNote);
+    if (meta.warpNote) bits.push(meta.warpNote);
     $("status").textContent = [...new Set(bits)].join(" ");
   }
   if (meta.clampNote) $("status").textContent += " " + meta.clampNote;

@@ -212,6 +212,24 @@ button:hover{background:var(--card2)}
 .btn2:hover{border-color:var(--accent);background:var(--accent-soft)}
 .btn:disabled,.btn2:disabled{opacity:.5;cursor:not-allowed}
 #go{width:100%;padding:15px;font-size:17px}
+/* Turnstile (invisible mode): the wrap sits in the search card
+   directly under Search. Space is reserved while a challenge is
+   running or has failed — when an interactive challenge / error
+   can appear — so it never renders invisibly, off-card, or after
+   the footer, and the card does not jump. Idle/success collapses
+   so signed-in and unconfigured visitors see no empty gap. The
+   status line is set by web/turnstile.js (checking / failed). */
+.turnstile-wrap{margin-top:10px}
+.turnstile-wrap:empty{margin-top:0}
+#turnstile-widget[data-state="checking"],
+#turnstile-widget[data-state="failed"]{min-height:65px}
+.turnstile-status{margin:8px 0 0;padding:10px 12px;border-radius:8px;
+  border:1px solid var(--line-strong);background:var(--bg2);
+  color:var(--text);font-size:14.5px;line-height:1.5}
+.turnstile-status[hidden]{display:none}
+.turnstile-wrap[data-state="failed"] .turnstile-status{
+  border-color:var(--bad);
+  background:color-mix(in srgb,var(--bad) 10%,var(--brand-surface))}
 #go.searching::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;
   border:2px solid color-mix(in srgb,var(--brand-ink) 40%,transparent);
   border-top-color:var(--brand-ink);border-radius:50%;
@@ -259,10 +277,9 @@ td{overflow-wrap:anywhere}
 @media(min-width:721px){
   #results{min-width:680px}
   #results th:nth-child(1){width:15%}
-  #results th:nth-child(2){width:40%}
-  #results th:nth-child(3){width:17%}
-  #results th:nth-child(4){width:16%}
-  #results th:nth-child(5){width:12%}
+  #results th:nth-child(2){width:48%}
+  #results th:nth-child(3){width:19%}
+  #results th:nth-child(4){width:18%}
 }
 /* Clerk prebuilt UI: primary (Continue) button follows the brand
  * tokens (accent bg, ink text) despite the bare-button rules above
@@ -672,10 +689,38 @@ header,main,.footernav,footer{min-width:0;width:100%}
 @media(max-width:991px){
   .nav-group{display:none}
 }
-.site-footer{display:flex;flex-direction:column;gap:8px}
-.footer-links{display:flex;flex-wrap:wrap;gap:6px 18px}
-.footer-links a{color:var(--muted);text-decoration:none;font-size:13.5px;min-height:32px;display:inline-flex;align-items:center}
-.footer-links a:hover{color:var(--brand-accent)}
+/* Compact, shared footer: limits first, legal/operator links in one row. */
+.site-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:8px 20px;margin:24px auto 0;padding:16px 20px max(24px,env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--muted)}
+.footer-limits{flex:1 1 300px;min-width:0}
+.footer-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12.5px}
+.footer-meta a{display:inline-flex;align-items:center;min-height:36px;color:var(--brand-accent);text-decoration:underline;text-underline-offset:2px}
+.footer-meta a:focus-visible{outline:3px solid var(--brand-accent);outline-offset:2px;border-radius:3px}
+@media(max-width:600px){
+  .site-footer{align-items:flex-start;gap:6px 12px;margin-top:20px;padding:14px 16px max(20px,env(safe-area-inset-bottom))}
+  .footer-limits{flex-basis:100%}
+}
+/* 404 (#141): helpful card instead of a mostly-empty page. */
+.not-found{padding-top:36px;padding-bottom:8px}
+.not-found-card{max-width:680px;margin:0 auto;padding:32px}
+.not-found-code{margin:0 0 6px;font-size:13px;font-weight:800;
+  letter-spacing:.14em;color:var(--brand-accent)}
+.not-found-card h1{margin-bottom:10px}
+.not-found-card .sub{max-width:56ch}
+.not-found-actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 6px}
+.not-found-links{list-style:none;margin:14px 0 0;padding:0}
+.not-found-links li{border-top:1px solid var(--line);padding:6px 0}
+.not-found-links a{display:inline-flex;align-items:center;min-height:44px;
+  font-weight:650;text-decoration:none}
+.not-found-links a:hover{text-decoration:underline}
+.not-found-links span{display:block;color:var(--muted);font-size:13.5px;
+  line-height:1.5;margin:-6px 0 6px}
+@media(max-width:520px){
+  .not-found{padding-top:20px}
+  .not-found-card{padding:22px 18px}
+  .not-found-actions .btn{flex:1 1 100%;justify-content:center}
+}
 .page-note{font-size:13px}
 /* Quiet chrome (Linear/Stripe 2026): 1px borders over shadows */
 .card{box-shadow:none}

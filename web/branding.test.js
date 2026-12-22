@@ -71,6 +71,8 @@ function fakeDoc(hostname, fullPage) {
     sub: { textContent: "" },
     hero: { textContent: "" },
     footer: { textContent: "" },
+    footWord: { innerHTML: "" },
+    footTag: { textContent: "" },
     nav: { innerHTML: "" },
     ld: { textContent: JSON.stringify({ "@type": "SoftwareApplication", name: "wayback-social", description: "old" }) },
   };
@@ -92,6 +94,8 @@ function fakeDoc(hostname, fullPage) {
       if (sel === "h1") return els.h1;
       if (sel === ".sub") return els.sub;
       if (sel === "footer" || sel === "[data-brand-footer]") return els.footer;
+      if (sel === "[data-brand-footer-wordmark]") return els.footWord;
+      if (sel === "[data-brand-footer-tagline]") return els.footTag;
       if (sel === ".nav-wordmark") return els.nav;
       if (sel === 'script[type="application/ld+json"]') return els.ld;
       if (sel.startsWith('button[data-preset="')) {
@@ -120,6 +124,8 @@ for (const [host, key] of [
   check("applyBranding(" + host + ") tagline", doc._els.sub.textContent, brand.tagline);
   check("applyBranding(" + host + ") hero", doc._els.hero.textContent, "Search the archive");
   check("applyBranding(" + host + ") footer", doc._els.footer.textContent, brand.footer);
+  check("applyBranding(" + host + ") footer wordmark", doc._els.footWord.innerHTML, brand.wordmarkHtml);
+  check("applyBranding(" + host + ") footer tagline", doc._els.footTag.textContent, brand.tagline);
   check("applyBranding(" + host + ") nav wordmark", doc._els.nav.innerHTML, brand.wordmarkHtml);
   check("applyBranding(" + host + ") accent var",
     doc.documentElement.style._props["--brand-accent"], brand.accent);
@@ -153,6 +159,8 @@ for (const [host, key] of [
   check("non-full " + host + " h1 untouched", doc._els.h1.innerHTML, "Pricing");
   check("non-full " + host + " tagline untouched", doc._els.sub.textContent, "");
   check("non-full " + host + " footer brand line", doc._els.footer.textContent, brand.footer);
+  check("non-full " + host + " footer wordmark", doc._els.footWord.innerHTML, brand.wordmarkHtml);
+  check("non-full " + host + " footer tagline", doc._els.footTag.textContent, brand.tagline);
   check("non-full " + host + " meta untouched", doc._metas['meta[name="description"]'], undefined);
   check("non-full " + host + " nav wordmark", doc._els.nav.innerHTML, brand.wordmarkHtml);
   check("non-full " + host + " accent var",

@@ -49,6 +49,8 @@ import { verifyTurnstile } from "../_lib/turnstile.js";
 import { resolveSearchTier, clampLimit, clampFromDate, tierGate, corsHeaders, searchCacheControl, appendSearchVary } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { broadGate, broadHeaders } from "../_lib/broad-gate.js";
+import { parseKeywordQuery } from "../_lib/keyword-query.js";
+import { isSourceEnabled, sourceById } from "../_lib/source-registry.js";
 
 const ARQUIVO_CDX = "https://arquivo.pt/wayback/cdx";
 const ARQUIVO_TEXTSEARCH = "https://arquivo.pt/textsearch";
@@ -61,7 +63,7 @@ const CDX_HEADER = ["urlkey", "timestamp", "original", "mimetype",
 // forwarded to arquivo.pt. `handle` is consumed server-side (the
 // keyword URL filter) and never forwarded either.
 const ALLOWED = new Set([
-  "mode", "url", "q", "handle", "from", "to", "limit", "output",
+  "mode", "url", "q", "handle", "from", "to", "limit", "output", "language", "site", "type",
 ]);
 
 function jsonError(request, message, status, extra, headers) {
@@ -138,6 +140,10 @@ function keywordItemToArray(item) {
     String(item.status || ""),
     item.digest || "",
     "",
+    "", // r[7] snapshot extra (unused here)
+    String(item.snippet || item.summary || "").replace(/<[^>]*>/g, "").slice(0, 300),
+    String(item.title || "").slice(0, 200),
+    String(item.language || ""),
   ];
 }
 
@@ -189,6 +195,7 @@ export async function onRequest(context) {
   }
   let target;
   let handle = "";
+  let keywordScope = "";
   if (mode === "cdx") {
     const url = params.get("url");
     if (!url) return jsonError(request, "missing ?url=", 400);
@@ -202,10 +209,21 @@ export async function onRequest(context) {
     const q = params.get("q");
     handle = (params.get("handle") || "").replace(/^@/, "");
     if (!q) return jsonError(request, "missing ?q=", 400);
+    if (!isSourceEnabled(context.env, "fulltext")) {
+      return jsonError(request, "The full-text part of the index didn't answer — try again", 503,
+        { source_state: "didnt_answer" });
+    }
+    const parsed = parseKeywordQuery(q, { language: params.get("language") || "",
+      site: params.get("site") || "", type: params.get("type") || "" });
+    if (parsed.error) return jsonError(request, parsed.error, 400);
+    keywordScope = parsed.scope;
     // Handle is an OPTIONAL filter: keyword search needs no
     // network and no handle (John, 2026-12-14).
     target = new URL(ARQUIVO_TEXTSEARCH);
-    target.searchParams.set("q", q);
+    target.searchParams.set("q", parsed.q);
+    if (parsed.language) target.searchParams.set("language", parsed.language);
+    if (parsed.sites.length) target.searchParams.set("siteSearch", parsed.sites.join(","));
+    if (parsed.type) target.searchParams.set("type", parsed.type);
     // Date range goes UPSTREAM (#115): filtering after maxItems
     // made in-range matches beyond the first page read as 0.
     // Upstream `to` completes to start-of-period, so send
@@ -244,7 +262,7 @@ export async function onRequest(context) {
       res = await fetchUpstream(target.toString());
     } catch (e) {
       if (e && e.name === "AbortError") {
-        return jsonError(request, "The ArchiveCheck index didn't answer in time — try again", 504);
+        return jsonError(request, "The ArchiveCheck index didn't answer in time — try again", 504, { source_state: "didnt_answer" });
       }
       return jsonError(request, "The ArchiveCheck index didn't answer — try again", 502);
     }
@@ -306,6 +324,9 @@ export async function onRequest(context) {
   }
   headers.set("content-type", "application/json");
   headers.set("x-archivecheck-tier", tierInfo.tier);
+  headers.set("x-archivecheck-source-state", rows.length ? "answered" : "answered_empty");
+  if (keywordScope) headers.set("x-archivecheck-scope", keywordScope);
+  if (mode === "keyword") headers.set("x-archivecheck-source-scope", sourceById("fulltext").scope);
   for (const [k,v] of Object.entries(broadHeaders(gate))) headers.set(k,v);
   headers.set("cache-control", searchCacheControl(request, rows.length && !lockedCount && mode === "cdx"));
   appendSearchVary(headers);

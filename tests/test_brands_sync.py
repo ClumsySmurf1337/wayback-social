@@ -56,6 +56,20 @@ def test_generated_files_match_brands_json():
         assert f'"seoTitle": "{brand["seoTitle"]}"' in brands_js, key
 
 
+def test_brand_copy_tracks_each_subdomain_configuration():
+    """Shared design; brand-specific identity and approved copy remain configured per host."""
+    data = _load()
+    brands = data["brands"]
+    assert sorted(b["hero"] for b in brands.values()) == sorted(
+        [brands[k]["hero"] for k in brands]
+    )
+    assert len({b["hero"] for b in brands.values()}) > 1
+    assert len({b["tagline"] for b in brands.values()}) > 1
+    assert len({b["name"] for b in brands.values()}) == 5
+    assert len({b["seoTitle"] for b in brands.values()}) == 5
+    assert len({b["metaDescription"] for b in brands.values()}) == 5
+
+
 def test_seo_copy_fits_the_gates():
     """seo_check.py enforces these on the served page; the sync
     script validates them too — this test pins them at the JSON level

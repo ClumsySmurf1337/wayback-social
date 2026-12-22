@@ -43,14 +43,36 @@
       toggle.focus();
     });
   }
+  // Every page uses the same navigation markup. Derive its active state from
+  // the current URL so copied/stale template classes cannot mark the wrong
+  // destination after normal navigation or browser back/forward.
+  function syncPrimaryNavigation() {
+    var nav = document.querySelector('.app-shell-nav .nav-links');
+    if (!nav) return;
+    var current = window.location.pathname || '/';
+    var links = nav.querySelectorAll('a.nav-link[href]');
+    links.forEach(function (link) {
+      var url;
+      try { url = new URL(link.getAttribute('href'), window.location.origin); }
+      catch (error) { return; }
+      var target = url.pathname || '/';
+      var matches = target === '/guides/'
+        ? current === '/guides' || current.indexOf('/guides/') === 0
+        : current === target;
+      link.classList.toggle('active', matches);
+      if (matches) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+  }
   function initGuideContents() {
     var contents = document.querySelector('.guide-article .guide-contents');
     if (contents && window.matchMedia && window.matchMedia('(min-width: 992px)').matches) contents.open = true;
   }
-  function init() { swipeHints(); compactAccount(); keyboardNav(); initGuideContents(); }
+  function init() { swipeHints(); compactAccount(); keyboardNav(); syncPrimaryNavigation(); initGuideContents(); }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else { init(); }
+  window.addEventListener('pageshow', syncPrimaryNavigation);
   // Results tables render after a search; hint those too.
   new MutationObserver(function (records) {
     var hit = records.some(function (r) {

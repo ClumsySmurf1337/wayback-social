@@ -56,6 +56,53 @@ async function main() {
   const cached = await T.ensureToken({ TURNSTILE: { site_key: "0x00000000000000000000AA" } });
   check("ensureToken reuses fresh cache", cached !== null && cached.token === "cached-tok" && executed === 0, JSON.stringify(cached));
 
+  /* Visible status in the search card: checking/failed show honest
+   * text + data-state (CSS reserves widget space); success hides it.
+   * Invisible size is unchanged. */
+  const els = {};
+  const mkEl = () => ({ dataset: {}, hidden: true, textContent: "",
+    parentNode: { insertBefore() {} }, nextSibling: null,
+    setAttribute() {} });
+  els["turnstile-widget"] = mkEl();
+  els["turnstile-wrap"] = mkEl();
+  els["turnstile-status"] = mkEl();
+  global.document = { getElementById: (id) => els[id] || null,
+    createElement: () => mkEl() };
+  try {
+    T._reset(); T._setCached(null);
+    let opts = null;
+    T._setTurnstile({
+      render: (el, o) => { opts = o; return 7; },
+      execute: () => opts["error-callback"](),
+      reset: () => {},
+    });
+    let threw = false;
+    try { await T.ensureToken({ TURNSTILE: { site_key: "0x00000000000000000000AA" } }); }
+    catch (e) { threw = true; }
+    check("failed challenge throws (search does not run tokenless)", threw);
+    check("failure status visible with retry wording",
+      els["turnstile-status"].hidden === false &&
+      /Verification failed/.test(els["turnstile-status"].textContent) &&
+      /Tap Search to retry/.test(els["turnstile-status"].textContent),
+      els["turnstile-status"].textContent);
+    check("failed state reserves widget space (data-state)",
+      els["turnstile-widget"].dataset.state === "failed" &&
+      els["turnstile-wrap"].dataset.state === "failed");
+    check("widget stays invisible-mode", opts && opts.size === "invisible");
+
+    T._reset(); T._setCached(null);
+    T._setTurnstile({
+      render: (el, o) => { opts = o; return 8; },
+      execute: () => opts.callback("tok-ok"),
+      reset: () => {},
+    });
+    const ok = await T.ensureToken({ TURNSTILE: { site_key: "0x00000000000000000000AA" } });
+    check("success returns token and hides status",
+      ok !== null && ok.token === "tok-ok" &&
+      els["turnstile-status"].hidden === true &&
+      els["turnstile-widget"].dataset.state === "idle");
+  } finally { delete global.document; T._reset(); }
+
   console.log(failed === 0 ? "\nAll turnstile checks passed." : `\n${failed} turnstile check(s) FAILED.`);
   process.exit(failed === 0 ? 0 : 1);
 }

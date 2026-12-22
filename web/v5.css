@@ -141,3 +141,112 @@ html[data-auth-hint="1"]:not([data-auth-state="signed-out"]) .v5-get-started{dis
 /* Search rows: legacy grid gap + Bootstrap 50% cols wrapped the
    second field under the first, leaving half the card empty. */
 #search .row{gap:0}
+
+/* === Homepage match to John's image (2026-12-21) ===
+   One foundation: layout identical on every subdomain, only the
+   brand wordmark + --brand-* tokens swap. Scoped to the homepage
+   body[data-brand-page="full"]; signed-in sidebar shell untouched. */
+body[data-brand-page="full"] .nav-icon{display:none}
+@media(min-width:992px){
+  html[data-auth-state="signed-in"] body[data-brand-page="full"] .nav-icon{display:inline-block}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) body[data-brand-page="full"] header,
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) body[data-brand-page="full"] main,
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) body[data-brand-page="full"] footer{max-width:1400px}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) body[data-brand-page="full"] .app-shell-nav .topnav-inner{max-width:1400px;padding:0 20px;min-height:64px}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) body[data-brand-page="full"] .navbar-brand{font-size:24px;margin-right:34px}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) body[data-brand-page="full"] .app-shell-nav .nav-link{font-size:15.5px;color:var(--text);padding:10px 14px;border-radius:0}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) body[data-brand-page="full"] .app-shell-nav .nav-link:hover{background:transparent;color:var(--brand-accent)}
+  html:not([data-auth-state="signed-in"]):not([data-auth-hint="1"]) body[data-brand-page="full"] .app-shell-nav .nav-link.active{background:transparent;color:var(--text);font-weight:650;box-shadow:inset 0 -2.5px 0 var(--brand-accent)}
+}
+body[data-brand-page="full"] .nav-signin{background:transparent;border-color:transparent;box-shadow:none;color:var(--text);font-weight:550}
+body[data-brand-page="full"] .nav-signin:hover{background:transparent;border-color:transparent;color:var(--brand-accent)}
+body[data-brand-page="full"] .v5-get-started{border-radius:8px;padding:10px 20px;font-weight:650}
+@media(min-width:992px){
+  html[data-auth-state="signed-in"] body[data-brand-page="full"] .nav-signin{border:1px solid var(--line-strong)}
+}
+.home-hero{padding-top:30px;padding-bottom:2px}
+.home-hero h1{font-size:clamp(30px,3.1vw,42px);font-weight:800;letter-spacing:-.03em;margin-bottom:10px}
+.hero-subcopy{max-width:1090px;font-size:16.5px;line-height:1.55;color:var(--muted)}
+.hero-subcopy p{display:inline;font-size:inherit;color:inherit;margin:0}
+.home-main{gap:24px}
+body[data-brand-page="full"] #search,body[data-brand-page="full"] .proof-card{
+  border:1px solid var(--line);border-radius:14px;padding:24px 26px;
+  box-shadow:0 1px 3px rgba(16,24,40,.06);margin:0}
+body[data-brand-page="full"] #search h2,body[data-brand-page="full"] .proof-card h2{
+  font-size:24px;font-weight:750;letter-spacing:-.02em;margin-bottom:8px}
+body[data-brand-page="full"] #search>h2+p,body[data-brand-page="full"] .proof-card>h2+p{
+  font-size:15px;line-height:1.55;margin-bottom:15px}
+body[data-brand-page="full"] .search-tabs{border-radius:10px;padding:4px;background:var(--card);margin-bottom:15px}
+body[data-brand-page="full"] .search-tabs button{min-height:42px;font-size:15px;border-radius:8px;color:var(--text)}
+body[data-brand-page="full"] .search-tabs button[aria-selected="true"]{background:var(--brand-accent);color:var(--brand-ink);font-weight:650}
+body[data-brand-page="full"] .pro-badge{background:#f5b921;color:#3a2a00;border-radius:6px;padding:2px 7px}
+body[data-brand-page="full"] #search label.form-label{font-size:14px;font-weight:650;margin-bottom:7px}
+body[data-brand-page="full"] #search .form-control,body[data-brand-page="full"] #search .form-select{
+  min-height:43px;border-radius:8px;font-size:15.5px}
+body[data-brand-page="full"] #search .form-check{margin-top:13px!important}
+body[data-brand-page="full"] #search .form-check-input{width:20px;height:20px;border-radius:5px}
+body[data-brand-page="full"] #search .form-check-label{font-size:14.5px}
+body[data-brand-page="full"] .date-wrap{gap:0}
+body[data-brand-page="full"] .date-wrap .form-control{border-radius:8px 0 0 8px}
+body[data-brand-page="full"] .date-wrap .date-clear{border:1px solid var(--line-strong);border-left:0;
+  border-radius:0 8px 8px 0;background:var(--card);color:var(--muted);padding:10px 14px;min-height:43px}
+body[data-brand-page="full"] #date-note{font-size:13px;margin:6px 0 0}
+body[data-brand-page="full"] details.advanced{margin:6px 0 2px}
+body[data-brand-page="full"] details.advanced summary{font-size:14.5px;padding:6px 0;min-height:36px}
+body[data-brand-page="full"] #go{min-height:49px;border-radius:8px;font-size:16px;font-weight:650;margin-top:6px}
+/* Proof card */
+.capture-panel{background:color-mix(in srgb,var(--brand-accent) 6%,var(--brand-surface));
+  border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:18px}
+.capture-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.capture-top time{color:var(--muted);font-size:14px}
+.capture-pill{display:inline-flex;align-items:center;gap:7px;background:var(--accent-soft);
+  color:color-mix(in srgb,var(--brand-accent) 78%,var(--brand-text));
+  font-size:13.5px;font-weight:650;padding:5px 12px;border-radius:8px}
+.capture-pill svg,.deleted-pill svg{width:16px;height:16px;flex:none}
+.capture-card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:18px;box-shadow:0 1px 3px rgba(16,24,40,.07)}
+.capture-who{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
+.capture-avatar{width:44px;height:44px;border-radius:50%;flex:none;
+  background:color-mix(in srgb,var(--brand-muted) 32%,var(--brand-surface))}
+.capture-lines{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.capture-lines b{font-size:15.5px;line-height:1.2}
+.capture-bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--brand-muted) 30%,var(--brand-surface))}
+.capture-bar-short{width:72%}
+.deleted-pill{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:550;
+  color:var(--bad);background:color-mix(in srgb,var(--bad) 11%,var(--brand-surface));
+  padding:7px 13px;border-radius:8px}
+.proof-checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.proof-checks li{display:flex;gap:14px;align-items:flex-start}
+.proof-icon,.feature-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--accent-soft);color:var(--brand-accent)}
+.proof-icon{width:34px;height:34px;border-radius:9px}
+.proof-icon svg{width:18px;height:18px}
+.proof-checks b{font-size:15.5px}
+.proof-checks p{margin:2px 0 0;color:var(--muted);font-size:14px;line-height:1.5}
+.proof-foot{margin:15px 0 0;font-size:13px}
+/* Bottom feature strip */
+.home-features{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:22px 4px 6px}
+.home-feature{display:flex;gap:14px;align-items:flex-start;padding:2px 24px}
+.home-feature:first-child{padding-left:4px}
+.home-feature+.home-feature{border-left:1px solid var(--line)}
+.feature-icon{width:44px;height:44px;border-radius:12px}
+.feature-icon svg{width:22px;height:22px}
+.home-feature b{font-size:15.5px}
+.home-feature p{margin:3px 0 0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.home-meta-row{margin:14px 0 2px}
+@media(max-width:991px){
+  .home-features{grid-template-columns:1fr 1fr;gap:20px 0}
+  .home-feature:nth-child(odd){border-left:0;padding-left:4px}
+  body[data-brand-page="full"] #search,body[data-brand-page="full"] .proof-card{margin:0 0 16px}
+}
+@media(max-width:640px){
+  .home-hero{padding-top:24px}
+  .hero-subcopy{font-size:15.5px}
+  body[data-brand-page="full"] #search,body[data-brand-page="full"] .proof-card{padding:20px}
+  body[data-brand-page="full"] #search h2,body[data-brand-page="full"] .proof-card h2{font-size:21px}
+  .home-features{grid-template-columns:1fr;gap:18px}
+  .home-feature{padding:0 4px;border-left:0!important}
+  .capture-panel{padding:14px}
+}
+body[data-brand-page="full"] #search #status:empty,body[data-brand-page="full"] #search #notice:empty{display:none}
+body[data-brand-page="full"] #search>p:has(>#go){margin-bottom:0}

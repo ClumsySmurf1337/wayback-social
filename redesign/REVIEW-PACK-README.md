@@ -36,3 +36,7 @@ Open before acceptance: verify real Clerk return/cancel/error states, signed-in 
 The existing Terms and Privacy document text and links are retained from the repository. Pricing and plan data are sourced from the repository configuration. Proposed visual references may contain inaccurate generated copy and must not be treated as product or legal facts.
 
 The review gallery is available as [index.html](proposed-redesign/index.html). Its screenshots are local files; the active localhost app server serves the `web/` app root and does not serve this gallery route. No production deploy was made.
+
+The 21 December 19:33 local refresh consolidates the route-active header state, uses the same understated navigation styling across pages, removes injected sidebar icons/labels from the public header, keeps Log in / Upgrade in the compact header, and updates Home to a single Free-limited search. The local review ZIP at the repository root should be regenerated after each approved capture refresh; all current preview PNGs are in `redesign/proposed-redesign/images/`.
+
+The final header review for this ZIP passed 11 route/keyboard-menu checks, 36 desktop/mobile page captures (excluding a Research local-auth wait), 20 homepage viewport/theme checks at 320px, and 26 homepage/brand-registry checks. Full all-route width, auth, API, and develop-preview checks remain separate gates listed above.

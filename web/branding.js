@@ -351,12 +351,21 @@
     // "Local-first" line — because only fullPage swapped it
     // (2026-12-14). Only the [data-brand-footer] span is swapped,
     // so operator/Terms/Privacy links and page extras survive.
+    // The structured footer (2026-12-21) adds a wordmark + tagline
+    // column swapped the same way, so the footer brand follows the
+    // subdomain on every page (middleware does the same server-side).
     var footSpan = doc.querySelector && doc.querySelector("[data-brand-footer]");
     if (footSpan) footSpan.textContent = brand.footer;
     else if (fullPage) {
       var foot = doc.querySelector && doc.querySelector("footer");
       if (foot) foot.textContent = brand.footer;
     }
+    var footWord = doc.querySelector &&
+      doc.querySelector("[data-brand-footer-wordmark]");
+    if (footWord) footWord.innerHTML = brand.wordmarkHtml;
+    var footTag = doc.querySelector &&
+      doc.querySelector("[data-brand-footer-tagline]");
+    if (footTag) footTag.textContent = brand.tagline;
     // Nav sign-in label from the last known auth state (auth.js
     // writes ws_auth_hint on sync/sign-out): pages without Clerk
     // (trust, guides, sample) must not say "Sign in" to a signed-in
@@ -389,38 +398,6 @@
         else a.className = (a.className || "") + " auth-in";
       });
     } catch (e) {}
-    // Sidebar icons (TailAdmin shell): inline SVG per nav target,
-    // injected once so every page/host shares the same icon set.
-    try {
-      var ICONS = {
-        "/": '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
-        "/pricing.html": '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
-        "/research.html": '<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/>',
-        "/guides/": '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
-        "/trust.html": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-        "/dashboard.html": '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'
-      };
-      if (doc.querySelectorAll) doc.querySelectorAll(".app-shell-nav .nav-link").forEach(function (a) {
-        var href = a.getAttribute && a.getAttribute("href");
-        if (!ICONS[href] || a.querySelector("svg")) return;
-        a.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[href] + "</svg><span>" + a.textContent + "</span>";
-      });
-    } catch (e) { /* icons are cosmetic */ }
-
-    // Sidebar groups for the shared navigation.
-    try {
-      var links = doc.querySelectorAll ? doc.querySelectorAll(".app-shell-nav .nav-link") : [];
-      var GROUPS = { "/": "Menu", "/research.html": "Tools", "/guides/": "Resources" };
-      links.forEach(function (a) {
-        var href = a.getAttribute && a.getAttribute("href");
-        if (!GROUPS[href] || !a.parentNode || a.previousElementSibling &&
-            a.previousElementSibling.className === "nav-group") return;
-        var g = doc.createElement("div");
-        g.className = "nav-group"; g.textContent = GROUPS[href];
-        a.parentNode.insertBefore(g, a);
-      });
-    } catch (e) { /* nav extras are cosmetic */ }
-
     // SaaS shell split (research: docs/ui-saas-shell-research-2026-12-14.md):
     // signed-out nav/footer = Search/Pricing/Guides/Trust, never
     // Dashboard/Research; signed-in = Dashboard/Search/Research/

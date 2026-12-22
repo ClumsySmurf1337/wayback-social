@@ -71,6 +71,19 @@ def test_page_reflows(page, path, name, width, label):
         content: document.documentElement.scrollWidth})''')
     assert dimensions['content'] <= dimensions['viewport'] + 1, dimensions
 
+@pytest.mark.parametrize('path,expected', [
+    ('/', 'Search'), ('/pricing.html', 'Pricing'), ('/guides/', 'Guides'),
+    ('/guides/find-deleted-tweets/', 'Guides'), ('/trust.html', 'Trust & safety'),
+])
+def test_shared_header_marks_the_current_route(page, path, expected):
+    """The same header component updates its current page on direct and nested routes."""
+    page.add_init_script("window.__internal_ClerkUICtor = function(){}; window.Clerk = {user:null, session:null, load:()=>Promise.resolve(), addListener:()=>{}, mountSignIn:()=>{}, mountSignUp:()=>{}};")
+    page.goto(BASE_URL + path, wait_until='domcontentloaded')
+    page.wait_for_function("name => Array.from(document.querySelectorAll('.app-shell-nav .nav-link[aria-current=page]')).some(a => a.textContent.trim() === name)", arg=expected)
+    active = page.locator('.app-shell-nav .nav-link[aria-current="page"]')
+    assert active.count() == 1
+    assert active.inner_text().strip() == expected
+
 @pytest.mark.parametrize('width', [390, 1280])
 def test_signed_out_dashboard_returns_to_home_sign_in(page, width):
     """There is no signed-out Dashboard; preserve the public entry path."""
@@ -94,6 +107,7 @@ def test_signed_in_dashboard_reflows(signed_in_page, width, label):
     page.emulate_media(reduced_motion='reduce')
     page.goto(BASE_URL + '/dashboard.html', wait_until='domcontentloaded')
     page.locator('#search').wait_for(state='visible')
+    assert page.locator('.app-shell-nav .nav-link[aria-current="page"]').inner_text().strip() == 'Dashboard'
     page.locator('#usage .kpi').first.wait_for(state='visible')
     assert page.get_by_role('heading', name='Start a workflow').is_visible()
     assert page.locator('#go').is_visible()

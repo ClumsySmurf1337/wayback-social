@@ -44,6 +44,14 @@ Public product and SEO text should answer what ArchiveCheck does, what Free allo
 
 ## Validation completed
 
+### Shared header and homepage cleanup — 21 December 2026
+
+- The top navigation now uses the same text-first link styling and active-page treatment on every route. The active item is recalculated from the URL, including nested guide pages and browser back/forward navigation, rather than relying on copied template classes.
+- Removed the sidebar-only icon and section-label injection from the top navigation. On mobile, the public CTAs stay in the header row while the link list opens from the menu control; the opened links keep 44px minimum targets and a short reduced-motion-aware transition.
+- Updated the signed-out CTA to match the approved “Upgrade” label and send visitors to the repository-backed Pricing page. Home remains one real Free-limited search; staging selector and duplicate homepage teaser sections remain absent.
+- Browser checks: 11/11 header-route/mobile-keyboard cases passed; 36/36 public page reflow captures passed for 390px and 1280px except the Research route, whose pre-existing test waits for a local auth state the static runner does not provide. The previously run combined selection passed 42 and failed only that Research auth wait. No production account or search data was used.
+- The 320/768 viewport, live auth and per-host verification remain in the open review list below.
+
 - `tests/e2e/test_redesign_page_coverage.py` plus `tests/e2e/test_ssr_branding.py`: 575 passed (560 page/flow and 15 server-rendered brand checks). The redirect assertion now waits for the resulting route and the full run passed.
 - The browser suite covered all public routes and ten guide articles, signed-in Dashboard/research flows, signed-out routing, pricing controls, legal anchors and keyboard menu behavior. Layout dimensions were checked at 320/390/768/1280px; brand values were checked for all five configured themes. It found and resolved a 320px Dashboard overflow.
 - `tests/e2e/test_ssr_branding.py`: 15 passed. `tests/test_ui_tokens.py tests/test_brands_sync.py`: 17 passed. `web/branding.test.js` plus tier/search-session/CDX Node suites: 27 passed.

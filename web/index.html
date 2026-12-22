@@ -41,9 +41,9 @@
 <link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261221a">
 <link rel="stylesheet" href="site.css?v=20261221b">
 <link rel="stylesheet" href="v5.css?v=20261221b">
-<link rel="stylesheet" href="redesign.css?v=20261221f">
+<link rel="stylesheet" href="redesign.css?v=20261221g">
 <script src="auth-hint.js?v=20261221a"></script>
-<script src="branding.js?v=20261221a"></script>
+<script src="branding.js?v=20261221b"></script>
 </head>
 <body data-brand-page="full">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -55,12 +55,11 @@
       <div class="nav-links navbar-nav nav-pills">
           <a class="nav-link active" href="/?search=1" aria-current="page">Search</a>
           <a class="nav-link" href="/pricing.html">Pricing</a>
-          <a class="nav-link" href="/research.html">Research tools</a>
           <a class="nav-link" href="/guides/">Guides</a>
           <a class="nav-link" href="/trust.html">Trust &amp; safety</a>
       </div>
-      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Sign in</a>
-      <a class="btn btn-primary v5-get-started" href="/dashboard.html">Get started</a>
+      <a class="nav-signin btn btn-outline-primary" href="/dashboard.html">Log in</a>
+      <a class="btn btn-primary v5-get-started" href="/pricing.html">Upgrade</a>
       <p class="sidebar-note">Public archived posts only.<br>Operated by Northforge Labs LLC</p>
     </div>
   </div>
@@ -108,7 +107,10 @@
     </details>
     <p><button class="btn btn-primary w-100" id="go">Search archive</button></p>
     <p class="home-search-note"><a href="/dashboard.html#search">Open the full search workspace</a></p>
-    <div id="turnstile-widget"></div>
+    <div class="turnstile-wrap" id="turnstile-wrap">
+      <div id="turnstile-widget"></div>
+      <p id="turnstile-status" class="turnstile-status" role="status" aria-live="polite" hidden></p>
+    </div>
     <div id="job-progress" hidden>
       <div class="progress" id="job-bar" role="progressbar" aria-label="Search progress" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div id="job-fill" class="progress-bar progress-bar-striped progress-bar-animated"></div></div>
       <p id="job-text"></p>
@@ -125,16 +127,15 @@
     <div class="facet-chips" id="facet-chips" aria-label="Filter shown captures" hidden></div>
     <div id="locked-stack" hidden></div>
     <div id="broad-results"></div>
-    <div class="table-wrap table-responsive"><table class="table table-hover align-middle" id="results" hidden><thead><tr><th scope="col">Archived</th><th scope="col">Original URL</th><th scope="col">Archived snapshot</th><th scope="col">Status</th><th scope="col">Source</th></tr></thead><tbody></tbody></table></div>
+    <div class="table-wrap table-responsive"><table class="table table-hover align-middle" id="results" hidden><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Archived snapshot</th><th scope="col">Status</th></tr></thead><tbody></tbody></table></div>
     <p id="actions" hidden><button class="btn btn-outline-secondary btn2" id="csv">Download CSV</button> <button class="btn btn-outline-secondary btn2" id="json">Download JSON</button> <button class="btn btn-outline-secondary btn2" id="jsonl">Download JSONL (Pro)</button> <button class="btn btn-outline-secondary btn2" id="html-export">Download HTML (Pro)</button> <button class="btn btn-outline-secondary btn2 evidence-pack-btn">Evidence pack (Studio)</button></p>
   </section>
   <!-- SEARCH-PANEL:END -->
 
 </main>
 <footer class="site-footer">
-  <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
-  <nav class="footer-links" aria-label="Footer"><a href="/?search=1">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a><a href="/sample.html">Sample report</a></nav>
-  <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
+  <span class="footer-limits" data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
+  <span class="footer-meta">Operated by Northforge Labs LLC <span aria-hidden="true">·</span> <a href="/terms.html">Terms</a> <a href="/privacy.html">Privacy</a></span>
 </footer>
 
 <dialog id="dlg" class="app-dialog shadow" aria-labelledby="dlgTitle"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn btn-primary" onclick="document.getElementById('dlg').close()">Close</button></dialog>
@@ -176,6 +177,6 @@
 <script src="replay-text-ui.js?v=20261221a"></script>
 <script src="exports-ui.js?v=20261221a"></script>
 <script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261221a"></script>
-<script src="v5-ui.js?v=20261221a"></script>
+<script src="v5-ui.js?v=20261221b"></script>
 </body>
 </html>
