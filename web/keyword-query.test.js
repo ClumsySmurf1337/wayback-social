@@ -12,6 +12,7 @@ for (const id of ["keyword-language","keyword-site","keyword-type","keyword-help
 assert.ok(html.includes("at least a year old"));
 assert.ok(!/arquivo\.pt/i.test(html.split('id="tab-keyword"')[1].split("</div>")[0]));
 const render = fs.readFileSync(path.join(__dirname, "render-rows.js"), "utf8");
-assert.ok(render.includes("escRow(r[8])"), "snippet escaped");
+assert.ok(render.includes("escRow(snippet)"), "snippet escaped");
+assert.ok(render.includes('"commoncrawl"') && render.includes("snippet"), "source tag in r[8] never renders (#83)");
 assert.ok(render.includes("keywordScope"), "scope line");
 console.log("keyword-query.test.js ok");

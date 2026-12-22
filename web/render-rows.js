@@ -7,9 +7,9 @@
  *
  * One job: turn rows + their sources into the results table, the
  * stats, and the honest status line (found / none / stopped-early
- * / some requests failed). The source label and the snapshot link
- * for a row always come from the row's own source — a row is
- * never presented as coming from another archive.
+ * / some requests failed). No source is ever named in a row
+ * (#83): the snapshot link still comes from the row's own source
+ * internally, but the label is the generic "Archived snapshot".
  */
 // No Source column (#83): the public label was the constant
 // "ArchiveCheck" on every row (upstream sources are never named),
@@ -55,6 +55,9 @@ function renderRows(rows, sources){
       tr.dataset.year = ts && /^\d{4}/.test(ts) ? ts.slice(0, 4) : "";
     }
     const snap = archiveLink(src, ts, orig, r[7]);
+    // r[8] is a keyword snippet, except source parsers tag it with
+    // the internal source name — that tag must never render (#83).
+    const snippet = ["wayback","arquivo","ghostarchive","commoncrawl","warp","memgator"].includes(String(r[8]||"").toLowerCase()) ? "" : r[8];
     const snapLabel = snapLabelFor(src, ts, r[7]);
     // A row with no parsable date (Ghostarchive) shows "no date"
     // instead of a broken "--  :" — the timestamp is empty, never
@@ -63,7 +66,7 @@ function renderRows(rows, sources){
       ? `${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)} ${ts.slice(8,10)}:${ts.slice(10,12)}`
       : "no date";
     tr.innerHTML=`<td>${escRow(dateCell)}</td>
-    <td><a href="${safeHref(orig)}" target="_blank" rel="noopener">${escRow(orig)}</a>${r[9] ? `<div><strong>${escRow(r[9])}</strong></div>` : ""}${r[8] ? `<div class="muted">${escRow(r[8])}</div>` : ""}${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")] > 1 ? ` <span class="badge rounded-pill text-bg-secondary">${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")]} snapshots</span>` : ""}</td>
+    <td><a href="${safeHref(orig)}" target="_blank" rel="noopener">${escRow(orig)}</a>${r[9] ? `<div><strong>${escRow(r[9])}</strong></div>` : ""}${snippet ? `<div class="muted">${escRow(snippet)}</div>` : ""}${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")] > 1 ? ` <span class="badge rounded-pill text-bg-secondary">${depth[String(orig || "").replace(/^https?:\/\/(www\.|m\.|mobile\.)?/, "").replace(/\/$/, "")]} snapshots</span>` : ""}</td>
     <td><a href="${safeHref(snap)}" target="_blank" rel="noopener">${escRow(snapLabel)}</a></td>
     <td>${statusLabel(r)}</td>`;
     tb.appendChild(tr);

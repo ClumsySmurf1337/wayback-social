@@ -121,7 +121,7 @@ function freshCtx({ token, fetchImpl, metadataBalance, mountId, config, search }
     });
     check("placeholder top-up falls back to pricing", mod._topupUrl(), "pricing.html");
   }
-  // 6. ?checkout= override picks that provider's top-up link.
+  // 6. ?checkout= override is ignored (#139): config provider wins.
   {
     const { mod } = freshCtx({
       mountId: "credits-balance",
@@ -136,8 +136,7 @@ function freshCtx({ token, fetchImpl, metadataBalance, mountId, config, search }
         },
       },
     });
-    // Gumroad's link is a placeholder, so it still falls back.
-    check("?checkout=gumroad with placeholder falls back", mod._topupUrl(), "pricing.html");
+    check("?checkout=gumroad ignored, stripe top-up used", mod._topupUrl(), "https://buy.stripe.com/bJe7sLdxW4RF02Ae2E3sI02");
   }
 
   console.log(`\n${checks - failures}/${checks} checks passed`);

@@ -173,6 +173,14 @@ export async function handlePaddleEvent(event, env, db) {
 
 export async function onRequest(context) {
   const { request, env } = context;
+  // #139 dead checkout surface: Stripe is the live checkout;
+  // Paddle placeholders are not sold. This webhook must not mint
+  // licences unless Paddle checkout is deliberately re-enabled
+  // (PADDLE_CHECKOUT_ENABLED=1) — default is gone, before any
+  // signature/body handling, so a stray/old Paddle destination
+  // or a mis-set secret cannot create entitlements.
+  if (!env || env.PADDLE_CHECKOUT_ENABLED !== "1")
+    return json({ error: "Paddle checkout is not available" }, 410);
   if (request.method !== "POST") return json({ error: "POST only" }, 405);
   let rawBody = "";
   try {

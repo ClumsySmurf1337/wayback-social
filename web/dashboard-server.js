@@ -60,7 +60,7 @@
         return window.WS_AUTH.effectiveTier();
       }
     } catch (e) {}
-    try { return localStorage.getItem("ws_licence_tier") || "free"; } catch (e) { return "free"; }
+    try { return localStorage.getItem("ws_licence_demo") === "1" ? "free" : (localStorage.getItem("ws_licence_tier") || "free"); } catch (e) { return "free"; } // #139
   }
   // Live pass with reports included (Sample/Taster/Week Pro = 1),
   // from the auth cache; null when no live pass / trial (0 reports).

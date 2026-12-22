@@ -248,12 +248,14 @@ async function main() {
       ctx.getRows().sources, ["ghostarchive", "ghostarchive"]);
     checkHas("ghostarchive-only snapshot links point at ghostarchive.org",
       ctx.renderedHtml(), "/api/snapshot?s=3");
-    checkHas("ghostarchive-only rows carry the ArchiveCheck label",
-      ctx.renderedHtml(), "ArchiveCheck");
+    check("ghostarchive-only rows name no source and carry no source column (#83)",
+      />ArchiveCheck<|ghostarchive|wayback|arquivo|commoncrawl/i.test(ctx.renderedHtml()), false);
+    checkHas("ghostarchive-only rows use the generic snapshot label",
+      ctx.renderedHtml(), "Archived snapshot");
     // "All archives": the shared capture (Wayback row, also
     // returned by the Arquivo.pt and Common Crawl mocks) dedupes
     // to one row, Wayback winning the tie; the Ghostarchive-only
-    // rows keep their source label and snapshot link.
+    // rows keep their snapshot link; no source is named (#83).
     const ctxB = makeCtx();
     ctxB.setForm({ source: "both" });
     ctxB.setFetch(async (url) => {

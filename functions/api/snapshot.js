@@ -14,6 +14,49 @@ import { checkRateLimit } from "../_lib/rate-limit.js";
 
 const TIMEOUT_MS = 25_000;
 const MAX_BYTES = 8 * 1024 * 1024;
+
+// #147 truncation honesty: read at most MAX_BYTES+1 bytes so an
+// oversize / endless upstream body is detected as PARTIAL instead
+// of being silently .slice()d and served (and publicly cached for
+// a day) as if it were the complete capture. `declared` is the
+// upstream Content-Length when present: receiving fewer bytes
+// than declared is also an incomplete capture, never "complete".
+export async function readCapped(res, maxBytes = MAX_BYTES) {
+  const declared = Number(res.headers.get("content-length") || 0) || null;
+  if (!res.body || typeof res.body.getReader !== "function") {
+    const buf = typeof res.arrayBuffer === "function"
+      ? new Uint8Array(await res.arrayBuffer())
+      : new TextEncoder().encode(await res.text());
+    const truncated = buf.byteLength > maxBytes;
+    return { bytes: truncated ? buf.slice(0, maxBytes) : buf,
+      truncated, declared,
+      incomplete: truncated || (declared != null && buf.byteLength < declared) };
+  }
+  const reader = res.body.getReader();
+  const chunks = []; let total = 0; let truncated = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    if (total + value.byteLength > maxBytes) {
+      const keep = maxBytes - total;
+      if (keep > 0) chunks.push(value.slice(0, keep));
+      total = maxBytes; truncated = true;
+      try { await reader.cancel(); } catch (e) { /* already closed */ }
+      break;
+    }
+    chunks.push(value); total += value.byteLength;
+  }
+  const bytes = new Uint8Array(total); let off = 0;
+  for (const c of chunks) { bytes.set(c, off); off += c.byteLength; }
+  return { bytes, truncated, declared,
+    incomplete: truncated || (declared != null && total < declared) };
+}
+export const PARTIAL_NOTICE =
+  "Partial capture — this snapshot is incomplete: it was truncated " +
+  "at the viewer's size limit (or the index sent fewer bytes than " +
+  "promised), so the rest of the page is not shown. Do not treat " +
+  "what is missing here as missing from the original post.";
 const ARCHIVE_HOST_SUFFIXES = [
   "archive.org", "arquivo.pt", "ghostarchive.org", "archive.today",
   "archive.ph", "archive.md", "archive.is", "archive.li",
@@ -162,8 +205,6 @@ export async function onRequest(context) {
     return errorPage(404, "That capture isn't in the ArchiveCheck index.");
   if (!res.ok)
     return errorPage(502, "The ArchiveCheck index couldn't load this capture right now — try again in a minute.");
-  const len = Number(res.headers.get("content-length") || 0);
-  if (len > MAX_BYTES) return errorPage(502, "That capture is too large to display here.");
   const ct = (res.headers.get("content-type") || "").toLowerCase();
   const headers = {
     "x-content-type-options": "nosniff",
@@ -176,31 +217,56 @@ export async function onRequest(context) {
       "img-src https: data:; style-src 'unsafe-inline' https:; " +
       "font-src https: data:; media-src https:; base-uri 'none'; form-action 'none'",
   };
+  if (!ct.includes("application/json") && !ct.includes("text/plain")
+      && !ct.includes("text/html") && !ct.startsWith("image/"))
+    return errorPage(502, "That capture isn't a viewable page.");
+  let capped;
+  try { capped = await readCapped(res); }
+  catch (e) {
+    return errorPage(502, "The ArchiveCheck index couldn't load this capture right now — try again in a minute.");
+  }
+  // A partial capture must never be cached/shared as complete.
+  const partialHeaders = capped.incomplete
+    ? { "cache-control": "no-store",
+        "x-archivecheck-snapshot-complete": "false",
+        "x-archivecheck-snapshot-partial": "true" }
+    : { "x-archivecheck-snapshot-complete": "true" };
+  if (ct.startsWith("image/")) {
+    // An image cannot carry a partial banner: refuse a truncated
+    // one honestly instead of serving a silently broken picture.
+    if (capped.incomplete)
+      return errorPage(502, "That capture is incomplete (too large or cut off) and can't be shown whole here.");
+    return new Response(capped.bytes, { status: 200,
+      headers: { ...headers, ...partialHeaders, "content-type": ct } });
+  }
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(capped.bytes);
   if (ct.includes("application/json") || ct.includes("text/plain")) {
-    const text = (await res.text()).slice(0, MAX_BYTES);
-    return new Response(rewriteHtml(text), {
+    const notice = capped.incomplete
+      ? "ArchiveCheck — " + PARTIAL_NOTICE + "\n\n" : "";
+    return new Response(notice + rewriteHtml(text), {
       status: 200,
-      headers: { ...headers, "content-type": "text/plain; charset=utf-8" },
+      headers: { ...headers, ...partialHeaders,
+        "content-type": "text/plain; charset=utf-8" },
     });
   }
-  if (!ct.includes("text/html") && !ct.startsWith("image/"))
-    return errorPage(502, "That capture isn't a viewable page.");
-  if (ct.startsWith("image/")) {
-    return new Response(res.body, { status: 200,
-      headers: { ...headers, "content-type": ct } });
-  }
-  let html = (await res.text()).slice(0, MAX_BYTES);
-  html = rewriteHtml(html);
+  let html = rewriteHtml(text);
   const banner = "<div style='font-family:system-ui,sans-serif;background:#111827;" +
     "color:#fff;padding:10px 16px;font-size:14px;position:relative;z-index:2147483647'>" +
     "<b>ArchiveCheck</b> · Archived snapshot · captured " + esc(fmtTs(ts)) +
     (u ? " · original: <a style='color:#93c5fd' href='" + esc(u) +
       "' rel='noopener'>" + esc(u) + "</a>" : "") +
-    " · <a style='color:#93c5fd' href='/'>Search</a></div>";
+    " · <a style='color:#93c5fd' href='/'>Search</a>" +
+    (capped.incomplete
+      ? "<div role='alert' style='margin-top:8px;background:#7f1d1d;color:#fff;" +
+        "padding:8px 10px;border-radius:6px'><b>Partial capture — incomplete.</b> " +
+        esc(PARTIAL_NOTICE) + "</div>"
+      : "") +
+    "</div>";
   html = /<body[^>]*>/i.test(html)
     ? html.replace(/<body[^>]*>/i, (m) => m + banner)
     : banner + html;
   return new Response(html, { status: 200,
-    headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+    headers: { ...headers, ...partialHeaders,
+      "content-type": "text/html; charset=utf-8" } });
 }
-export { ARCHIVE_HOST_SUFFIXES, TIMEOUT_MS };
+export { ARCHIVE_HOST_SUFFIXES, TIMEOUT_MS, MAX_BYTES };

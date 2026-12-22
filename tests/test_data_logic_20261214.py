@@ -42,7 +42,8 @@ def test_admin_uncapped_display():
     assert "admin" in read("functions/_lib/pack-auth.js")
 
 def test_timing_copy_on_pricing():
-    assert "How long a search takes" in read("web/pricing.html")
+    # #84 condensed: one timing line, same honest numbers.
+    assert "Timing: a single-network search usually takes 20–120s" in read("web/pricing.html")
     assert "never notified" in read("web/pricing.html")
 
 def test_public_errors_hide_sources():

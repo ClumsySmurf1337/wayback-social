@@ -11,14 +11,14 @@
 <meta name="apple-mobile-web-app-title" content="ArchiveCheck">
 <link rel="icon" type="image/svg+xml" href="/favicon-apex.svg">
 <title>Dashboard — ArchiveCheck</title>
-<meta name="description" content="Your ArchiveCheck dashboard: your plan, usage this month, passes, credits and search history in one place.">
+<meta name="description" content="Your ArchiveCheck dashboard: your plan and cloud packs follow your account; recent searches and the search count are on this device.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://archivecheck.northforgelabs.dev/dashboard">
-<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261221b">
-<link rel="stylesheet" href="site.css?v=20261221b">
-<link rel="stylesheet" href="v5.css?v=20261221b">
-<script src="auth-hint.js?v=20261221b"></script>
-<script src="branding.js?v=20261221b"></script>
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261221c">
+<link rel="stylesheet" href="site.css?v=20261221c">
+<link rel="stylesheet" href="v5.css?v=20261221c">
+<script src="auth-hint.js?v=20261221c"></script>
+<script src="branding.js?v=20261221c"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -45,7 +45,7 @@
   <div>
     <nav aria-label="breadcrumb"><ol class="breadcrumb dash-crumb"><li class="breadcrumb-item"><a href="index.html?search=1">Search</a></li><li class="breadcrumb-item active" aria-current="page">Dashboard</li></ol></nav>
     <h1>Dashboard</h1>
-    <p class="sub" data-auth-required hidden>Your plan, usage and history at a glance.</p>
+    <p class="sub" data-auth-required hidden>Your plan and cloud packs follow your account. Recent searches and the search count below are on this device only.</p>
     <p data-auth-required hidden><span class="badge rounded-pill pill" id="tier-badge"></span></p>
   </div>
   <div class="dash-actions" data-auth-required hidden>
@@ -58,7 +58,7 @@
   <a class="nav-link active" href="#overview">Overview</a><a class="nav-link" href="#recent">Recent</a><a class="nav-link" href="#packs">Packs</a><a class="nav-link" href="#account-card">Account</a>
 </nav>
 <main id="main">
-  <section class="dash-kpis" id="overview" data-auth-required hidden aria-label="Usage this month">
+  <section class="dash-kpis" id="overview" data-auth-required hidden aria-label="Usage this month — search count on this device">
     <div class="stats" id="usage"></div>
   </section>
   <div class="dash-grid">
@@ -90,8 +90,8 @@
     <p class="muted" id="account-status">Checking your sign-in…</p>
     <ul class="muted" id="account-preview" data-auth-guest hidden>
       <li>Your plan and limits, on every device</li>
-      <li>Usage this month and evidence reports left</li>
-      <li>Saved packs and search history</li>
+      <li>Evidence reports left and cloud packs, on your account</li>
+      <li>Recent searches and search count, on this device</li>
     </ul>
     <div data-auth-loading aria-hidden="true"><p class="placeholder-glow"><span class="placeholder col-7"></span><br><span class="placeholder col-4"></span></p><p class="placeholder-glow"><span class="placeholder btn-skeleton"></span> <span class="placeholder btn-skeleton"></span></p></div>
     <p><span id="account-user"></span> <span id="account-actions"></span></p>
@@ -113,8 +113,8 @@
   </section>
 
   <section class="card shadow-sm" data-auth-required hidden>
-    <div class="card-head"><div><h2 id="recent">Recent searches</h2><p class="muted">Latest 50 on this browser — click a handle to run it again.</p></div></div>
-    <p><button class="btn btn-outline-secondary btn2" id="clear-history">Clear history</button></p>
+    <div class="card-head"><div><h2 id="recent">Recent searches on this device</h2><p class="muted">Latest 50 in this browser — they do not follow your account to other devices. Click a handle to run it again.</p></div></div>
+    <p><button class="btn btn-outline-secondary btn2" id="clear-history">Clear history on this device</button></p>
     <div class="table-wrap table-responsive"><table class="table table-hover align-middle" id="history"><thead><tr><th scope="col">When</th><th scope="col">Network</th><th scope="col">Handle</th><th scope="col">Captures</th></tr></thead><tbody></tbody></table></div>
     <nav aria-label="Search history pages"><ul class="pagination pagination-sm"><li class="page-item disabled"><span class="page-link">Previous</span></li><li class="page-item active" aria-current="page"><span class="page-link">1</span></li><li class="page-item disabled"><span class="page-link">Next</span></li></ul></nav>
     <p id="history-empty" class="muted">No searches yet on this device — <a href="index.html?search=1">run one</a>.</p>
@@ -160,18 +160,18 @@
   </div>
 </footer>
 
-<script src="config.js?v=20261221b"></script>
-<script src="runtime-config.js?v=20261221b"></script>
-<script src="analytics.js?v=20261221b"></script>
-<script src="licence.js?v=20261221b"></script>
-<script src="evidence-usage.js?v=20261221b"></script>
-<script src="dashboard-server.js?v=20261221b"></script>
-<script src="auth.js?v=20261221b"></script>
-<script src="credits-ui.js?v=20261221b"></script>
-<script src="packs-ui.js?v=20261221b"></script>
-<script src="seats-ui.js?v=20261221b"></script>
-<script src="auth-ui.js?v=20261221b"></script>
-<script src="dashboard-ui.js?v=20261221b"></script>
+<script src="config.js?v=20261221c"></script>
+<script src="runtime-config.js?v=20261221c"></script>
+<script src="analytics.js?v=20261221c"></script>
+<script src="licence.js?v=20261221c"></script>
+<script src="evidence-usage.js?v=20261221c"></script>
+<script src="dashboard-server.js?v=20261221c"></script>
+<script src="auth.js?v=20261221c"></script>
+<script src="credits-ui.js?v=20261221c"></script>
+<script src="packs-ui.js?v=20261221c"></script>
+<script src="seats-ui.js?v=20261221c"></script>
+<script src="auth-ui.js?v=20261221c"></script>
+<script src="dashboard-ui.js?v=20261221c"></script>
 <script>
 // Dashboard account card (auth.js / auth-ui.js must have loaded).
 // Signed out: shows Sign in / Sign up buttons. Signed in: shows the
@@ -360,7 +360,7 @@ function getTier(){
   // Account-first: signed-in linked/subscription tier counts too
   // (auth.js effectiveTier = higher of key, linked, subscription).
   try { if (window.WS_AUTH && window.WS_AUTH.effectiveTier) return window.WS_AUTH.effectiveTier(); } catch(e){}
-  try { return localStorage.getItem("ws_licence_tier") || "free"; } catch(e){ return "free"; }
+  try { return localStorage.getItem("ws_licence_demo") === "1" ? "free" : (localStorage.getItem("ws_licence_tier") || "free"); } catch(e){ return "free"; }
 }
 function getUsage(){
   try { return JSON.parse(localStorage.getItem("ws_usage_" + monthKey()) || '{"searches":0}'); }
@@ -382,10 +382,8 @@ function getEvidenceUsed(){
   EV.migrateLegacy(localStorage, licenceKey());
   return EV.getUsed(localStorage, licenceKey());
 }
-// Demo keys (DP1) are checked locally against a public demo secret —
-// they are NOT a purchase. Real keys (DP2) verify against the
-// production public key. The badge and status say "demo key" only
-// when the displayed tier comes from a DP1 key (ws_licence_demo flag).
+// #139: no demo secret ships; DP1 demo keys unlock nothing and a
+// stale stored demo tier is ignored (see getTier/seat caps).
 function isDemoKey(tier){
   try {
     return localStorage.getItem("ws_licence_demo") === "1"
@@ -419,7 +417,7 @@ function render(){
   // someone else's Studio pool = 5-seat plan (audit §2.3).
   let seatCaps = LIC.planCaps("free");
   try {
-    const licTier = localStorage.getItem("ws_licence_tier") || "free";
+    const licTier = localStorage.getItem("ws_licence_demo") === "1" ? "free" : (localStorage.getItem("ws_licence_tier") || "free"); // #139 demo tier ignored
     const linked = window.WS_AUTH && window.WS_AUTH.linkedTier && window.WS_AUTH.linkedTier();
     const rank = { free: 0, starter: 1, pro: 2, studio: 3, bundle: 3 };
     seatCaps = LIC.planCaps((rank[linked] || 0) > (rank[licTier] || 0) ? linked : licTier);
@@ -430,7 +428,7 @@ function render(){
   } catch(e) {}
   $("tier-badge").textContent = isAdmin ? "Admin · Unlimited" : `${LIC.tierLabel(tier)} plan · ${caps.archive_limit.toLocaleString()} captures/search · ${caps.find_networks} networks shown`;
   $("usage").innerHTML =
-    `<div class="kpi"><span class="kpi-label">Searches</span><b>${u.searches || 0}</b><span class="kpi-sub">web searches this month</span></div>` +
+    `<div class="kpi"><span class="kpi-label">Searches</span><b>${u.searches || 0}</b><span class="kpi-sub">web searches this month, on this device</span></div>` +
     `<div class="kpi"><span class="kpi-label">Captures</span><b>${isAdmin ? "Unlimited" : caps.archive_limit.toLocaleString()}</b><span class="kpi-sub">${isAdmin ? "captures per search — admin, not capped" : "captures per search (cap)"}</span></div>` +
     `<div class="kpi"><span class="kpi-label">Text fetches</span><b>${isAdmin ? "Unlimited" : caps.fetch_text.toLocaleString()}</b><span class="kpi-sub">text fetches included</span></div>` +
     evTile +
@@ -516,7 +514,7 @@ $("log-evidence").onclick = async () => {
 };
 render();
 </script>
-<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261221b"></script>
-<script src="v5-ui.js?v=20261221b"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261221c"></script>
+<script src="v5-ui.js?v=20261221c"></script>
 </body>
 </html>

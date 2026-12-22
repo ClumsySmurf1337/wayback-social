@@ -150,21 +150,13 @@ function showDlg(t,b){ $("dlgTitle").textContent=t; const el=$("dlgBody"); el.te
 // --- Tier + licence (v1.5) -------------------------------------------
 // Caps come from licence.js (PLAN_CAPS mirrors pricing.yaml).
 //
-// LICENCE LOCKDOWN — DEMO VERIFICATION ONLY. Keys checked here are
-// verified locally against a PUBLIC demo secret (licence.js header),
-// so a key that passes here proves NOTHING about a purchase. The
-// page must never present a demo-verified key as a secure or
-// production licence: every place a key is shown says "demo key",
-// and the copy says real keys are verified server-side and arrive
-// by email after purchase (Paddle webhook -> Ed25519 -> D1 ->
-// Resend — not built yet, see docs/storage-auth-plan.md). Do not
-// weaken these labels when production verification lands: the demo
-// path stays labelled demo, the production path gets its own label.
+// LICENCE (#139): no demo secret ships and DP1 demo keys unlock
+// nothing here — only DP2 production keys (Ed25519, verified
+// against the baked-in public key) or the signed-in account plan
+// count. A stale stored demo tier is ignored, never a paid plan.
 const LIC = window.WAYBACK_LICENCE;
-// True when the tier on screen comes from a locally stored DEMO key:
-// the stored tier equals the displayed tier and the demo flag is set
-// (verifyLicence sets it; clearLicence removes it). A tier from a
-// signed-in linked account (WS_AUTH) is not a demo key.
+// True when a stale demo-key flag is stored (#139): such a tier is
+// ignored by currentTier/auth, so it can never gate paid features.
 function isDemoKey(){
   try {
     return localStorage.getItem("ws_licence_demo") === "1"
@@ -180,7 +172,7 @@ function currentTier(){
   // higher of licence-key tier and linked-account tier gates paid
   // features. Signed out, this is just the licence-key tier.
   try { if (window.WS_AUTH && window.WS_AUTH.effectiveTier) return window.WS_AUTH.effectiveTier(); } catch(e){}
-  try { return localStorage.getItem("ws_licence_tier") || "free"; } catch(e){ return "free"; }
+  try { return localStorage.getItem("ws_licence_demo") === "1" ? "free" : (localStorage.getItem("ws_licence_tier") || "free"); } catch(e){ return "free"; }
 }
 function currentCaps(){ return LIC.planCaps(currentTier()); }
 function applyTier(){
@@ -210,10 +202,9 @@ async function verifyLicence(){
     // verifyAnyKey dispatches DP1 (demo HMAC) vs DP2 (production Ed25519)
     // — the old verifyKey call only accepted DP1, so a real bought key
     // failed here with "malformed key".
-    const res = await LIC.verifyAnyKey(key, cfg.LICENCE && cfg.LICENCE.demo_secret);
+    const res = await LIC.verifyAnyKey(key); // DP2 only, no demo secret (#139)
     if (!res.valid) { st.textContent = "Invalid key: " + res.reason; return; }
-    // Only demo (DP1) keys get the demo flag — a real DP2 key is a purchase.
-    const isDemo = res.scheme !== "DP2";
+    const isDemo = false; // DP1 never verifies here (#139)
     try {
       localStorage.setItem("ws_licence", key);
       localStorage.setItem("ws_licence_tier", res.tier);

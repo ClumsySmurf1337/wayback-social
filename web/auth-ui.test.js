@@ -120,18 +120,6 @@ function fakeClerk(overrides) {
     dom.els["account-status"].textContent);
 })();
 
-/* --- 6. mount fallback still works when openSignIn is absent --- */
-(function () {
-  const dom = makeDom(["auth-area", "auth-modal", "auth-mount"]);
-  const Ui = loadUi(dom);
-  let mounted = null;
-  Ui._setClerk(fakeClerk({ mountSignIn: function (el) { mounted = el; } }));
-  const ret = Ui.openSignIn();
-  check("mount fallback returns true", ret === true && mounted === dom.els["auth-mount"]);
-  check("mount fallback shows the dialog", dom.els["auth-modal"]._modalShown === true);
-  check("mount fallback writes no error", dom.els["auth-area"].textContent === "");
-})();
-
 /* --- 7. UI bundle loads from the Frontend API host and is passed to load() ---
  * 2026-11-27 the preview rendered Sign in but openSignIn() threw
  * "Clerk was not loaded with Ui components": only the SDK script was
@@ -344,31 +332,18 @@ async function testProdGuard() {
     dom.els["auth-area"].textContent);
 })();
 
-/* --- Reopen after close unmounts first; show-then-mount; OAuth
- * return URL (empty dialog / can't sign back in, 2026-12-14) --- */
+/* --- One popup: Clerk overlay only, no custom dialog mount --- */
 (function () {
-  const dom = makeDom(["auth-area", "auth-modal", "auth-mount"]);
-  const order = [];
-  dom.els["auth-modal"].showModal = function () { this.open = true; order.push("show"); };
-  dom.els["auth-modal"].close = function () { this.open = false; order.push("close"); };
+  const dom = makeDom(["auth-area"]);
   const Ui = loadUi(dom);
-  let mounts = 0, unmounts = 0, lastProps = null;
+  let opens=0,closes=0,lastProps=null;
   Ui._setClerk(fakeClerk({
-    mountSignIn: function (el, props) { mounts++; lastProps = props; order.push("mount"); },
-    unmountSignIn: function () { unmounts++; order.push("unmount"); },
+    openSignIn:function(props){opens++;lastProps=props;},
+    closeSignIn:function(){closes++;},
+    mountSignIn:function(){throw new Error("must not mount in custom dialog");}
   }));
-  check("reopen: first open mounts", Ui.openSignIn() === true && mounts === 1);
-  check("reopen: dialog shown before mount (not zero-size)",
-    order.indexOf("show") !== -1 && order.indexOf("show") < order.indexOf("mount"),
-    order.join(","));
-  check("reopen: OAuth/email return lands on dashboard",
-    lastProps && lastProps.fallbackRedirectUrl === "/dashboard.html" &&
-    lastProps.afterSignInUrl === "/dashboard.html", JSON.stringify(lastProps));
-  dom.els["auth-modal"].close();
-  if (dom.els["auth-modal"]._listeners.close) dom.els["auth-modal"]._listeners.close();
-  check("reopen: close unmounts Clerk component", unmounts === 1, String(unmounts));
-  check("reopen: sign back in remounts fresh",
-    Ui.openSignIn() === true && mounts === 2, order.join(","));
+  check("one popup: openSignIn overlay", Ui.openSignIn()===true && opens===1);
+  check("one popup: dashboard redirect props", lastProps && lastProps.fallbackRedirectUrl==="/dashboard.html");
   Ui._setClerk(null);
 })();
 

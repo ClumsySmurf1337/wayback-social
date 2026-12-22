@@ -155,8 +155,12 @@ def load_brands(path: Path = BRANDS_JSON) -> dict:
             raise ValueError(f"brand {key} appleTouchIcon must be /apple-touch-{key}.svg")
         if b["manifest"] != f"/manifest-{key}.webmanifest":
             raise ValueError(f"brand {key} manifest must be /manifest-{key}.webmanifest")
-        if b["ogImage"] != b["canonical"].rstrip("/") + f"/og-{key}.png":
-            raise ValueError(f"brand {key} ogImage must be canonical origin + /og-{key}.png")
+        # og-<key>.png is canonical for social crawlers; og-<key>.svg
+        # (#135, text twin from generate_brand_assets.py) is accepted so
+        # the meta switch, if taken, is a brands.json-only change.
+        if b["ogImage"] not in (b["canonical"].rstrip("/") + f"/og-{key}.png",
+                                b["canonical"].rstrip("/") + f"/og-{key}.svg"):
+            raise ValueError(f"brand {key} ogImage must be canonical origin + /og-{key}.png (or .svg)")
         if b["preset"] is not None and b["preset"] not in PRESETS:
             raise ValueError(f"brand {key} preset unknown: {b['preset']!r}")
         if not (30 <= len(b["seoTitle"]) <= 70):

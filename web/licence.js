@@ -4,10 +4,10 @@
  *   DP1-<TIER>-<16 random base32 chars>-<8 hex HMAC-SHA256 chars>
  *   checksum = HMAC-SHA256("DP1:<TIER>:<RANDOM>", secret)[:8]
  *
- * DEMO VERIFICATION ONLY. The secret below is a well-known demo
- * secret — keys minted with it work in this page so the tier UI can
- * be tried end to end, but they are NOT purchases and they prove
- * nothing. Production keys are minted server-side (Paddle webhook
+ * No demo secret ships in this file (#139): DP1 (HMAC) keys are
+ * NOT accepted by the page — verifyAnyKey rejects them unless a
+ * caller explicitly passes a secret (tests / CLI parity only, never
+ * the shipped UI). Production keys are minted server-side (webhook
  * -> Ed25519-signed key -> D1 -> Resend email) and verified against
  * the baked-in PUBLIC key — see docs/storage-auth-plan.md. A licence
  * key verification runs locally in the browser and the key lives in
@@ -28,7 +28,6 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  var DEMO_SECRET = "deletedproof-demo-secret"; // DEMO ONLY — see header
   var KEY_PREFIX = "DP1";
   var TIERS = ["free", "starter", "pro", "studio"];
 
@@ -94,7 +93,9 @@
       return {valid: false, tier: null,
               reason: "malformed key — expected DP1-<TIER>-<16 chars>-<8 hex chars>"};
     }
-    var expected = (await hmacHex(secret || DEMO_SECRET,
+    if (!secret) return {valid: false, tier: null,
+              reason: "DP1 keys are not accepted here — sign in; your plan follows your account"};
+    var expected = (await hmacHex(secret,
       KEY_PREFIX + ":" + parsed.tier.toUpperCase() + ":" + parsed.random)).slice(0, 8);
     if (expected !== parsed.checksum) {
       return {valid: false, tier: null,
@@ -104,8 +105,9 @@
   }
 
   function mintKey(tier, secret) {
-    // Demo/dev minting only (the page never calls this for real
-    // purchases). Randomness: crypto.getRandomValues when available.
+    // Test/dev minting only, explicit secret required (#139 — no
+    // shipped default). Randomness: crypto.getRandomValues when available.
+    if (!secret) throw new Error("mintKey requires an explicit secret");
     var t = (tier || "").toLowerCase();
     if (TIERS.indexOf(t) < 0) throw new Error("unknown tier: " + tier);
     var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -123,7 +125,7 @@
     }
     if (bits > 0) random += alphabet[(acc << (5 - bits)) & 31];
     random = random.slice(0, 16);
-    return hmacHex(secret || DEMO_SECRET,
+    return hmacHex(secret,
       KEY_PREFIX + ":" + t.toUpperCase() + ":" + random).then(function (hex) {
       return KEY_PREFIX + "-" + t.toUpperCase() + "-" + random + "-" + hex.slice(0, 8);
     });
@@ -188,7 +190,7 @@
     return { valid: true, tier: parsed.tier, scheme: "DP2", reason: "valid" };
   }
 
-  // Dispatcher: DP1 (HMAC demo/dev) or DP2 (Ed25519 production).
+  // Dispatcher: DP2 (Ed25519 production); DP1 only with an explicit secret.
   // verifyKey keeps its old (key, secret) signature for DP1 callers.
   async function verifyAnyKey(key, secret) {
     var k = (key || "").trim();
@@ -206,7 +208,7 @@
   }
 
   return {
-    DEMO_SECRET: DEMO_SECRET, TIERS: TIERS, PLAN_CAPS: PLAN_CAPS, BUNDLE_CAPS: BUNDLE_CAPS,
+    TIERS: TIERS, PLAN_CAPS: PLAN_CAPS, BUNDLE_CAPS: BUNDLE_CAPS,
     DP2_PUBLIC_KEY_JWK: DP2_PUBLIC_KEY_JWK, DP2_KEY: DP2_KEY,
     parseKey: parseKey, verifyKey: verifyKey, mintKey: mintKey,
     parseKeyDP2: parseKeyDP2, verifyKeyDP2: verifyKeyDP2, verifyAnyKey: verifyAnyKey,

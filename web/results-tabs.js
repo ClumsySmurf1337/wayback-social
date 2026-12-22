@@ -247,7 +247,7 @@
               : (tab === "deleted" || tab === "live") && c.unknown === c.all && c.all
                 ? "Live/deleted status hasn't been checked for these captures — run a single-network search (Starter+ checks automatically) or the deleted-diff on Research tools."
                 : list.length && !visible.length
-                  ? "No shown captures match these filters."
+                  ? "No shown captures match these filters — clear a filter or pick All to see the captures again. The search itself still found them."
                   : "";
     }
     document.querySelectorAll("#results-tabs button").forEach(function (b) {

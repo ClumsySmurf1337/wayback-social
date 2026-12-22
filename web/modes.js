@@ -481,11 +481,15 @@ async function searchBroad(id, limit, from, to, clampNote){
             `<td><a href="${safeBroadHref(snap)}" target="_blank" rel="noopener">Archived snapshot</a></td>` +
             `<td>${escBroad(r[4] || "")} · ${escBroad(r[3] || "")}</td></tr>`;
         }).join("");
-        return `<h3>${NETWORKS[p.net].name} — ${p.count} capture${p.count === 1 ? "" : "s"}${p.postCount ? ` of ${p.postCount} unique post${p.postCount===1?"":"s"}` : ""}${p.count > SAMPLES_PER_NETWORK ? ` (showing newest ${p.samples.length})` : ""}</h3>` +
+        return `<h3>${NETWORKS[p.net].name} — ${p.count} capture${p.count === 1 ? "" : "s"}${p.postCount ? ` of ${p.postCount} unique post${p.postCount===1?"":"s"}` : ""}${p.count > SAMPLES_PER_NETWORK ? ` (showing newest ${p.samples.length} of ${p.count} — single-network search shows the full list)` : ""}</h3>` +
           `<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Archived snapshot</th><th scope="col">Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
       }).join("") ||
       (locked.length
-        ? `<p class="muted">🔒 ${lockedCount} captures found on ${locked.length} more networks — upgrade to see them (Starter shows 7 networks, Pro all 14).</p>`
+        ? `<p class="muted">🔒 ${lockedCount} captures found on ${locked.length} more networks — upgrade to see them (Starter shows 7 networks, Pro all 14). <a href="pricing.html">See plans</a></p>`
+        : failedNets.length
+        ? `<p class="muted">Couldn’t confirm any captures for @${escBroad(id)} — ${failedNets.length} of ${nets.length} networks didn’t answer (${failedNets.map(p => NETWORKS[p.net].name).join(", ")}), so this is not a confirmed empty result. Retry in a minute, or search one network at a time.</p>`
+        : stopped
+        ? `<p class="muted">Search stopped before any captures were found for @${escBroad(id)} — no results yet, and the networks not yet checked could still have captures. Resume to continue.</p>`
         : `<p class="muted">No captures found for @${escBroad(id)} on any of the ${nets.length} networks checked. Check the spelling, or widen the range (🔒 all-time: Starter+) — some networks are barely archived.</p>`);
     }
     if (br && visible.length && locked.length) {
@@ -503,8 +507,12 @@ async function searchBroad(id, limit, from, to, clampNote){
       try { window.WS_STATE.saveRows(flat, flatNets, flatSources, { id: id, net: null, url: null, mode: "broad" }); } catch (e) {}
     }
     $("actions").hidden = !flat.length;
-    recordHistory("broad", id, found.reduce((a, p) => a + p.count, 0));
-    recordUsage();
+    // Empty / didn't-answer / stopped-early is not a result to
+    // file in device history (single search records only real rows).
+    if (found.length) {
+      recordHistory("broad", id, found.reduce((a, p) => a + p.count, 0));
+      recordUsage();
+    }
   }
   try {
     if (!SJ) {
