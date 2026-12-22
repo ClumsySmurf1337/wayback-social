@@ -12,12 +12,11 @@ def test_admin_not_capped_display():
  assert "uploads not capped" in r("packs-ui.js")
 def test_no_back_to_search():
  for p in W.rglob("*.html"): assert "Back to search" not in p.read_text(), p
-def test_sample_only_home():
+def test_sample_in_shared_footer():
  for p in W.rglob("*.html"):
-  if p.name!="index.html": assert 'sample.html">Sample report' not in p.read_text(), p
- assert 'sample.html">Sample report' in r("index.html")
+  if p.name != "nav.html": assert 'href="/sample.html">Sample report</a>' in p.read_text(), p
 def test_upgrade_and_date_note_free_only():
- assert 'id="upgrade-cta"' in r("index.html") and "up.hidden = tier" in r("console.js")
+ assert "up.hidden = tier" in r("console.js")
  assert 'id="date-note" hidden' in r("index.html")
 def test_timing_not_search_clutter():
  t=r("index.html"); assert "20–120s" not in t  # timing copy lives on Pricing only

@@ -81,9 +81,9 @@
     const bundle = (cfg.PRICING || []).find(p => p.id === "bundle") || {};
     return [
       { id: "free", name: "Free", price: "$0", cadence: "forever", blurb: "Try it: free search, no account needed.", features: subFeatures("free"), cta: "Start free", checkout: null },
-      { id: "starter-sub", name: "Starter", price: "$" + per("starter"), cadence, blurb: equiv("starter") + "For checking a few profiles a month.", features: subFeatures("starter"), cta: cta("starter"), checkout: key("starter") },
-      { id: "pro-sub", name: "Pro", price: "$" + per("pro"), cadence, featured: true, blurb: equiv("pro") + "For regular checks: catfish, brand, research.", features: subFeatures("pro"), cta: cta("pro"), checkout: key("pro") },
-      { id: "studio-sub", name: "Studio", price: "$" + per("studio"), cadence, blurb: equiv("studio") + "For professionals who need evidence packs.", features: subFeatures("studio"), cta: cta("studio"), checkout: key("studio") },
+      { id: "starter-sub", name: "Starter", price: "$" + per("starter"), cadence, blurb: equiv("starter") + "More captures and export formats.", features: subFeatures("starter"), cta: cta("starter"), checkout: key("starter") },
+      { id: "pro-sub", name: "Pro", price: "$" + per("pro"), cadence, featured: true, blurb: equiv("pro") + "Keyword search and 14 networks.", features: subFeatures("pro"), cta: cta("pro"), checkout: key("pro") },
+      { id: "studio-sub", name: "Studio", price: "$" + per("studio"), cadence, blurb: equiv("studio") + "Team seats and evidence reports.", features: subFeatures("studio"), cta: cta("studio"), checkout: key("studio") },
       { id: "bundle", name: bundle.name || "All-in Bundle", price: bundle.price || "$59", cadence: "once", blurb: "Every pack, one payment — no subscription.", features: ["Everything in Studio, one-time", "Launch price — " + (bundle.regular || "$147") + " after launch"], cta: bundle.cta ? bundle.cta + " once" : "Buy Bundle — $59 once", checkout: "bundle" },
     ];
   }

@@ -80,7 +80,7 @@
     "jsonLdName": "ArchiveCheck",
     "key": "apex",
     "manifest": "/manifest-apex.webmanifest",
-    "metaDescription": "Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.",
+    "metaDescription": "Search public web archives for social posts and dated captures. Try a limited Free search or sign in for the full ArchiveCheck workspace.",
     "name": "ArchiveCheck",
     "ogImage": "https://archivecheck.northforgelabs.dev/og-apex.png",
     "preset": null,
@@ -457,6 +457,10 @@
         account.className = "header-account auth-in";
         account.innerHTML = '<summary>Account</summary><div class="header-account-menu"><a href="/dashboard.html#account-card">My account</a><a href="/dashboard.html#billing-card">Billing</a></div>';
         navInner.appendChild(account);
+        account.addEventListener("click", function (event) {
+          var link = event.target.closest && event.target.closest("a[href]");
+          if (link && account.contains(link)) account.open = false;
+        });
         account.addEventListener("keydown", function (event) {
           if (event.key === "Escape" && account.open) {
             account.open = false;
@@ -529,37 +533,6 @@
     return changed;
   }
 
-  /* Staging brand-preview selector (Pages preview / localhost
-   * only): a small labelled select that reloads with ?brand=<key>,
-   * so every variant can be QA'd from one preview deploy. Never
-   * injected on production hosts. */
-  function mountBrandPreview(doc, hostname, search) {
-    if (!doc || !doc.body || !doc.createElement) return null;
-    if (!isStagingHost(hostname)) return null;
-    if (doc.getElementById && doc.getElementById("brand-preview")) return null;
-    var wrap = doc.createElement("div");
-    wrap.id = "brand-preview"; wrap.className = "brand-preview";
-    var label = doc.createElement("label");
-    label.htmlFor = "brand-preview-select";
-    label.textContent = "Brand preview (staging)";
-    var select = doc.createElement("select");
-    select.id = "brand-preview-select";
-    Object.keys(BRANDS).forEach(function (key) {
-      var opt = doc.createElement("option");
-      opt.value = key; opt.textContent = BRANDS[key].name;
-      select.appendChild(opt);
-    });
-    select.value = resolveBrand(hostname, search);
-    select.addEventListener("change", function () {
-      var url = new URL(doc.location.href);
-      url.searchParams.set("brand", select.value);
-      doc.location.href = url.toString();
-    });
-    wrap.appendChild(label); wrap.appendChild(select);
-    doc.body.appendChild(wrap);
-    return wrap;
-  }
-
   var api = {
     UMBRELLA: UMBRELLA,
     BRANDS: BRANDS,
@@ -569,7 +542,6 @@
     applyBranding: applyBranding,
     isStagingHost: isStagingHost,
     previewBrand: previewBrand,
-    mountBrandPreview: mountBrandPreview,
     persistBrandPreview: persistBrandPreview,
   };
 
@@ -578,7 +550,6 @@
     window.ArchiveBranding = api;
     var boot = function () {
       applyBranding(document, window.location.hostname, window.location.search);
-      mountBrandPreview(document, window.location.hostname, window.location.search);
       persistBrandPreview(document, window.location.hostname, window.location.search);
     };
     if (document.readyState === "loading") {

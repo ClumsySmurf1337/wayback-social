@@ -37,14 +37,14 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"ArchiveCheck vs waybacktweets vs Deleted Tweet Finder","description":"Three ways to find deleted tweets: waybacktweets (free, X-only), Deleted Tweet Finder (free preview), and ArchiveCheck (14 networks, batch, diff).","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://archivecheck.northforgelabs.dev/guides/archivecheck-vs-waybacktweets/"}
 </script>
-<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261218b">
-<link rel="stylesheet" href="../../site.css?v=20261218b">
-<link rel="stylesheet" href="../../v5.css?v=20261218b">
-<link rel="stylesheet" href="../../redesign.css?v=20261218b">
-<script src="../../auth-hint.js?v=20261218b"></script>
-<script src="../../branding.js?v=20261218b"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261221a">
+<link rel="stylesheet" href="../../site.css?v=20261221b">
+<link rel="stylesheet" href="../../v5.css?v=20261221b">
+<link rel="stylesheet" href="../../redesign.css?v=20261221f">
+<script src="../../auth-hint.js?v=20261221a"></script>
+<script src="../../branding.js?v=20261221a"></script>
 </head>
-<body class="narrow">
+<body class="narrow guide-article">
 <a class="skip-link" href="#main">Skip to main content</a>
 <nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
   <div class="container-fluid topnav-inner">
@@ -52,7 +52,7 @@
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="siteNav">
       <div class="nav-links navbar-nav nav-pills">
-          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/?search=1">Search</a>
           <a class="nav-link" href="/dashboard.html">Dashboard</a>
           <a class="nav-link" href="/pricing.html">Pricing</a>
           <a class="nav-link" href="/research.html">Research tools</a>
@@ -66,12 +66,16 @@
   </div>
 </nav>
 <header>
+  <a class="guide-back" href="../">← All guides</a>
   <h1>ArchiveCheck vs <span>waybacktweets</span> vs Deleted Tweet Finder</h1>
   <p class="sub">Three ways to find a deleted tweet — one free and open source, one free-to-preview, one paid and multi-network. What each one actually does, and which job each fits.</p>
   </header>
 <main id="main">
+  <!-- GUIDE-CONTENTS:START -->
+  <details class="guide-contents" style="--guide-sections: 7"><summary>On this page</summary><nav aria-label="Article contents"><ol><li><a href="#guide-section-1">The comparison</a></li><li><a href="#guide-section-2">waybacktweets — the original, and our starting point</a></li><li><a href="#guide-section-3">Deleted Tweet Finder — the friendly one</a></li><li><a href="#guide-section-4">ArchiveCheck — the wedge</a></li><li><a href="#guide-section-5">Which one should you use?</a></li><li><a href="#guide-section-6">Honest limits</a></li><li><a href="#guide-section-7">Related guides</a></li></ol></nav></details>
+  <!-- GUIDE-CONTENTS:END -->
   <section class="card shadow-sm">
-    <h2>The comparison</h2>
+    <h2 id="guide-section-1">The comparison</h2>
     <div class="table-wrap table-responsive"><table class="table table-hover align-middle">
       <thead><tr><th scope="col"></th><th scope="col">waybacktweets</th><th scope="col">Deleted Tweet Finder</th><th scope="col">ArchiveCheck</th></tr></thead>
       <tbody>
@@ -89,17 +93,17 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>waybacktweets — the original, and our starting point</h2>
+    <h2 id="guide-section-2">waybacktweets — the original, and our starting point</h2>
     <p>waybacktweets (by claromes, v1.0, May 2025) does exactly the CDX job for X: one query, date filter, HTML/CSV/JSON export, plus a Streamlit web app. It is free and open source, and this product started as a generalisation of it — the credit is on the site and in the repo. Its limit is scope: X only, one handle at a time, a Python install and a Streamlit prototype, no batch across networks, no deleted-only diff, no paid support. If your job is one X handle and you are comfortable with a Python tool, it is the right tool and it costs nothing.</p>
   </section>
 
   <section class="card shadow-sm">
-    <h2>Deleted Tweet Finder — the friendly one</h2>
+    <h2 id="guide-section-3">Deleted Tweet Finder — the friendly one</h2>
     <p>Henk van Ess's Deleted Tweet Finder searches several archives in one place and is built for non-technical users — waybacktweets is one of its search options. Search and preview are free; unlocking a record costs 1 credit and needs a sign-in. Its limit is the same as waybacktweets': X only, no batch, no export story, and the per-record credit model gets expensive the moment you need more than a handful of posts.</p>
   </section>
 
   <section class="card shadow-sm">
-    <h2>ArchiveCheck — the wedge</h2>
+    <h2 id="guide-section-4">ArchiveCheck — the wedge</h2>
     <p>No competitor does multi-network archive search + batch + export + a web UI for a flat subscription or one-time pack. The wedge is four things: <b>one handle, 14 networks, one run</b>; <b>deleted-only diff</b> across networks; <b>batch + evidence-pack export</b> as the professional workflow; and <b>no account needed for Free homepage search</b> — sign in for the full Dashboard and research tools. The free search is genuinely useful (10 captures, all 14 networks checked, CSV export); the paid packs unlock the caps, the diff, and the evidence pack. What it does not do: live scraping (dead since 2023, and a suspension risk), face search, monitoring, or verdicts — those are refused by design.</p>
     <div class="warnbox alert alert-warning">
       <p><b>Captures are never guaranteed.</b> No tool can promise a capture exists — archives go down, captures disappear, and owners can request exclusions. ArchiveCheck merges every check into one index search across 14 networks; the difference is workflow and coverage.</p>
@@ -107,7 +111,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Which one should you use?</h2>
+    <h2 id="guide-section-5">Which one should you use?</h2>
     <ul>
       <li><b>One X handle, once, free:</b> waybacktweets or Deleted Tweet Finder.</li>
       <li><b>One handle, several networks:</b> ArchiveCheck free search — tick <b>All networks</b>.</li>
@@ -116,7 +120,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Honest limits</h2>
+    <h2 id="guide-section-6">Honest limits</h2>
     <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>Every tool on this page shows public posts the archive happened to capture. None of them proves who wrote a post, why it was deleted, or what anyone intended. <a href="../../trust.html">Trust &amp; safety</a></p>
@@ -124,7 +128,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Related guides</h2>
+    <h2 id="guide-section-7">Related guides</h2>
     <ul>
       <li><a href="../find-deleted-tweets/index.html">How to find deleted tweets</a> — the search itself, step by step.</li>
       <li><a href="../archivecheck-vs-social-catfish/index.html">ArchiveCheck vs Social Catfish</a> — the dating-market comparison.</li>
@@ -135,12 +139,12 @@
 <p class="muted page-note">Last updated 27 November 2026.</p>
 <footer class="site-footer">
   <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
-  <nav class="footer-links" aria-label="Footer"><a href="/">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a></nav>
+  <nav class="footer-links" aria-label="Footer"><a href="/?search=1">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a><a href="/sample.html">Sample report</a></nav>
   <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
 </footer>
-<script src="../../config.js?v=20261218b"></script>
-<script src="../../analytics.js?v=20261218b"></script>
-<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261218b"></script>
-<script src="../../v5-ui.js?v=20261218b"></script>
+<script src="../../config.js?v=20261221a"></script>
+<script src="../../analytics.js?v=20261221a"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261221a"></script>
+<script src="../../v5-ui.js?v=20261221a"></script>
 </body>
 </html>

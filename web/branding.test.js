@@ -4,7 +4,7 @@
  * swaps title / meta / wordmark / tagline / accent / preset on a fake DOM.
  */
 "use strict";
-const { resolveBrand, getBrand, applyBranding, BRANDS, previewBrand, isStagingHost, mountBrandPreview, persistBrandPreview } = require("./branding.js");
+const { resolveBrand, getBrand, applyBranding, BRANDS, previewBrand, isStagingHost, persistBrandPreview } = require("./branding.js");
 
 let failures = 0;
 function check(label, actual, expected) {
@@ -180,8 +180,6 @@ check("staging host prod false", isStagingHost("deletedproof.northforgelabs.dev"
 check("prod pages.dev not staging", isStagingHost("deletedproof.pages.dev"), false);
 check("preview ignored on prod pages.dev", resolveBrand("deletedproof.pages.dev", "?brand=legal"), "apex");
 check("previewBrand null on prod pages.dev", previewBrand("deletedproof.pages.dev", "?brand=legal"), null);
-check("mount selector null on prod pages.dev",
-  mountBrandPreview({ body: {}, createElement: () => ({}) }, "deletedproof.pages.dev", ""), null);
 // ?brand= persists across internal nav links on staging only.
 {
   const mk = (href) => ({ _href: href, getAttribute() { return this._href; },

@@ -37,14 +37,14 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"Journalist: tracking a deleted claim","description":"How a reporter traces a deleted claim through the archive: broad search, deleted diff, citations, verification — and getting comment before publishing.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://archivecheck.northforgelabs.dev/guides/journalist-deleted-claim/"}
 </script>
-<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261218b">
-<link rel="stylesheet" href="../../site.css?v=20261218b">
-<link rel="stylesheet" href="../../v5.css?v=20261218b">
-<link rel="stylesheet" href="../../redesign.css?v=20261218b">
-<script src="../../auth-hint.js?v=20261218b"></script>
-<script src="../../branding.js?v=20261218b"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261221a">
+<link rel="stylesheet" href="../../site.css?v=20261221b">
+<link rel="stylesheet" href="../../v5.css?v=20261221b">
+<link rel="stylesheet" href="../../redesign.css?v=20261221f">
+<script src="../../auth-hint.js?v=20261221a"></script>
+<script src="../../branding.js?v=20261221a"></script>
 </head>
-<body class="narrow">
+<body class="narrow guide-article">
 <a class="skip-link" href="#main">Skip to main content</a>
 <nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
   <div class="container-fluid topnav-inner">
@@ -52,7 +52,7 @@
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="siteNav">
       <div class="nav-links navbar-nav nav-pills">
-          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/?search=1">Search</a>
           <a class="nav-link" href="/dashboard.html">Dashboard</a>
           <a class="nav-link" href="/pricing.html">Pricing</a>
           <a class="nav-link" href="/research.html">Research tools</a>
@@ -66,17 +66,21 @@
   </div>
 </nav>
 <header>
+  <a class="guide-back" href="../">← All guides</a>
   <h1>Journalist: tracking <span>a deleted claim</span></h1>
   <p class="sub">A reporter hears that a public figure deleted a claim. The workflow: broad search, deleted diff, citations, verification — and getting comment before anything is published.</p>
   </header>
 <main id="main">
+  <!-- GUIDE-CONTENTS:START -->
+  <details class="guide-contents" style="--guide-sections: 6"><summary>On this page</summary><nav aria-label="Article contents"><ol><li><a href="#guide-section-1">Illustrative example — not a real person</a></li><li><a href="#guide-section-2">The workflow</a></li><li><a href="#guide-section-3">What the newsroom version costs</a></li><li><a href="#guide-section-4">What not to do</a></li><li><a href="#guide-section-5">Honest limits</a></li><li><a href="#guide-section-6">Related guides</a></li></ol></nav></details>
+  <!-- GUIDE-CONTENTS:END -->
   <section class="card shadow-sm">
-    <h2>Illustrative example — not a real person</h2>
+    <h2 id="guide-section-1">Illustrative example — not a real person</h2>
     <p><b>Every name, handle, and post in this case study is invented to show the workflow. No real person is depicted, and no real post is quoted.</b> The scenario: a fictional city councillor, "Councillor Dana Reyes" (@danareyes_city, fictional), is said to have promised a new riverside park in 2021, then deleted the post after the project was cancelled. A reporter wants to know whether the post existed, what it said, and when it vanished.</p>
   </section>
 
   <section class="card shadow-sm">
-    <h2>The workflow</h2>
+    <h2 id="guide-section-2">The workflow</h2>
     <ol>
       <li><b>Broad search first.</b> On the <a href="../../dashboard.html#search">Dashboard search</a>, type the handle and tick <b>All networks</b> with a date range covering 2021. A public figure usually has captures on more than one network; the spread itself is evidence of a real history. Pro covers all 14 networks and 2,500 captures per search — a newsroom job, not a single-post lookup.</li>
       <li><b>Narrow to the claim.</b> The broad search returns every capture. Use the date range to narrow to the months around the promise, then read the capture rows. The post URL and its capture timestamps are the spine of the story — every claim you publish must carry a date.</li>
@@ -88,12 +92,12 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>What the newsroom version costs</h2>
+    <h2 id="guide-section-3">What the newsroom version costs</h2>
     <p>Pro is $19/mo, or $19 once at launch ($29 regular): all 14 networks, batch of 50 targets, keyword search over fetched text. Studio is $49 once at launch ($99 regular): batch of 200, 25,000 captures per search, 10 evidence-pack reports, 5 seats, commercial use. Compare with the tools that do the defensible-capture half of the job — Hunchly is $169 a year and cannot retrieve anything already deleted; Page Vault is $199–$349 per capture. This tool is the time-saving lead-finder: a $19 multi-network batch and deleted diff is a time saving, not a new capability — the free manual tools (public archives, Bellingcat's toolkit) do the same job, one network at a time. Competitor prices were checked September–November 2026 — re-check before you rely on them.</p>
   </section>
 
   <section class="card shadow-sm">
-    <h2>What not to do</h2>
+    <h2 id="guide-section-4">What not to do</h2>
     <ul>
       <li><b>Don't publish a replay screenshot as a live post.</b> Label every archived image with its capture date.</li>
       <li><b>Don't treat a single capture as a story.</b> One capture can be a misdated mirror, a different account with the same handle, or a placeholder. Corroborate: multiple captures, multiple networks, a second archive.</li>
@@ -106,7 +110,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Honest limits</h2>
+    <h2 id="guide-section-5">Honest limits</h2>
     <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>A citation proves a post existed on the archived date — not who wrote it, why it was deleted, or intent. Verify each snapshot yourself before relying on it. <a href="../../trust.html">Trust &amp; safety</a></p>
@@ -114,7 +118,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Related guides</h2>
+    <h2 id="guide-section-6">Related guides</h2>
     <ul>
       <li><a href="../evidence-pack-for-lawyers/index.html">Evidence pack for lawyers</a> — the same workflow, for a filing.</li>
       <li><a href="../find-deleted-tweets/index.html">How to find deleted tweets</a> — the search itself, step by step.</li>
@@ -125,12 +129,12 @@
 <p class="muted page-note">Last updated 27 November 2026.</p>
 <footer class="site-footer">
   <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
-  <nav class="footer-links" aria-label="Footer"><a href="/">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a></nav>
+  <nav class="footer-links" aria-label="Footer"><a href="/?search=1">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a><a href="/sample.html">Sample report</a></nav>
   <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
 </footer>
-<script src="../../config.js?v=20261218b"></script>
-<script src="../../analytics.js?v=20261218b"></script>
-<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261218b"></script>
-<script src="../../v5-ui.js?v=20261218b"></script>
+<script src="../../config.js?v=20261221a"></script>
+<script src="../../analytics.js?v=20261221a"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261221a"></script>
+<script src="../../v5-ui.js?v=20261221a"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@ import pathlib
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 def r(p): return (ROOT/p).read_text()
 def test_aggregator_tagline_home_only():
-    assert "Search public web archives across 14 supported networks" in r("web/index.html")
+    assert "Search public archives using the Free plan’s limits" in r("web/index.html")
     for p in (ROOT/"web").rglob("*.html"):
         if p.name!="index.html": assert "search engine for public web archives" not in p.read_text(),p
 def test_timing_and_analytics_placement():

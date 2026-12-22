@@ -184,7 +184,7 @@ function loadRenderRows() {
       check(f + " dialog has accessible name", /aria-(label|labelledby)=/.test(m[0]), m[0]));
   });
   check("single asset version across pages", versions.size === 1, [...versions].join(","));
-  check("asset version is 20261218b", versions.has("20261218b"));
+  check("asset version is 20261221a", versions.has("20261221a"));
   const css = read("site.css") + read("v5.css");
   check("responsive: table scroll + dialog viewport cap + img cap",
     /\.table-responsive\{[^}]*overflow-x:auto/.test(css) &&

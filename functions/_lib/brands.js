@@ -17,7 +17,7 @@ export const BRANDS = {
     "jsonLdName": "ArchiveCheck",
     "key": "apex",
     "manifest": "/manifest-apex.webmanifest",
-    "metaDescription": "Search archived and deleted posts from X, Instagram, TikTok, YouTube & more in the ArchiveCheck index. Free search; packs $9+.",
+    "metaDescription": "Search public web archives for social posts and dated captures. Try a limited Free search or sign in for the full ArchiveCheck workspace.",
     "name": "ArchiveCheck",
     "ogImage": "https://archivecheck.northforgelabs.dev/og-apex.png",
     "preset": null,

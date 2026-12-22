@@ -37,14 +37,14 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"Changelog v1.2–v1.5","description":"What shipped in ArchiveCheck v1.2 to v1.5: deleted-only diff, replay text, capped free tier, evidence packs, live checks and full-text search.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://archivecheck.northforgelabs.dev/guides/changelog-v1-2-to-v1-5/"}
 </script>
-<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261218b">
-<link rel="stylesheet" href="../../site.css?v=20261218b">
-<link rel="stylesheet" href="../../v5.css?v=20261218b">
-<link rel="stylesheet" href="../../redesign.css?v=20261218b">
-<script src="../../auth-hint.js?v=20261218b"></script>
-<script src="../../branding.js?v=20261218b"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261221a">
+<link rel="stylesheet" href="../../site.css?v=20261221b">
+<link rel="stylesheet" href="../../v5.css?v=20261221b">
+<link rel="stylesheet" href="../../redesign.css?v=20261221f">
+<script src="../../auth-hint.js?v=20261221a"></script>
+<script src="../../branding.js?v=20261221a"></script>
 </head>
-<body class="narrow">
+<body class="narrow guide-article">
 <a class="skip-link" href="#main">Skip to main content</a>
 <nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
   <div class="container-fluid topnav-inner">
@@ -52,7 +52,7 @@
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="siteNav">
       <div class="nav-links navbar-nav nav-pills">
-          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/?search=1">Search</a>
           <a class="nav-link" href="/dashboard.html">Dashboard</a>
           <a class="nav-link" href="/pricing.html">Pricing</a>
           <a class="nav-link" href="/research.html">Research tools</a>
@@ -66,12 +66,16 @@
   </div>
 </nav>
 <header>
+  <a class="guide-back" href="../">← All guides</a>
   <h1>Changelog <span>v1.2–v1.5</span></h1>
   <p class="sub">Everything that shipped on 26 November 2026 — the day the tool went from a one-network script to a 14-network archive search with deleted diffs, evidence packs, and a web console.</p>
   </header>
 <main id="main">
+  <!-- GUIDE-CONTENTS:START -->
+  <details class="guide-contents" style="--guide-sections: 6"><summary>On this page</summary><nav aria-label="Article contents"><ol><li><a href="#guide-section-1">v1.5 — live crawling, more archives, web tiers, CDX proxy</a></li><li><a href="#guide-section-2">v1.4 — live checks, full-text search, evidence pack</a></li><li><a href="#guide-section-3">v1.3 — pricing v1.3, licence keys</a></li><li><a href="#guide-section-4">v1.2 — deleted diff, replay text, capped free tier</a></li><li><a href="#guide-section-5">Since v1.5 — December 2026</a></li><li><a href="#guide-section-6">Related guides</a></li></ol></nav></details>
+  <!-- GUIDE-CONTENTS:END -->
   <section class="card shadow-sm">
-    <h2>v1.5 — live crawling, more archives, web tiers, CDX proxy</h2>
+    <h2 id="guide-section-1">v1.5 — live crawling, more archives, web tiers, CDX proxy</h2>
     <ul>
       <li><b>Live crawling:</b> Bluesky and Mastodon public APIs, YouTube oEmbed and channel RSS, X/TikTok oEmbed existence checks — the live half of the deleted diff. Reddit live is dead without OAuth, and stays labelled archive-only.</li>
       <li><b>Bigger index:</b> full-text search, extra social captures with dates, and a broad monthly crawl merged into every search.</li>
@@ -82,7 +86,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>v1.4 — live checks, full-text search, evidence pack</h2>
+    <h2 id="guide-section-2">v1.4 — live checks, full-text search, evidence pack</h2>
     <ul>
       <li><b>Bluesky / Mastodon live checks</b> with feed-completeness verdicts, wired into the deleted diff.</li>
       <li><b>Keyword full-text search</b> (Pro) — search inside archived post text.</li>
@@ -93,7 +97,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>v1.3 — pricing v1.3, licence keys</h2>
+    <h2 id="guide-section-3">v1.3 — pricing v1.3, licence keys</h2>
     <ul>
       <li><b>Studio is a finite pack:</b> 10 evidence-pack reports, batch 200, 25,000 captures per search, 10,000 text fetches, 5 seats. No tier is sold as uncapped — a test enforces it.</li>
       <li><b>Launch vs regular pricing:</b> launch Starter $9 / Pro $19 / Studio $49 / Bundle $59; regular $19 / $29 / $99 / $147. Bundle math corrected — the v1.2 total was wrong ($137); the real regular total is $147, so the $59 launch bundle is 60% off.</li>
@@ -103,7 +107,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>v1.2 — deleted diff, replay text, capped free tier</h2>
+    <h2 id="guide-section-4">v1.2 — deleted diff, replay text, capped free tier</h2>
     <ul>
       <li><b>Deleted-only diff, two ways:</b> compare two exports, or check a handle's captures live — live / deleted / unknown, with unknown never counted as deleted.</li>
       <li><b>Replay text fetch:</b> post text pulled from the archived replay, after oEmbed and snapshot meta.</li>
@@ -114,7 +118,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Since v1.5 — December 2026</h2>
+    <h2 id="guide-section-5">Since v1.5 — December 2026</h2>
     <ul>
       <li><b>Accounts, not keys:</b> sign in and your plan follows your account automatically — subscriptions, one-time packs, passes and credits, no licence keys to paste.</li>
       <li><b>All-networks search:</b> one handle checked across all 14 networks in a single run, with honest partial-results wording when part of the index doesn’t answer.</li>
@@ -127,7 +131,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Related guides</h2>
+    <h2 id="guide-section-6">Related guides</h2>
     <ul>
       <li><a href="../find-deleted-tweets/index.html">How to find deleted tweets</a> — the search itself, step by step.</li>
       <li><a href="../evidence-pack-for-lawyers/index.html">Evidence pack for lawyers</a> — what the v1.4 pack contains.</li>
@@ -138,12 +142,12 @@
 <p class="muted page-note">Last updated 27 November 2026.</p>
 <footer class="site-footer">
   <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
-  <nav class="footer-links" aria-label="Footer"><a href="/">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a></nav>
+  <nav class="footer-links" aria-label="Footer"><a href="/?search=1">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a><a href="/sample.html">Sample report</a></nav>
   <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
 </footer>
-<script src="../../config.js?v=20261218b"></script>
-<script src="../../analytics.js?v=20261218b"></script>
-<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261218b"></script>
-<script src="../../v5-ui.js?v=20261218b"></script>
+<script src="../../config.js?v=20261221a"></script>
+<script src="../../analytics.js?v=20261221a"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261221a"></script>
+<script src="../../v5-ui.js?v=20261221a"></script>
 </body>
 </html>

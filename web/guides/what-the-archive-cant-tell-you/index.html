@@ -37,14 +37,14 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"What the archive can't tell you","description":"The honest limits of archive search: uneven coverage, limited text search, blank replays, placeholder IDs, and why not found never means not real.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://archivecheck.northforgelabs.dev/guides/what-the-archive-cant-tell-you/"}
 </script>
-<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261218b">
-<link rel="stylesheet" href="../../site.css?v=20261218b">
-<link rel="stylesheet" href="../../v5.css?v=20261218b">
-<link rel="stylesheet" href="../../redesign.css?v=20261218b">
-<script src="../../auth-hint.js?v=20261218b"></script>
-<script src="../../branding.js?v=20261218b"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261221a">
+<link rel="stylesheet" href="../../site.css?v=20261221b">
+<link rel="stylesheet" href="../../v5.css?v=20261221b">
+<link rel="stylesheet" href="../../redesign.css?v=20261221f">
+<script src="../../auth-hint.js?v=20261221a"></script>
+<script src="../../branding.js?v=20261221a"></script>
 </head>
-<body class="narrow">
+<body class="narrow guide-article">
 <a class="skip-link" href="#main">Skip to main content</a>
 <nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
   <div class="container-fluid topnav-inner">
@@ -52,7 +52,7 @@
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="siteNav">
       <div class="nav-links navbar-nav nav-pills">
-          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/?search=1">Search</a>
           <a class="nav-link" href="/dashboard.html">Dashboard</a>
           <a class="nav-link" href="/pricing.html">Pricing</a>
           <a class="nav-link" href="/research.html">Research tools</a>
@@ -66,12 +66,16 @@
   </div>
 </nav>
 <header>
+  <a class="guide-back" href="../">← All guides</a>
   <h1>What the archive <span>can't tell you</span></h1>
   <p class="sub">The limits page. Every search on this site is honest about what it found — this page is honest about everything it didn't, and why.</p>
   </header>
 <main id="main">
+  <!-- GUIDE-CONTENTS:START -->
+  <details class="guide-contents" style="--guide-sections: 7"><summary>On this page</summary><nav aria-label="Article contents"><ol><li><a href="#guide-section-1">Coverage is uneven — by network and by archive</a></li><li><a href="#guide-section-2">Not found ≠ not real</a></li><li><a href="#guide-section-3">Full-text search has limits</a></li><li><a href="#guide-section-4">Blank shells, placeholder IDs, and a flaky archive</a></li><li><a href="#guide-section-5">Identity, intent, and the things no archive holds</a></li><li><a href="#guide-section-6">Honest limits</a></li><li><a href="#guide-section-7">Related guides</a></li></ol></nav></details>
+  <!-- GUIDE-CONTENTS:END -->
   <section class="card shadow-sm">
-    <h2>Coverage is uneven — by network and by archive</h2>
+    <h2 id="guide-section-1">Coverage is uneven — by network and by archive</h2>
     <div class="table-wrap table-responsive"><table class="table table-hover align-middle">
       <thead><tr><th scope="col">Coverage</th><th scope="col">Networks</th><th scope="col">What that means</th></tr></thead>
       <tbody>
@@ -84,17 +88,17 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Not found ≠ not real</h2>
+    <h2 id="guide-section-2">Not found ≠ not real</h2>
     <p>A post that isn't found may never have been archived, may have been posted under a different handle, may live under a URL that doesn't contain the username (YouTube watch URLs, Instagram <code>/p/</code> codes, Pinterest pins), or may simply not be saved anywhere yet. Absence from the archive means "not captured" — not "never posted" and not "innocent". The reverse is just as important: <b>found ≠ guilty</b>. A found post does not prove who wrote it, why it was deleted, or what anyone intended.</p>
   </section>
 
   <section class="card shadow-sm">
-    <h2>Full-text search has limits</h2>
+    <h2 id="guide-section-3">Full-text search has limits</h2>
     <p>CDX — the index this tool queries — returns URLs and dates, not words. It can filter on the URL, not on the text inside a post. Keyword search here works by fetching the archived replays and searching your own downloaded copy, capped by tier (Pro: 1,000 text fetches per search) — and it is slow, rate-limited, and often returns blank JavaScript shells for Instagram, TikTok and X. Our full-text index is the Pro-tier fallback, labelled "≥1 year old". Anyone selling "search all of X for a word" from a URL index alone is selling something that does not exist.</p>
   </section>
 
   <section class="card shadow-sm">
-    <h2>Blank shells, placeholder IDs, and a flaky archive</h2>
+    <h2 id="guide-section-4">Blank shells, placeholder IDs, and a flaky archive</h2>
     <ul>
       <li><b>Blank shells:</b> many captures replay as an empty page — the post text may still be in the page source, or recoverable through oEmbed. A blank replay proves the URL was captured on that date; it does not prove the content.</li>
       <li><b>Placeholder IDs:</b> sequential IDs (1, 10, 1000) answer 404 but were never real posts. The diff skips listing rows with no post ID so a fake "deleted" verdict can't be manufactured from them.</li>
@@ -104,7 +108,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Identity, intent, and the things no archive holds</h2>
+    <h2 id="guide-section-5">Identity, intent, and the things no archive holds</h2>
     <ul>
       <li><b>Same handle ≠ same person.</b> CDX lists captures, not authorship. False positives are routine — a handle can be reused, renamed, or impersonated.</li>
       <li><b>No private anything.</b> DMs, private accounts, and anything behind a login were never captured and are never shown. Stories are almost never archived.</li>
@@ -117,7 +121,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Honest limits</h2>
+    <h2 id="guide-section-6">Honest limits</h2>
     <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>Never use results to harass, stalk, or confront anyone; never look up anyone under 18; never use archive results for employment, tenant, credit, or insurance decisions — this is not a consumer report. <a href="../../trust.html">Trust &amp; safety</a></p>
@@ -125,7 +129,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Related guides</h2>
+    <h2 id="guide-section-7">Related guides</h2>
     <ul>
       <li><a href="../find-deleted-tweets/index.html">How to find deleted tweets</a> — the search itself, step by step.</li>
       <li><a href="../find-deleted-instagram-posts/index.html">How to find deleted Instagram posts</a> — where per-user search breaks down.</li>
@@ -136,12 +140,12 @@
 <p class="muted page-note">Last updated 27 November 2026.</p>
 <footer class="site-footer">
   <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
-  <nav class="footer-links" aria-label="Footer"><a href="/">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a></nav>
+  <nav class="footer-links" aria-label="Footer"><a href="/?search=1">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a><a href="/sample.html">Sample report</a></nav>
   <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
 </footer>
-<script src="../../config.js?v=20261218b"></script>
-<script src="../../analytics.js?v=20261218b"></script>
-<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261218b"></script>
-<script src="../../v5-ui.js?v=20261218b"></script>
+<script src="../../config.js?v=20261221a"></script>
+<script src="../../analytics.js?v=20261221a"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261221a"></script>
+<script src="../../v5-ui.js?v=20261221a"></script>
 </body>
 </html>

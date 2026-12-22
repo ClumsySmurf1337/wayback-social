@@ -75,9 +75,7 @@ def test_per_brand_assets_exist_and_are_referenced():
         assert 'type="image/svg+xml" href="/favicon-apex.svg"' in p.read_text(), p
 
 
-def test_staging_brand_preview_is_staging_only():
+def test_staging_brand_preview_is_url_only():
     js = (WEB / "branding.js").read_text()
-    assert "mountBrandPreview" in js and "brand-preview-select" in js
-    assert "isStagingHost" in js and "deletedproof\\.pages\\.dev" in js
-    assert "persistBrandPreview" in js
-    assert ".brand-preview" in (WEB / "site.css").read_text()
+    assert "mountBrandPreview" not in js and "brand-preview-select" not in js
+    assert "isStagingHost" in js and "persistBrandPreview" in js

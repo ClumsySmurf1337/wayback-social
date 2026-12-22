@@ -31,11 +31,17 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(
 BRANDS = json.load(open(os.path.join(REPO, "web", "brands.json")))["brands"]
 
 CASES = {
-    "deletedproof.northforgelabs.dev": "apex",
-    "app.deletedproof.northforgelabs.dev": "app",
-    "verify.deletedproof.northforgelabs.dev": "verify",
-    "osint.deletedproof.northforgelabs.dev": "osint",
-    "legal.deletedproof.northforgelabs.dev": "legal",
+    "archivecheck.northforgelabs.dev": "apex",
+    "deletedproof.northforgelabs.dev": "app",
+    "handlehistory.northforgelabs.dev": "verify",
+    "posttrace.northforgelabs.dev": "osint",
+    "pastproof.northforgelabs.dev": "legal",
+}
+LEGACY_REDIRECTS = {
+    "app.deletedproof.northforgelabs.dev": "deletedproof.northforgelabs.dev",
+    "verify.deletedproof.northforgelabs.dev": "handlehistory.northforgelabs.dev",
+    "osint.deletedproof.northforgelabs.dev": "posttrace.northforgelabs.dev",
+    "legal.deletedproof.northforgelabs.dev": "pastproof.northforgelabs.dev",
 }
 
 
@@ -96,8 +102,9 @@ def _is_live():
 
 
 def _title(html):
+    import html as html_mod
     m = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
-    return m.group(1).strip() if m else None
+    return html_mod.unescape(m.group(1).strip()) if m else None
 
 
 def _meta(html, key):
@@ -125,10 +132,13 @@ def _json_ld(html):
         return "UNPARSABLE"
 
 
-def _raw_get(page, url, host_header=None):
+def _raw_get(page, url, host_header=None, max_redirects=None):
     """Raw bytes, no JavaScript — exactly what a crawler sees."""
     headers = {"X-Test-Host": host_header} if host_header else {}
-    resp = page.request.get(url, headers=headers)
+    options = {"headers": headers}
+    if max_redirects is not None:
+        options["max_redirects"] = max_redirects
+    resp = page.request.get(url, **options)
     return resp
 
 
@@ -160,8 +170,26 @@ def test_raw_html_carries_the_brand(page, ssr_server, host, key):
     assert isinstance(ld, dict), (where, ld)
     assert ld["name"] == brand["jsonLdName"], where
     assert ld["description"] == brand["metaDescription"], where
-    assert len(ld.get("offers", [])) >= 4, where
+    offers = ld.get("offers", [])
+    assert len(offers) == 1, (where, offers)
+    assert offers[0].get("name") == "Free", (where, offers)
+    assert offers[0].get("price") == "0", (where, offers)
     assert "wayback-social" not in _title(html), where
+
+
+@pytest.mark.parametrize("host,target", sorted(LEGACY_REDIRECTS.items()))
+def test_legacy_brand_hosts_redirect_to_canonical_host(page, ssr_server, host, target):
+    if _is_live():
+        url = f"https://{host}/"
+        header = None
+    else:
+        if ssr_server is None:
+            pytest.skip("node not available for the SSR dev server")
+        url = ssr_server + "/"
+        header = host
+    response = _raw_get(page, url, host_header=header, max_redirects=0)
+    assert response.status == 301, (host, response.status)
+    assert response.headers.get("location") == f"https://{target}/", host
 
 
 @pytest.mark.parametrize("host,key", sorted(CASES.items()))

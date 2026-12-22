@@ -64,7 +64,7 @@ def fetch(url: str) -> tuple[int, str]:
 def _page_checks(path: str, html: str) -> list[tuple[str, bool, str]]:
     """Per-page SEO checks shared by the homepage and guide pages.
 
-    The homepage's JSON-LD is a SoftwareApplication with offers; guide
+    The homepage's JSON-LD is a SoftwareApplication with a Free offer; guide
     pages carry an Article (or CollectionPage for the index) with a
     headline/name. The caller passes the expected JSON-LD shape.
     """
@@ -110,8 +110,20 @@ def _jsonld_check(path: str, html: str, kind: str) -> list[tuple[str, bool, str]
         return [(f"{path}: JSON-LD parses", False, str(e))]
     if kind == "offers":
         offers = data.get("offers", []) if isinstance(data, dict) else []
-        return [(f"{path}: JSON-LD parses, has offers", len(offers) >= 4,
-                 f"{len(offers)} offers")]
+        free_offer = any(
+            isinstance(offer, dict)
+            and offer.get("@type") == "Offer"
+            and str(offer.get("price")) == "0"
+            and str(offer.get("name", "")).lower() == "free"
+            for offer in offers
+        )
+        ok = (isinstance(data, dict)
+              and data.get("@type") == "SoftwareApplication"
+              and bool(data.get("name"))
+              and bool(data.get("description"))
+              and free_offer)
+        return [(f"{path}: JSON-LD parses, SoftwareApplication with Free offer",
+                 ok, f"{len(offers)} offers; free offer {'present' if free_offer else 'missing'}")]
     label = data.get("headline") or data.get("name") if isinstance(data, dict) else None
     ok = isinstance(data, dict) and data.get("@type") in ("Article", "CollectionPage") and bool(label)
     return [(f"{path}: JSON-LD parses, Article/CollectionPage with headline",

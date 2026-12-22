@@ -80,9 +80,42 @@
        * /dashboard (issue #145). The signOut wrapper navigates
        * once, after Clerk finishes. */
       if (A._state().signingOut) return;
-      /* Guests can view the dashboard and research introductions; their
-       * protected content is revealed below only after sign-in. The public
-       * homepage remains available to signed-in users as well. */
+      /* A confirmed signed-in visitor landing on the bare home URL starts
+       * in the workspace. Explicit homepage/search links, fragments, and
+       * query-driven flows remain on the homepage. Never redirect on a
+       * transient loading state or while Clerk is signing out. */
+      var loc = window.location;
+      var home = loc && (loc.pathname === "/" || loc.pathname === "/index.html");
+      var params = new URLSearchParams(loc && loc.search || "");
+      var onlyBrand = Array.from(params.keys()).every(function (key) { return key === "brand"; });
+      var dashboard = loc && /\/dashboard(?:\.html)?\/?$/.test(loc.pathname || "");
+      /* Signed-out visitors do not get a dashboard-shaped account page.
+       * Return them to the public entry and open the real provider modal
+       * after Clerk has confirmed the guest state. Keep only the selected
+       * staging brand in the URL; never carry search inputs through it. */
+      if ((state === "signed-out" || state === "unconfigured") && dashboard) {
+        var publicQuery = params.has("brand")
+          ? "?brand=" + encodeURIComponent(params.get("brand")) + "&auth=signin"
+          : "?auth=signin";
+        loc.replace("/" + publicQuery);
+        return;
+      }
+      if (state === "signed-out" && home && (params.get("auth") === "signin" || params.get("auth") === "signup")) {
+        var requestedAuth = params.get("auth");
+        var cleanQuery = params.has("brand") ? "?brand=" + encodeURIComponent(params.get("brand")) : "";
+        try { document.documentElement.setAttribute("data-auth-state", state); } catch (e) {}
+        if (window.history && typeof window.history.replaceState === "function") {
+          window.history.replaceState(null, "", (loc.pathname || "/") + cleanQuery + (loc.hash || ""));
+        }
+        if (requestedAuth === "signup") openSignUp();
+        else openSignIn();
+        return;
+      }
+      if (state === "signed-in" && home && !loc.hash && onlyBrand) {
+        var brandQuery = params.has("brand") ? "?brand=" + encodeURIComponent(params.get("brand")) : "";
+        loc.replace("/dashboard.html" + brandQuery);
+        return;
+      }
       if (state === "signed-in" || state === "signed-out") prevAuthState = state;
     } catch (e) {}
     try {
@@ -124,9 +157,27 @@
     // While loading, keep the hint-based label from branding.js;
     // site.css keeps it invisible when the hint is unknown.
   }
+  function renderNavSignup() {
+    var signup = document.querySelector && document.querySelector(".v5-get-started");
+    if (!signup) return;
+    if (A._state().user) {
+      signup.textContent = "My account";
+      signup.setAttribute("href", "/dashboard.html");
+      signup.onclick = null;
+      return;
+    }
+    if (A._state().status === "signed-out" || uiState === "unconfigured") {
+      signup.textContent = "Get started";
+      signup.setAttribute("href", "/?auth=signup");
+      signup.onclick = function (ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        openSignUp();
+      };
+    }
+  }
   function renderAuth() {
     applyAuthGate();
-    if (typeof document !== "undefined") renderNavSignin();
+    if (typeof document !== "undefined") { renderNavSignin(); renderNavSignup(); }
     if (typeof document === "undefined") return;
     var area = document.getElementById("auth-area");
     if (!area) return;

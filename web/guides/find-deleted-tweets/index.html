@@ -37,14 +37,14 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"How to find deleted tweets","description":"Find a deleted tweet in the public archive: search any X handle by date range, read the capture list, and check each post live with the deleted-only diff.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://archivecheck.northforgelabs.dev/guides/find-deleted-tweets/"}
 </script>
-<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261218b">
-<link rel="stylesheet" href="../../site.css?v=20261218b">
-<link rel="stylesheet" href="../../v5.css?v=20261218b">
-<link rel="stylesheet" href="../../redesign.css?v=20261218b">
-<script src="../../auth-hint.js?v=20261218b"></script>
-<script src="../../branding.js?v=20261218b"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261221a">
+<link rel="stylesheet" href="../../site.css?v=20261221b">
+<link rel="stylesheet" href="../../v5.css?v=20261221b">
+<link rel="stylesheet" href="../../redesign.css?v=20261221f">
+<script src="../../auth-hint.js?v=20261221a"></script>
+<script src="../../branding.js?v=20261221a"></script>
 </head>
-<body class="narrow">
+<body class="narrow guide-article">
 <a class="skip-link" href="#main">Skip to main content</a>
 <nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
   <div class="container-fluid topnav-inner">
@@ -52,7 +52,7 @@
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="siteNav">
       <div class="nav-links navbar-nav nav-pills">
-          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/?search=1">Search</a>
           <a class="nav-link" href="/dashboard.html">Dashboard</a>
           <a class="nav-link" href="/pricing.html">Pricing</a>
           <a class="nav-link" href="/research.html">Research tools</a>
@@ -66,18 +66,22 @@
   </div>
 </nav>
 <header>
+  <a class="guide-back" href="../">← All guides</a>
   <h1>How to find <span>deleted tweets</span></h1>
   <p class="sub">Search the public archive for an X handle's deleted posts — with the date each one existed and a link to its replay. Free, no account.</p>
   </header>
 <main id="main">
+  <!-- GUIDE-CONTENTS:START -->
+  <details class="guide-contents" style="--guide-sections: 7"><summary>On this page</summary><nav aria-label="Article contents"><ol><li><a href="#guide-section-1">What you get</a></li><li><a href="#guide-section-2">The search, step by step</a></li><li><a href="#guide-section-3">Try it first: the jack demo</a></li><li><a href="#guide-section-4">Which ones are actually deleted? Use the deleted diff</a></li><li><a href="#guide-section-5">What the archive can and can&#x27;t do for X</a></li><li><a href="#guide-section-6">Honest limits</a></li><li><a href="#guide-section-7">Related guides</a></li></ol></nav></details>
+  <!-- GUIDE-CONTENTS:END -->
   <section class="card shadow-sm">
-    <h2>What you get</h2>
+    <h2 id="guide-section-1">What you get</h2>
     <p>A deleted tweet is gone from X, but the ArchiveCheck index may have captured it first. A search returns a dated list of captures: the capture timestamp, the original post URL, and a link to the archived snapshot you can open and read. A match proves the post existed on that date. It does not prove who wrote it or why it was deleted.</p>
     <p>X has the best archive coverage of any network in this tool — the index holds X captures going back to 2006. That is why the guide starts here.</p>
   </section>
 
   <section class="card shadow-sm">
-    <h2>The search, step by step</h2>
+    <h2 id="guide-section-2">The search, step by step</h2>
     <ol>
       <li><b>Open the <a href="../../dashboard.html#search">Dashboard search</a></b> and pick network <b>X / Twitter</b>.</li>
       <li><b>Type the handle</b> without the @ — for example <code>jack</code>. One handle at a time; to check the same handle on all 14 networks, tick <b>All networks</b> instead.</li>
@@ -89,12 +93,12 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Try it first: the jack demo</h2>
+    <h2 id="guide-section-3">Try it first: the jack demo</h2>
     <p>Not sure what a result looks like? The <a href="../../sample.html">sample report</a> shows X's first post — "just setting up my twttr" — captured 21 March 2006. That is the oldest post in the archive for that handle, and the demo row is always labelled as a demo, never presented as a live result.</p>
   </section>
 
   <section class="card shadow-sm">
-    <h2>Which ones are actually deleted? Use the deleted diff</h2>
+    <h2 id="guide-section-4">Which ones are actually deleted? Use the deleted diff</h2>
     <p>A capture list alone does not tell you a post is gone — it only tells you it existed. <b>Deleted diff</b> (in Research tools on the console, Starter and up) checks each archived post against the live site and marks it <b>live</b>, <b>deleted</b>, or <b>unknown</b>:</p>
     <ul>
       <li><b>Deleted</b> — the live post answers 404 or 410.</li>
@@ -105,7 +109,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>What the archive can and can't do for X</h2>
+    <h2 id="guide-section-5">What the archive can and can't do for X</h2>
     <ul>
       <li><b>Good:</b> post URLs, dates, and replay text for most public posts. Deleted posts keep their snapshot link.</li>
       <li><b>Patchy:</b> some captures replay as a blank shell — the post text may still be in the page source, or recoverable through oEmbed. Private accounts are never captured. Most profiles and timelines are login-walled now.</li>
@@ -118,7 +122,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Honest limits</h2>
+    <h2 id="guide-section-6">Honest limits</h2>
     <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>A found post does not prove who wrote it, why it was deleted, or what anyone intended. A post that isn't found may never have been archived, may have been posted under a different handle, or may simply not be saved anywhere yet. Never use results to harass, stalk, or confront anyone — and never look up anyone under 18. <a href="../../trust.html">Trust &amp; safety</a></p>
@@ -126,7 +130,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Related guides</h2>
+    <h2 id="guide-section-7">Related guides</h2>
     <ul>
       <li><a href="../find-deleted-instagram-posts/index.html">How to find deleted Instagram posts</a> — where per-user search breaks down, and the single-post workaround.</li>
       <li><a href="../catfish-check-5-minutes/index.html">Catfish check in 5 minutes</a> — the same search, run as a pre-meeting safety check.</li>
@@ -138,12 +142,12 @@
 <p class="muted page-note">Last updated 27 November 2026.</p>
 <footer class="site-footer">
   <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
-  <nav class="footer-links" aria-label="Footer"><a href="/">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a></nav>
+  <nav class="footer-links" aria-label="Footer"><a href="/?search=1">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a><a href="/sample.html">Sample report</a></nav>
   <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
 </footer>
-<script src="../../config.js?v=20261218b"></script>
-<script src="../../analytics.js?v=20261218b"></script>
-<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261218b"></script>
-<script src="../../v5-ui.js?v=20261218b"></script>
+<script src="../../config.js?v=20261221a"></script>
+<script src="../../analytics.js?v=20261221a"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261221a"></script>
+<script src="../../v5-ui.js?v=20261221a"></script>
 </body>
 </html>

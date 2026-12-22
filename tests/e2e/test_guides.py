@@ -99,10 +99,29 @@ def test_guide_internal_links_resolve(page, path, ld_type):
 
 
 def test_footer_guides_links(page):
-    page.goto(BASE_URL + "/", wait_until="domcontentloaded")
-    assert page.locator('nav.footernav a[href="guides/index.html"]').count() == 1
-    page.goto(BASE_URL + "/dashboard.html", wait_until="domcontentloaded")
-    assert page.locator('a[href="guides/index.html"]').count() == 1
+    for path in ("/", "/dashboard.html"):
+        page.goto(BASE_URL + path, wait_until="domcontentloaded")
+        link = page.locator('nav.footer-links').get_by_role('link', name='Guides', exact=True)
+        assert link.count() == 1
+        assert link.get_attribute('href') == '/guides/'
+        assert page.request.get(urljoin(page.url, link.get_attribute('href'))).status == 200
+
+
+@pytest.mark.parametrize('width', [320, 390, 1280])
+def test_guide_topics_keyboard_navigation(page, width):
+    page.set_viewport_size({'width': width, 'height': 844})
+    page.goto(BASE_URL + '/guides/', wait_until='domcontentloaded')
+    topics = page.locator('.guide-topics a')
+    assert topics.count() == 4
+    for link in topics.all():
+        box = link.bounding_box()
+        assert box['width'] >= 44 and box['height'] >= 44
+        target = link.get_attribute('href')
+        link.focus()
+        link.press('Enter')
+        assert page.url.endswith(target)
+        assert page.locator(target).is_visible()
+        page.wait_for_function("id => { const el = document.querySelector(id); const nav = document.querySelector('.topnav'); const top = el.getBoundingClientRect().top; return top >= Math.max(0, nav.getBoundingClientRect().bottom) - 1 && top < innerHeight; }", arg=target)
 
 
 def test_sitemap_lists_guides(page):
@@ -112,3 +131,33 @@ def test_sitemap_lists_guides(page):
     for slug in ("guides/", "find-deleted-tweets", "catfish-check-5-minutes",
                  "archivecheck-vs-waybacktweets", "changelog-v1-2-to-v1-5"):
         assert slug in text, f"sitemap missing {slug}"
+
+
+@pytest.mark.parametrize('path,_', GUIDES[1:])
+@pytest.mark.parametrize('width', [320, 1280])
+@pytest.mark.parametrize('reduced', [False, True])
+def test_article_contents_matches_headings_and_keyboard(page, path, _, width, reduced):
+    page.set_viewport_size({'width': width, 'height': 844})
+    page.emulate_media(reduced_motion='reduce' if reduced else 'no-preference')
+    page.goto(BASE_URL + '/' + path, wait_until='domcontentloaded')
+    contents = page.locator('.guide-contents')
+    if contents.get_attribute('open') is None:
+        summary = contents.locator('summary')
+        summary.focus()
+        summary.press('Enter')
+    links = contents.locator('a')
+    headings = page.locator('main section h2')
+    assert links.count() == headings.count()
+    assert links.all_text_contents() == headings.all_text_contents()
+    for index in (0, links.count() - 1):
+        link = links.nth(index)
+        target = link.get_attribute('href')
+        link.focus()
+        link.press('Enter')
+        assert page.url.endswith(target)
+        try:
+            page.wait_for_function("id => { const top = document.querySelector(id).getBoundingClientRect().top; const nav = document.querySelector('.topnav').getBoundingClientRect().bottom; return top >= Math.max(0, nav) - 1 && top < innerHeight; }", arg=target, timeout=3000)
+        except Exception:
+            detail = page.evaluate("id => ({top: document.querySelector(id).getBoundingClientRect().top, nav: document.querySelector('.topnav').getBoundingClientRect().bottom, height: innerHeight, scroll: scrollY, open: document.querySelector('.guide-contents').open})", target)
+            raise AssertionError(f"Article target not in viewport: {target} {detail}")
+    assert page.locator('.guide-back').get_attribute('href') == '../'

@@ -37,14 +37,14 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"How to find deleted Instagram posts","description":"Deleted Instagram posts are hard to list per user — post URLs don't contain the handle. Here's what the archive holds, and the check that works.","author":{"@type":"Organization","name":"ArchiveCheck"},"publisher":{"@type":"Organization","name":"ArchiveCheck"},"datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://archivecheck.northforgelabs.dev/guides/find-deleted-instagram-posts/"}
 </script>
-<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261218b">
-<link rel="stylesheet" href="../../site.css?v=20261218b">
-<link rel="stylesheet" href="../../v5.css?v=20261218b">
-<link rel="stylesheet" href="../../redesign.css?v=20261218b">
-<script src="../../auth-hint.js?v=20261218b"></script>
-<script src="../../branding.js?v=20261218b"></script>
+<link rel="stylesheet" href="../../vendor/bootstrap/bootstrap.min.css?v=20261221a">
+<link rel="stylesheet" href="../../site.css?v=20261221b">
+<link rel="stylesheet" href="../../v5.css?v=20261221b">
+<link rel="stylesheet" href="../../redesign.css?v=20261221f">
+<script src="../../auth-hint.js?v=20261221a"></script>
+<script src="../../branding.js?v=20261221a"></script>
 </head>
-<body class="narrow">
+<body class="narrow guide-article">
 <a class="skip-link" href="#main">Skip to main content</a>
 <nav class="topnav navbar navbar-expand-lg app-shell-nav" aria-label="Site">
   <div class="container-fluid topnav-inner">
@@ -52,7 +52,7 @@
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="siteNav">
       <div class="nav-links navbar-nav nav-pills">
-          <a class="nav-link" href="/">Search</a>
+          <a class="nav-link" href="/?search=1">Search</a>
           <a class="nav-link" href="/dashboard.html">Dashboard</a>
           <a class="nav-link" href="/pricing.html">Pricing</a>
           <a class="nav-link" href="/research.html">Research tools</a>
@@ -66,17 +66,21 @@
   </div>
 </nav>
 <header>
+  <a class="guide-back" href="../">← All guides</a>
   <h1>How to find <span>deleted Instagram posts</span></h1>
   <p class="sub">Instagram is the hardest network in this tool to list per user. Here's what the archive actually holds — and the single-post check that works instead.</p>
   </header>
 <main id="main">
+  <!-- GUIDE-CONTENTS:START -->
+  <details class="guide-contents" style="--guide-sections: 5"><summary>On this page</summary><nav aria-label="Article contents"><ol><li><a href="#guide-section-1">The short version</a></li><li><a href="#guide-section-2">What to do instead</a></li><li><a href="#guide-section-3">What CDX can and can&#x27;t do for Instagram</a></li><li><a href="#guide-section-4">Honest limits</a></li><li><a href="#guide-section-5">Related guides</a></li></ol></nav></details>
+  <!-- GUIDE-CONTENTS:END -->
   <section class="card shadow-sm">
-    <h2>The short version</h2>
+    <h2 id="guide-section-1">The short version</h2>
     <p>Instagram post URLs look like <code>instagram.com/p/ABC123/</code> — the code, not the handle. Because the handle isn't in the URL, the archive can't list "all posts by @nasa" the way it can for X. A per-user Instagram search returns mostly <b>profile-page captures</b> (the profile as it looked on a date), not a list of individual posts. That is a property of Instagram's URLs, not a bug in the search — and any tool that promises a full per-user Instagram post list from the archive is overselling.</p>
   </section>
 
   <section class="card shadow-sm">
-    <h2>What to do instead</h2>
+    <h2 id="guide-section-2">What to do instead</h2>
     <ol>
       <li><b>Search the handle anyway.</b> On the <a href="../../dashboard.html#search">Dashboard search</a>, pick Instagram, type the handle, set a date range. You will get profile captures with dates — useful for "what did this profile look like, and when did it change", and for old bios.</li>
       <li><b>Check one post at a time.</b> If you know the post's URL (<code>instagram.com/p/&lt;code&gt;/</code>), paste it into the <b>single post URL</b> field on the <a href="../../dashboard.html#search">Dashboard search</a> — the search checks that one post across the ArchiveCheck index. This is the reliable check for a specific deleted post — the console's per-user search is the wrong tool for it, because it searches by handle, not by single post URL.</li>
@@ -86,7 +90,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>What CDX can and can't do for Instagram</h2>
+    <h2 id="guide-section-3">What CDX can and can't do for Instagram</h2>
     <ul>
       <li><b>Can:</b> profile-page captures with dates; single-post captures when you know the exact <code>/p/&lt;code&gt;/</code> URL; old bios and profile changes over time.</li>
       <li><b>Can't:</b> enumerate "every post this handle published" — the URLs don't carry the handle, so there is nothing to enumerate by. Reels and stories are barely archived at all; stories almost never.</li>
@@ -99,7 +103,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Honest limits</h2>
+    <h2 id="guide-section-4">Honest limits</h2>
     <div class="limits alert alert-info">
       <p><b>Public archived posts only. Found ≠ guilty. Not found ≠ not real.</b></p>
       <p>A missing Instagram post was most likely never captured — not necessarily never posted, and not proof of anything about the person. Do not use results to harass, stalk, or confront anyone, and never look up anyone under 18. <a href="../../trust.html">Trust &amp; safety</a></p>
@@ -107,7 +111,7 @@
   </section>
 
   <section class="card shadow-sm">
-    <h2>Related guides</h2>
+    <h2 id="guide-section-5">Related guides</h2>
     <ul>
       <li><a href="../find-deleted-tweets/index.html">How to find deleted tweets</a> — the network where per-user search works best.</li>
       <li><a href="../catfish-check-5-minutes/index.html">Catfish check in 5 minutes</a> — what to do when the archive is thin: reverse-image checks.</li>
@@ -118,12 +122,12 @@
 <p class="muted page-note">Last updated 27 November 2026.</p>
 <footer class="site-footer">
   <span data-brand-footer>ArchiveCheck · Public archived posts only. Found ≠ guilty. Not found ≠ not real.</span>
-  <nav class="footer-links" aria-label="Footer"><a href="/">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a></nav>
+  <nav class="footer-links" aria-label="Footer"><a href="/?search=1">Search</a><a href="/dashboard.html">Dashboard</a><a href="/pricing.html">Pricing</a><a href="/research.html">Research</a><a href="/guides/">Guides</a><a href="/trust.html">Trust &amp; safety</a><a href="/sample.html">Sample report</a></nav>
   <span>Operated by Northforge Labs LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></span>
 </footer>
-<script src="../../config.js?v=20261218b"></script>
-<script src="../../analytics.js?v=20261218b"></script>
-<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261218b"></script>
-<script src="../../v5-ui.js?v=20261218b"></script>
+<script src="../../config.js?v=20261221a"></script>
+<script src="../../analytics.js?v=20261221a"></script>
+<script src="../../vendor/bootstrap/bootstrap.bundle.min.js?v=20261221a"></script>
+<script src="../../v5-ui.js?v=20261221a"></script>
 </body>
 </html>

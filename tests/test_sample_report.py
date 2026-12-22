@@ -103,10 +103,10 @@ def test_pricing_cta_and_search_cta():
         assert price in HTML, price
 
 
-def test_linked_from_homepage_hero_and_sitemap():
+def test_linked_from_shared_footer_and_sitemap():
     index = (WEB / "index.html").read_text()
-    header = index.split("<main", 1)[0]
-    assert 'href="sample.html"' in header  # hero, not just the footer
+    footer = index.split('<footer class="site-footer">', 1)[1].split('</footer>', 1)[0]
+    assert 'href="/sample.html">Sample report</a>' in footer
     sitemap = (WEB / "sitemap.xml").read_text()
     assert "<loc>https://archivecheck.northforgelabs.dev/sample</loc>" in sitemap
 

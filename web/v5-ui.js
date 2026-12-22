@@ -43,7 +43,11 @@
       toggle.focus();
     });
   }
-  function init() { swipeHints(); compactAccount(); keyboardNav(); }
+  function initGuideContents() {
+    var contents = document.querySelector('.guide-article .guide-contents');
+    if (contents && window.matchMedia && window.matchMedia('(min-width: 992px)').matches) contents.open = true;
+  }
+  function init() { swipeHints(); compactAccount(); keyboardNav(); initGuideContents(); }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else { init(); }

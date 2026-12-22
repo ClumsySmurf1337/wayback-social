@@ -5,6 +5,7 @@ licence box. History/usage are written by index.html searches into
 localStorage (ws_history, ws_usage_YYYY-MM, ws_licence_tier).
 """
 import json
+from pathlib import Path
 
 import pytest
 
@@ -21,7 +22,9 @@ def goto_dashboard(page, path="/dashboard.html"):
 def test_dashboard_signed_out_shows_only_signin_prompt(page):
     # Auth gate (2026-12-12): signed out, no tier/usage/billing/
     # history — only the sign-in prompt.
+    page.add_init_script("window.__internal_ClerkUICtor = function(){}; window.Clerk = {user:null, session:null, load:()=>Promise.resolve(), addListener:()=>{}, openSignIn:()=>{}, openSignUp:()=>{}};")
     goto_dashboard(page)
+    page.wait_for_function("document.documentElement.dataset.authState === 'signed-out'")
     assert "dashboard" in page.url
     assert not page.locator("#tier-badge").is_visible()
     assert not page.locator("#usage").is_visible()
@@ -72,12 +75,15 @@ def test_dashboard_history_post_url_opens_url_mode(signed_in_page):
     assert page.locator("#status").inner_text() == ""
 
 
-def test_dashboard_log_evidence_blocked_on_free(page):
+def test_dashboard_log_evidence_blocked_on_free(signed_in_page):
+    page = signed_in_page
     # Issue #15: free includes 0 evidence reports, so logging is blocked
     # from the first click — the button shows the Studio-feature reason
     # instead of incrementing (the old test expected "1 / 0", the
     # pre-#15 dumb-counter behaviour).
     goto_dashboard(page)
+    page.wait_for_function("document.documentElement.dataset.authState === 'signed-in'")
+    page.wait_for_function("document.getElementById('usage').innerText.includes('0 / 0')")
     before = page.locator("#usage").inner_text()
     assert "0 / 0" in before, before
     page.click("#log-evidence")
@@ -198,9 +204,11 @@ def test_dashboard_signed_in_shows_account(signed_in_page):
         body='{"trial_available": false}'))
     goto_dashboard(signed_in_page)
     signed_in_page.wait_for_function(
-        "document.getElementById('account-status').innerText.includes('Signed in')",
+        "document.getElementById('account-status').textContent.includes('Signed in')",
         timeout=15_000)
     assert signed_in_page.locator("#tier-badge").is_visible()
+    signed_in_page.locator('.header-account summary').click()
+    signed_in_page.get_by_role('link', name='Billing', exact=True).click()
     assert signed_in_page.locator("#billing-card").is_visible()
 
 
@@ -341,6 +349,9 @@ def test_home_search_outcomes_are_honest(page, dev_server, outcome, width, label
     dimensions = page.evaluate('''() => ({viewport: document.documentElement.clientWidth,
         content: document.documentElement.scrollWidth})''')
     assert dimensions['content'] <= dimensions['viewport'] + 1, dimensions
+    capture_root = Path(__file__).resolve().parents[2] / 'redesign' / 'proposed-redesign' / 'captures' / '2026-12-21-search-states'
+    capture_root.mkdir(parents=True, exist_ok=True)
+    page.screenshot(path=str(capture_root / f'{outcome}-{label}.png'), full_page=True)
     # Screenshots are review artifacts: mark the simulated source visibly.
     page.evaluate("""() => {
       const label = document.createElement('div');
@@ -348,7 +359,6 @@ def test_home_search_outcomes_are_honest(page, dev_server, outcome, width, label
       label.style.cssText = 'padding:10px;text-align:center;font:600 14px system-ui;background:#fff4ce;color:#312300';
       document.body.prepend(label);
     }""")
-    from pathlib import Path
     page.screenshot(path=str(Path(__file__).resolve().parents[2] / 'redesign' / 'proposed-redesign' / 'images' / ('preview-search-' + outcome + '-simulated-' + label + '.png')), full_page=True)
     if outcome == 'failure':
         simulated['outcome'] = 'empty'
@@ -364,3 +374,26 @@ def test_home_search_outcomes_are_honest(page, dev_server, outcome, width, label
             page.get_by_role('button', name='View sample report').click()
             page.wait_for_url('**/sample.html')
             assert 'NOT a live result' in page.locator('header').inner_text()
+
+
+def test_dashboard_studio_account_evidence_limit_with_simulated_account(signed_in_page):
+    """Exercise current account-linked Studio UI; mocked responses are not purchases."""
+    page = signed_in_page
+    page.route('**/api/link-licence', lambda route: route.fulfill(
+        status=200, content_type='application/json',
+        body=json.dumps({'linked': True, 'tier': 'studio', 'email': 'e2e@example.com'})))
+    page.route('**/api/evidence-usage*', lambda route: route.fulfill(
+        status=200, content_type='application/json',
+        body=json.dumps({'used': 0, 'included': 10, 'remaining': 10,
+                         'tier': 'studio', 'source': 'server', 'verified': True})))
+    goto_dashboard(page)
+    page.wait_for_function("document.getElementById('tier-badge').textContent.includes('Studio')")
+    page.wait_for_function("document.getElementById('usage').innerText.includes('0 / 10')")
+    page.click('#log-evidence')
+    page.wait_for_function("document.getElementById('usage').innerText.includes('1 / 10')")
+    for _ in range(9):
+        page.click('#log-evidence')
+    page.wait_for_function("document.getElementById('usage').innerText.includes('10 / 10')")
+    page.click('#log-evidence')
+    assert '10 / 10' in page.locator('#usage').inner_text()
+    assert 'used up' in page.locator('#usage-note').inner_text().lower()

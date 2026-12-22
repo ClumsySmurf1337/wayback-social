@@ -18,15 +18,12 @@ def test_desktop_top_header_signed_out():
     # signed-in sidebar untouched in site.css (v5 dashboard mockup)
     assert "body{padding-left:264px}" in (WEB / "site.css").read_text()
 
-def test_home_sample_panel_beside_search():
+def test_home_stays_focused_on_free_search():
     assert 'class="home-main"' in INDEX
-    assert 'home-sample' in INDEX and "Sample result" in INDEX
-    assert "Illustrative — not a live result" in INDEX  # no invented rows claimed
-    assert "See full sample report" in INDEX
-    assert "grid-template-columns:minmax(0,7fr) minmax(0,5fr)" in CSS
-    assert ".home-main>.home-sample{grid-column:2;grid-row:1" in CSS
-    # panel after search in DOM: task first on compact
-    assert INDEX.index('id="search"') < INDEX.index("home-sample")
+    assert 'id="search"' in INDEX
+    assert 'home-sample' in INDEX and 'Illustrative example' in INDEX
+    assert 'id="homeAccordion"' not in INDEX
+    assert 'href="/sample.html">Sample report</a>' in INDEX
 
 def test_all_networks_default():
     assert 'id="broad" checked' in INDEX
@@ -37,9 +34,8 @@ def test_all_networks_default():
     presets = (WEB / "presets-ui.js").read_text()
     assert 'net.value = "__all"' in presets  # select+checkbox sync
 
-def test_staging_pill_never_overlays():
-    assert ".brand-preview{position:static" in CSS
-    assert "position:fixed" not in CSS.split(".brand-preview{position:static")[1].split("}")[0]
+def test_staging_pill_is_not_mounted():
+    assert "mountBrandPreview" not in (WEB / "branding.js").read_text()
 
 def test_hiring_fcra_copy():
     pricing = (WEB / "pricing-ui.js").read_text()

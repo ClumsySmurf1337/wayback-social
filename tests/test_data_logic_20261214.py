@@ -10,16 +10,16 @@ def test_analytics_legal_only():
     assert "Cloudflare Web Analytics" in read("web/privacy.html")
     assert "what analytics we track" in read("web/terms.html")
 
-def test_sample_link_home_only():
+def test_sample_link_in_shared_footer():
     for page in (ROOT / "web").rglob("*.html"):
-        if page.name in ("index.html", "sample.html"):
+        if page.name == "nav.html":
             continue
-        assert "Sample report" not in page.read_text(), page
-    assert "Sample report" in read("web/index.html")
+        footer = page.read_text().split('<footer class="site-footer">', 1)[1].split('</footer>', 1)[0]
+        assert 'href="/sample.html">Sample report</a>' in footer, page
 
 def test_upgrade_and_date_lock_free_only():
     idx = read("web/index.html")
-    assert 'id="upgrade-cta"' in idx and "hidden>Upgrade" in idx
+    assert 'id="upgrade-cta"' not in idx  # focused homepage; pricing remains in navigation
     assert 'id="date-note" hidden' in idx
     dash = read("web/dashboard.html")
     assert 'id="dashboard-upgrade"' in dash and "hidden>Upgrade" in dash

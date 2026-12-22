@@ -394,13 +394,6 @@ dialog::backdrop{background:rgba(10,14,24,.6)}
 .numInputWrapper span:hover{background:var(--card2)}
 .numInputWrapper span.arrowUp:after{border-bottom-color:var(--text)}
 .numInputWrapper span.arrowDown:after{border-top-color:var(--text)}
-/* Staging-only brand preview selector (branding.js injects it on
-   Pages preview / localhost, never production). */
-.brand-preview{position:fixed;right:12px;bottom:12px;z-index:70;display:flex;
-  gap:8px;align-items:center;background:var(--card);color:var(--text);
-  border:1px solid var(--line-strong);border-radius:10px;padding:8px 10px;
-  box-shadow:var(--shadow);font-size:.85rem}
-.brand-preview select{width:auto;padding:6px 8px}
 /* Research tablist selected state (was aria-pressed styling). */
 [data-osint-tab][aria-selected="true"]{background:var(--brand);color:var(--ink);border-color:transparent}
 
@@ -676,11 +669,7 @@ header,main,.footernav,footer{min-width:0;width:100%}
 :focus-visible{outline:2px solid color-mix(in srgb,var(--brand-accent) 55%,transparent);outline-offset:2px}
 .nav-group{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:14px 12px 4px}
 .dash-crumb{margin:0 0 4px;font-size:13px}
-.mobile-bottom-nav{display:none}
 @media(max-width:991px){
-  .mobile-bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1030;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-  .mobile-bottom-nav a{flex:1;text-align:center;padding:9px 4px;border-radius:9px;color:var(--muted);text-decoration:none;font-size:13.5px;font-weight:600;min-height:42px}
-  .mobile-bottom-nav a.active{background:color-mix(in srgb,var(--brand-accent) 16%,transparent);color:var(--brand-accent)}
   .nav-group{display:none}
 }
 .site-footer{display:flex;flex-direction:column;gap:8px}
@@ -699,12 +688,6 @@ html[data-auth-hint="unknown"]:not([data-auth-state="signed-in"]) .auth-in{displ
 html[data-auth-state="signed-in"] .auth-out,
 html[data-auth-hint="1"]:not([data-auth-state="signed-out"]) .auth-out{display:none!important}
 
-/* No bottom app bar signed out / unknown (SaaS shell research) */
-html[data-auth-state="signed-out"] .mobile-bottom-nav,
-html[data-auth-state="unconfigured"] .mobile-bottom-nav,
-html[data-auth-hint="0"]:not([data-auth-state="signed-in"]) .mobile-bottom-nav,
-html[data-auth-hint="unknown"]:not([data-auth-state="signed-in"]) .mobile-bottom-nav{display:none!important}
-
 /* App shell redesign: no pricing/marketing in signed-in chrome */
 html[data-auth-state="signed-in"] #auth-area,
 html[data-auth-hint="1"]:not([data-auth-state="signed-out"]) #auth-area{display:none!important}
@@ -714,12 +697,9 @@ html[data-auth-state="signed-in"] header h1{font-size:clamp(24px,4vw,32px)}
 .dash-tabs .nav-link.active{background:var(--brand-accent);color:#fff;border-color:transparent}
 #dashboard-upgrade{display:none!important}
 
-/* Mockup match (docs/ui-mockups-20261214): 16px cards, floating bar */
+/* Shared card geometry */
 .card{border-radius:16px}
 .stats .kpi{border-radius:16px}
-@media(max-width:991px){
- .mobile-bottom-nav{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px}
-}
 .search-tabs{border-radius:999px}
 .btn{border-radius:10px}
 .form-control,.form-select{border-radius:10px;min-height:44px}

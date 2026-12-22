@@ -146,8 +146,8 @@ def test_index_has_tier_ui():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     js = ((WEB / "console.js").read_text(encoding="utf-8")
           + (WEB / "modes.js").read_text(encoding="utf-8"))
-    for needle in ('id="tier-badge"', 'id="account"',
-                   "Your plan follows you", 'id="broad"',
+    for needle in ('id="tier-badge"', 'id="auth-area"',
+                   "Open the full search workspace", 'id="broad"',
                    "dashboard.html"):
         assert needle in html, needle
     assert 'id="licence-key"' not in html  # account-first, no key paste

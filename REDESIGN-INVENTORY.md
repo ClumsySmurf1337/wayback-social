@@ -8,7 +8,7 @@ Source: GitHub issue #138 and `docs/old-layout-2026-12-16`; implementation sourc
 | Search results, loading, empty, error | `web/index.html` and search scripts | ArchiveCheck desktop only, one capture per state | Mobile and other host variants uncaptured; proposed designs needed |
 | Sign-in | `web/auth-ui.js`, shared navigation | ArchiveCheck desktop modal only | Mobile and other host variants uncaptured; proposed designs needed |
 | Pricing | `web/pricing.html`, `web/pricing-ui.js`, `pricing.yaml` | Six hosts, signed in/out, desktop/mobile | Use configuration; verify checkout states |
-| Dashboard | `web/dashboard.html`, `web/dashboard-ui.js` | Six hosts, signed in/out, desktop/mobile | Signed-out required; signed-in also captured |
+| Dashboard | `web/dashboard.html`, `web/dashboard-ui.js` | Six hosts, signed in/out, desktop/mobile | Signed-in Dashboard is the default app view. Signed-out route redirects to homepage/sign-in; no guest Dashboard page. |
 | Sample report | `web/sample.html` | Six hosts, desktop/mobile | Label sample data |
 | Research tools | `web/research.html` | Six hosts, desktop/mobile | Signed-in tabs, progress, exports and errors require further state inventory |
 | Guides | `web/guides/index.html` and ten article directories | Six hosts, desktop/mobile index | Article views not captured; proposed designs needed |
@@ -17,7 +17,7 @@ Source: GitHub issue #138 and `docs/old-layout-2026-12-16`; implementation sourc
 | Privacy | `web/privacy.html` | Six hosts, desktop/mobile | Preserve full source content |
 | 404 | `web/404.html` | Six hosts, desktop/mobile | To design and verify |
 
-Shared components to audit: host-dependent branding and metadata, navigation and mobile menu, authentication modal, footer, dialogs, forms, buttons, cards, tables, alerts, accessibility focus and status feedback. This is a preliminary inventory, not a completed coverage checklist: inspect all source and captures and record each implemented state before delivery.
+Shared components to audit: host-dependent branding and metadata, navigation and mobile menu, authentication modal, footer, dialogs, forms, buttons, cards, tables, alerts, accessibility focus and status feedback. This inventory is paired with `redesign/source-to-page-checklist.csv`, the 161-capture source index, the ordered page review and the proposed page/state previews. Remaining uncaptured or live-service-dependent states are listed in the audit docs; simulated captures are labeled.
 
 After a fresh fetch, `origin/main` has 51 additional history commits and zero unique commits on `origin/develop`, but `git diff origin/main origin/develop` is empty: their current trees are identical. Terms, privacy and pricing files have matching SHA-256 hashes. The worktree is correctly based on develop; recheck before a PR.
 
@@ -27,7 +27,7 @@ After a fresh fetch, `origin/main` has 51 additional history commits and zero un
 - **Home/search:** hero and plan summary; Handle, Post URL and Pro Keyword tabs; network picker; all-networks option; dates and clear controls; advanced limit; submit; status, progress and pause/stop/resume; loading skeleton; result tabs, filters, locked networks, results table and export actions; retry and sample fallback; sample result, explanatory steps and accordions. Required states include default, validation, loading, paused, stopped, success, empty, upstream error, bot-check failure, gated/locked results and sample.
 - **Sign-in/account:** checking, signed out, modal, signed in, load failure, close and sign-out; authentication provider interaction cannot be inferred from a static screenshot.
 - **Pricing:** one-time/subscription options, five tiers, feature comparison, trial/passes, top-up, checkout and feedback dialog. Read prices, feature flags and caps from generated configuration backed by `pricing.yaml`; never imply unlimited paid caps.
-- **Dashboard:** guest account preview, sign-in/sign-up; checking state; signed-in usage, evidence, billing, linked plan, seats, packs, recent history and empty history.
+- **Dashboard:** no guest Dashboard shell. Signed-out route returns to homepage/sign-in; authenticated default view includes full search, usage, evidence, billing, linked plan, seats, packs, recent history and empty history.
 - **Research:** guest sign-in prompt; authenticated last-search context and source filter; Batch, Deleted diff and Citations tabs; inputs, running/paused/stopped status, results, export and tier restrictions.
 - **Sample:** summary, timeline, networks, status meanings, evidence-pack explanation, CTA and limits.
 - **Guides:** index plus ten articles: ArchiveCheck vs Social Catfish; vs waybacktweets; brand monitoring; catfish check; changelog; evidence pack for lawyers; Instagram; tweets; journalist deleted claim; archive limits.
