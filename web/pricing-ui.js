@@ -6,28 +6,12 @@
 (function () {
   "use strict";
 
-  // Checkout is swappable: ?checkout=paddle|stripe|gumroad|email, or
-  // ?ab=paddle-stripe splits visitors 50/50 (stored per session).
-  // Lemon Squeezy is closed (16 Nov 2026) — never a provider here.
+  // Checkout provider is fixed by config (#139: no ?checkout=/?ab=
+  // URL override — dead provider surface must not ship).
   function activeProvider() {
-    // URL provider switching is a staging-only seller test: on
-    // production hosts ?checkout=/?ab= are ignored entirely.
-    if (hostClass(currentHostname()) !== "test") return cfg.CHECKOUT.provider;
-    const q = new URLSearchParams(location.search);
-    const want = q.get("checkout");
-    if (want && cfg.CHECKOUT.links[want]) return want;
-    const ab = q.get("ab");
-    if (ab) {
-      const [a, b] = ab.split("-");
-      if (cfg.CHECKOUT.links[a] && cfg.CHECKOUT.links[b]) {
-        let pick = sessionStorage.getItem("ws-ab");
-        if (!pick) { pick = Math.random() < 0.5 ? a : b; sessionStorage.setItem("ws-ab", pick); }
-        return pick;
-      }
-    }
     return cfg.CHECKOUT.provider;
   }
-  const PROVIDER_LABEL = { paddle: "Paddle", stripe: "Stripe", gumroad: "Gumroad", email: "Email order", lemon: "Lemon Squeezy (closed — do not use)" };
+  const PROVIDER_LABEL = { stripe: "Stripe" };
 
   // --- Subscription pricing (#33) ----------------------------------
   // Prices come from cfg.SUBSCRIPTION_PRICING (generated from
@@ -168,7 +152,7 @@
     $("plans").innerHTML = cfg.PRICING.map(p => `<div class="plan card shadow-sm ${p.featured ? "featured" : ""}">
     ${p.featured ? '<span class="badge text-bg-primary">RECOMMENDED</span>' : ""}
     <h3>${p.name}</h3><div class="price">${p.regular ? `<span class="strike">${p.regular}</span>` : ""}${p.price} <small>${p.cadence}</small></div>
-    ${p.regular ? `<p class="muted" style="font-size:13px;margin:6px 0 0"><b>Launch price.</b> ${cfg.LAUNCH_NOTE || ""} This pack: ${p.price} now, ${p.regular} after launch.</p>` : ""}
+    ${p.regular ? `<p class="muted" style="font-size:13px;margin:6px 0 0"><b>Launch price:</b> ${p.price} now, ${p.regular} after launch.</p>` : ""}
     <p class="muted">${p.blurb}</p><ul>${p.features.map(f => `<li>${f}</li>`).join("")}</ul>
     <button class="btn btn-primary" data-plan="${p.id}">${p.cta}</button></div>`).join("");
     plansNote(`Secure checkout via <b>${PROVIDER_LABEL[prov] || prov}</b> · Sign in first — your plan lands on your account automatically. Secure checkout opens in a new tab.`);

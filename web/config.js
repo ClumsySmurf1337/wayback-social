@@ -1,38 +1,18 @@
 /* wayback-social web app — single place for pricing + checkout.
  *
- * CHECKOUT — swappable, testable. One switch changes every Buy button:
- *   CHECKOUT.provider: "paddle" | "stripe" | "gumroad" | "email"
- *   ?checkout=paddle|stripe|gumroad|email   (URL param, for testing / A-B)
- *   ?ab=paddle-stripe   (splits visitors 50/50, stored in sessionStorage
- *                       so one visitor stays on one)
- * Each provider has one link per pack. Replace REPLACE_* with real links:
- *   Paddle:         Products > Checkout link (merchant of record — tax/VAT
- *                   handled, licence delivery included; 5% + 50c)
- *   Stripe:         Products > Payment Links (cheapest, 2.9% + 30c, but
- *                   tax + delivery are yours to build) — LIVE 2026-11-27:
- *                   live links below (launch prices, no tax set — see
- *                   docs/stripe-vs-clerk.md §5/§7; sales-tax decision
- *                   still open with John). Paddle stays the alternative.
- *   Gumroad:        Product > Share URL (easiest storefront, priciest)
- *   email:          mailto: link — buyer emails you, you send the pack
- * DO NOT USE Lemon Squeezy: it closed to new sign-ups 16 Nov 2026 and
- * stops processing 31 Mar 2027 (verified 26 Nov 2026). Its links are
- * kept in the config only as a warning — the page refuses them.
- * Until a link is real, its Buy button explains checkout isn't
- * connected yet instead of taking money — never a dead link, never a
- * fake sale.
+ * CHECKOUT — Stripe only (#139: the ?checkout=/?ab= provider
+ * override and the Paddle/Gumroad/email placeholder links were
+ * removed; dead checkout surface must not ship). Each pack has a
+ * {test, live} Stripe Payment Link; pricing-ui.js picks test on
+ * *.pages.dev/localhost and live on production hosts. Sales-tax
+ * decision still open with John (see docs/stripe-vs-clerk.md §5/§7).
  *
  * PRICING — the numbers here are generated from pricing.yaml (the single source of truth) by scripts/sync_pricing.py; change pricing.yaml and re-run the sync, never hand-edit the prices in this file.
  */
 window.WAYBACK_SOCIAL_CONFIG = {
   CHECKOUT: {
-    provider: "stripe", // default — LIVE checkout since 2026-11-27 (launch prices, no tax set); Paddle placeholders remain, not sold
+    provider: "stripe", // LIVE checkout since 2026-11-27 (launch prices, no tax set)
     links: {
-      paddle:  { starter: "https://checkout.paddle.com/REPLACE_PADDLE_STARTER",
-                 pro: "https://checkout.paddle.com/REPLACE_PADDLE_PRO",
-                 studio: "https://checkout.paddle.com/REPLACE_PADDLE_STUDIO",
-                 bundle: "https://checkout.paddle.com/REPLACE_PADDLE_BUNDLE",
-                 topup: "https://checkout.paddle.com/REPLACE_PADDLE_TOPUP" },
       stripe:  { starter: { test: "https://buy.stripe.com/test_00w4gz5YB0dZ9qA1SU9Ve01", live: "https://buy.stripe.com/6oUaEX3Xm3NB16E8Ik3sI04" },
                  pro: { test: "https://buy.stripe.com/test_7sYeVdev7e4PgT21SU9Ve00", live: "https://buy.stripe.com/eVq6oHdxWck7dTqf6I3sI00" },
                  studio: { test: "https://buy.stripe.com/test_28EcN54Ux5yj6eo2WY9Ve02", live: "https://buy.stripe.com/28EeVd79ydobeXu2jW3sI01" },
@@ -60,18 +40,6 @@ window.WAYBACK_SOCIAL_CONFIG = {
                  sample:   { test: "https://buy.stripe.com/test_7sY7sL1Il5yjbyI9lm9Ve0b",   live: "https://buy.stripe.com/dRm8wP65u0Bp02A1fS3sI0b" },
                  taster:   { test: "https://buy.stripe.com/test_bJecN5aeRgcXgT27de9Ve0c",   live: "https://buy.stripe.com/bJe8wP9hGesf02Ae2E3sI0c" },
                  week_pro: { test: "https://buy.stripe.com/test_fZucN54UxaSDbyI2WY9Ve0d", live: "https://buy.stripe.com/00w7sLgK8dob6qY6Ac3sI0d" } },
-      gumroad: { starter: "https://gumroad.com/l/REPLACE_GUMROAD_STARTER",
-                 pro: "https://gumroad.com/l/REPLACE_GUMROAD_PRO",
-                 studio: "https://gumroad.com/l/REPLACE_GUMROAD_STUDIO",
-                 bundle: "https://gumroad.com/l/REPLACE_GUMROAD_BUNDLE",
-                 topup: "https://gumroad.com/l/REPLACE_GUMROAD_TOPUP" },
-      email:   { starter: "mailto:sales@deletedproof.northforgelabs.dev?subject=ArchiveCheck%20Starter%20(%249)",
-                 pro: "mailto:sales@deletedproof.northforgelabs.dev?subject=ArchiveCheck%20Pro%20Pack%20(%2419)",
-                 studio: "mailto:sales@deletedproof.northforgelabs.dev?subject=ArchiveCheck%20Studio%20(%2449)",
-                 bundle: "mailto:sales@deletedproof.northforgelabs.dev?subject=ArchiveCheck%20All-in%20Bundle%20(%2459)",
-                 topup: "mailto:sales@deletedproof.northforgelabs.dev?subject=ArchiveCheck%20Text-fetch%20top-up%20(%2415)" },
-      // Lemon Squeezy is closed (see header) — no links here on purpose.
-      lemon:   { starter: "", pro: "", studio: "", bundle: "", topup: "" },
     },
   },
   // __PRICING_BEGIN__ — generated from pricing.yaml by scripts/sync_pricing.py. DO NOT EDIT BY HAND.
@@ -193,7 +161,7 @@ window.WAYBACK_SOCIAL_CONFIG = {
   // in localStorage on the device; when searching it is sent as an
   // x-licence-key header to our own /api/* proxies only (server-side
   // caps — web/api-auth.js), never to the archives or in a URL.
-  LICENCE: { demo_secret: "deletedproof-demo-secret", storage_key: "ws_licence" },
+  LICENCE: { storage_key: "ws_licence" } // #139: no demo_secret ships,
   // ANALYTICS — Cloudflare Web Analytics (free, cookieless, page views
   // only). Off by default: set enabled true + token (from the
   // Cloudflare dashboard, Web Analytics > Add a site) to turn it on.

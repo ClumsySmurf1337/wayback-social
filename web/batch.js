@@ -119,6 +119,12 @@ async function checkTarget(net, id, limit, from, to, signal) {
     failedPatterns: res.partsFailed };
 }
 
+var BATCH_PREVIEW_ROWS = 5; // preview rows per target; downloads carry all found
+function batchEmptyLine(p) {
+  if (p.failed) return "Couldn\u2019t confirm any captures for this target \u2014 the index didn\u2019t answer, so this is not a confirmed empty result. Retry in a minute.";
+  if (p.partsFailed) return "No captures for this target in the parts of the index that answered \u2014 " + p.partsFailed + " part(s) didn\u2019t answer, so this is not a confirmed empty result. Retry, check the spelling, or widen the range.";
+  return "No captures for this target. Check the spelling, try another network, or widen the range \u2014 some networks are barely archived.";
+}
 function renderBatch(perTarget, totalTargets, stopped, skippedNote) {
   const found = perTarget.filter(function (p) { return p.count; });
   const failed = perTarget.filter(function (p) { return p.failed; });
@@ -141,13 +147,13 @@ function renderBatch(perTarget, totalTargets, stopped, skippedNote) {
     const head = "<h3>" + esc(NETWORKS[p.net].name) + " @" + esc(p.id) + " — " +
       (p.failed ? "didn't answer" : p.count + " capture" + (p.count === 1 ? "" : "s")) +
       (phrase ? ' <span class="muted">(' + esc(phrase) + ")</span>" : "") + "</h3>";
-    if (!p.rows.length) return head + '<p class="muted">No captures for this target.</p>';
-    const rowsHtml = p.rows.slice(0, 5).map(function (r, i) {
+    if (!p.rows.length) return head + '<p class="muted">' + esc(batchEmptyLine(p)) + "</p>";
+    const rowsHtml = p.rows.slice(0, BATCH_PREVIEW_ROWS).map(function (r, i) {
       return "<tr><td>" + fmtTs(r[1]) + "</td><td><a href=\"" + safeHref(r[2]) + "\" target=\"_blank\" rel=\"noopener\">" + esc(r[2]) + "</a></td>" +
         "<td><a href=\"" + safeHref(ownSnapshot(snapshotCode((p.sources || [])[i]), r[1], r[2], r[7])) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td></tr>";
     }).join("");
     return head + '<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">Archived</th><th scope="col">Post</th><th scope="col">Snapshot</th></tr></thead><tbody>' + rowsHtml + "</tbody></table></div>" +
-      (p.rows.length > 5 ? '<p class="muted">Showing 5 of ' + p.rows.length + ' — download the CSV/JSON for all of them.</p>' : "");
+      (p.rows.length > BATCH_PREVIEW_ROWS ? '<p class="muted">Preview: showing ' + BATCH_PREVIEW_ROWS + ' of ' + p.rows.length + ' captures for this target — the other ' + (p.rows.length - BATCH_PREVIEW_ROWS) + ' are in the CSV/JSON download, not omitted.</p>' : "");
   }).join("");
   $("batch-actions").hidden = !flat.length;
   try { recordHistory("batch", perTarget.length + " targets", flat.length); recordUsage(); } catch (e) {}
@@ -164,6 +170,10 @@ async function runBatch() {
   if (skippedNote) {
     $("batch-status").textContent = skippedNote;
     if (!parsed.targets.length) return;
+  }
+  if (!parsed.targets.length) {
+    $("batch-status").textContent = "Add at least one target first — one per line, e.g. `x jack`. No search was run.";
+    return;
   }
   // Bot check first (no-op when unconfigured): batch runs its own
   // fetches, and on research.html there may never have been a
@@ -227,7 +237,7 @@ function jsonExportAllowed() {
 }
 function downloadBatch(fmt) {
   const rows = WS_OSINT.rows, nets = WS_OSINT.nets;
-  if (!rows.length) return;
+  if (!rows.length) { $("batch-status").textContent = "Nothing to download yet — run a batch that finds captures first."; return; }
   if (fmt === "json" && !jsonExportAllowed()) return;
   if (fmt === "csv") {
     const head = "network,identifier,archived_timestamp,original_post_url,archived_post_url,archived_statuscode,archived_mimetype\n";
@@ -325,5 +335,5 @@ if (typeof window !== "undefined") {
   window.WS_OSINT_TOOLS = { parseTargets: parseTargets, runBatch: runBatch, showTab: showTab, init: initOsintTools };
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { parseTargets: parseTargets, fmtTs: fmtTs, safeHref: safeHref, csvCell: csvCell, esc: esc };
+  module.exports = { parseTargets: parseTargets, fmtTs: fmtTs, safeHref: safeHref, csvCell: csvCell, esc: esc, BATCH_PREVIEW_ROWS: BATCH_PREVIEW_ROWS, batchEmptyLine: batchEmptyLine };
 }

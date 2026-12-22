@@ -4,7 +4,9 @@ def read(p): return (W/p).read_text()
 def test_pricing_no_debug_and_prod_provider_lock():
     t = read("pricing-ui.js")
     assert "Seller test" not in t and "?checkout=stripe" not in t
-    assert 'hostClass(currentHostname()) !== "test"' in t
+    # #139: no checkout override at all — provider is config-fixed.
+    assert 'q.get("checkout")' not in t and 'q.get("ab")' not in t
+    assert "return cfg.CHECKOUT.provider;" in t
 def test_tab_switch_clears_status_and_keyword_error():
     assert 'st.textContent = ""' in read("results-tabs.js")
     assert "Enter a keyword to search post text" in read("console.js")

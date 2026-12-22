@@ -23,7 +23,7 @@ from wayback_social.plans import BUNDLE_CAPS, PLAN_CAPS
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
-DEMO_SECRET = "deletedproof-demo-secret"
+TEST_SECRET = "test-only-secret-not-shipped"  # #139: explicit, never in web/
 
 
 def _node(script: str) -> dict:
@@ -37,14 +37,18 @@ def test_js_mint_verify_roundtrip():
     res = _node("""
 const L = require("./web/licence.js");
 (async () => {
-  const key = await L.mintKey("pro", L.DEMO_SECRET);
-  const good = await L.verifyKey(key);
+  const key = await L.mintKey("pro", "test-only-secret-not-shipped");
+  const good = await L.verifyKey(key, "test-only-secret-not-shipped");
+  const noSecret = await L.verifyKey(key);
   const bad = await L.verifyKey(key.slice(0, -1) + (key.slice(-1) === "0" ? "1" : "0"));
   const malformed = await L.verifyKey("nope");
-  console.log(JSON.stringify({key, good, bad, malformed}));
+  console.log(JSON.stringify({key, good, bad, malformed, noSecret, hasDemo: "DEMO_SECRET" in L}));
 })();""")
     assert res["good"]["valid"] is True
     assert res["good"]["tier"] == "pro"
+    # #139: no shipped demo secret — DP1 without explicit secret fails.
+    assert res["noSecret"]["valid"] is False
+    assert res["hasDemo"] is False
     assert res["bad"]["valid"] is False
     assert res["malformed"]["valid"] is False
 
@@ -70,8 +74,8 @@ const crypto = require("node:crypto");
   const direct = await L.verifyKeyDP2(key);
   const oldPath = await L.verifyKey(key);
   L.DP2_KEY.jwk = orig;
-  const demoKey = await L.mintKey("starter", L.DEMO_SECRET);
-  const demoViaDispatcher = await L.verifyAnyKey(demoKey, L.DEMO_SECRET);
+  const demoKey = await L.mintKey("starter", "test-only-secret-not-shipped");
+  const demoViaDispatcher = await L.verifyAnyKey(demoKey, "test-only-secret-not-shipped");
   console.log(JSON.stringify({ viaDispatcher, direct, oldPath, demoViaDispatcher }));
 })();""")
     assert res["viaDispatcher"]["valid"] is True
@@ -85,11 +89,11 @@ const crypto = require("node:crypto");
 
 
 def test_python_key_verifies_in_js():
-    key = licence_mod.make_key("studio", DEMO_SECRET)
+    key = licence_mod.make_key("studio", TEST_SECRET)
     res = _node(f"""
 const L = require("./web/licence.js");
 (async () => {{
-  console.log(JSON.stringify(await L.verifyKey({json.dumps(key)})));
+  console.log(JSON.stringify(await L.verifyKey({json.dumps(key)}, {json.dumps(TEST_SECRET)})));
 }})();""")
     assert res["valid"] is True
     assert res["tier"] == "studio"
@@ -99,9 +103,9 @@ def test_js_key_verifies_in_python():
     res = _node("""
 const L = require("./web/licence.js");
 (async () => {
-  console.log(JSON.stringify({key: await L.mintKey("starter", L.DEMO_SECRET)}));
+  console.log(JSON.stringify({key: await L.mintKey("starter", "test-only-secret-not-shipped")}));
 })();""")
-    valid, tier, _reason = licence_mod.verify_key(res["key"], DEMO_SECRET)
+    valid, tier, _reason = licence_mod.verify_key(res["key"], TEST_SECRET)
     assert valid is True
     assert tier == "starter"
 
@@ -218,7 +222,9 @@ def test_dashboard_and_research_auth_gated():
 
 def test_config_has_licence_and_analytics():
     cfg = (WEB / "config.js").read_text(encoding="utf-8")
-    assert "LICENCE" in cfg and "demo_secret" in cfg
+    assert "LICENCE" in cfg and "demo_secret:" not in cfg  # #139
+    assert "REPLACE_PADDLE" not in cfg and "REPLACE_GUMROAD" not in cfg
+    assert "?checkout=" not in (WEB / "pricing-ui.js").read_text(encoding="utf-8").split("activeProvider")[1].split("}")[0]
     assert "ANALYTICS" in cfg and "cloudflare-web-analytics" in cfg
     assert "x-licence-key" in cfg  # key sent only to our /api proxies (header)
 

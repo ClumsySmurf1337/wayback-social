@@ -48,7 +48,7 @@ async function main() {
       ctx.els["source"].value, "wayback");
   }
 
-  // --- Arquivo-only search: rows labelled Arquivo.pt -----------------
+  // --- Arquivo-only search: rows name no source (#83) ----------------
   {
     const ctx = makeCtx();
     ctx.setForm({ source: "arquivo" });
@@ -63,8 +63,10 @@ async function main() {
       ctx.renderedHtml(), "/api/snapshot?s=2");
     check("arquivo-only table shows no Wayback link",
       ctx.renderedHtml().includes("web.archive.org"), false);
-    checkHas("arquivo-only rows carry the ArchiveCheck label",
-      ctx.renderedHtml(), "ArchiveCheck");
+    check("arquivo-only rows name no source and carry no source column (#83)",
+      />ArchiveCheck<|arquivo|wayback|ghostarchive|commoncrawl/i.test(ctx.renderedHtml()), false);
+    checkHas("arquivo-only rows use the generic snapshot label",
+      ctx.renderedHtml(), "Archived snapshot");
     check("arquivo-only calls /api/arquivo, not /api/cdx",
       ctx.fetchCalls.filter((u) => u.includes("/api/cdx")).length, 0);
   }

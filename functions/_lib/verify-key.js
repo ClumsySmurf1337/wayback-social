@@ -32,6 +32,14 @@
 import { verifyKey as verifyDP2 } from "./dp2.js";
 
 const DP1_PREFIX = "DP1";
+// #139: the old public demo secret shipped in web/config.js /
+// web/licence.js, so anyone can mint DP1 keys with it. It must
+// never be honoured server-side — not even if LICENCE_SECRET is
+// mis-set to it in Pages env. A demo key unlocks nothing here.
+export const PUBLIC_DEMO_SECRETS = ["deletedproof-demo-secret", "test-demo-secret"];
+export function isPublicDemoSecret(secret) {
+  return PUBLIC_DEMO_SECRETS.includes(String(secret || "").trim());
+}
 const TIERS = ["free", "starter", "pro", "studio"];
 
 async function hmacHex(secret, message) {
@@ -75,7 +83,7 @@ export async function verifyLicenceKey(key, env) {
     if (!check.valid) return { valid: false, reason: check.reason, status: 400, unconfigured: false };
     return { valid: true, tier: check.tier, scheme: "DP2" };
   }
-  if (!env.LICENCE_SECRET) {
+  if (!env.LICENCE_SECRET || isPublicDemoSecret(env.LICENCE_SECRET)) {
     return { valid: false, reason: "licence secret not configured (LICENCE_SECRET env var)", status: 503, unconfigured: true };
   }
   const check = await verifyDp1(k, env.LICENCE_SECRET);

@@ -371,89 +371,28 @@
       if (banner) banner.textContent = text;
     } catch (e) {}
   }
-  /* Which Clerk component currently owns #auth-mount, so reopening
-   * (close -> Sign in again, or sign-in -> sign-up) unmounts it
-   * first. Clearing innerHTML alone left Clerk believing the
-   * component was still mounted; the remount then rendered an
-   * empty dialog — "can't sign back in after sign-out". */
-  var mountedAuth = null;
-  function unmountAuth(clerk, mount) {
-    if (!mountedAuth || !clerk || !mount) { mountedAuth = null; return; }
-    try {
-      if (mountedAuth === "signup" && clerk.unmountSignUp) clerk.unmountSignUp(mount);
-      else if (clerk.unmountSignIn) clerk.unmountSignIn(mount);
-    } catch (e) {}
-    mountedAuth = null;
-  }
+  /* ONE popup only (John 2026-12-21): Clerk openSignIn/openSignUp
+   * renders its own overlay at body root (Clerk docs). Wrapping a
+   * mounted Clerk card in our <dialog> showed two popups/cards.
+   * Close any existing Clerk overlay first, guard double-clicks. */
+  var authOpening=false;
   function openAuthModal(which) {
     if (typeof document === "undefined") return false;
     if (isProdAlias()) return goCanonical();
     var clerk = A._getClerk();
     if (!clerk) { authError("sign-in service not loaded"); return false; }
-    /* Mount into our own <dialog> first: Clerk's openSignIn
-     * portal rendered a dim overlay with no visible card on the
-     * dashboard (z-index under the app shell, 2026-12-14 browser
-     * proof). A native top-layer dialog always shows. Create it
-     * on pages that don't ship one. */
-    var dlg = document.getElementById("auth-modal");
-    var mount = document.getElementById("auth-mount");
-    if ((!dlg || !mount) && document.createElement && document.body) {
-      dlg = document.createElement("dialog");
-      dlg.id = "auth-modal";
-      dlg.className = "app-dialog shadow";
-      mount = document.createElement("div");
-      mount.id = "auth-mount";
-      var closeBtn = document.createElement("button");
-      closeBtn.className = "btn btn-outline-secondary btn2";
-      closeBtn.textContent = "Close";
-      closeBtn.onclick = function () { if (dlg.close) dlg.close(); };
-      dlg.appendChild(mount);
-      dlg.appendChild(closeBtn);
-      document.body.appendChild(dlg);
-    }
-    if (!dlg || !mount) {
-      var opener = which === "signup" ? clerk.openSignUp : clerk.openSignIn;
-      if (typeof opener === "function") {
-        try { opener.call(clerk); return true; }
-        catch (e) { authError(e && e.message ? e.message : "sign-in failed"); return false; }
-      }
-      authError("sign-in panel missing on this page"); return false;
-    }
-    if (dlg.addEventListener && !dlg._authCloseWired) {
-      dlg._authCloseWired = true;
-      dlg.addEventListener("close", function () {
-        unmountAuth(A._getClerk(), document.getElementById("auth-mount"));
-      });
-    }
-    unmountAuth(clerk, mount);
-    mount.innerHTML = "";
-    /* Show first, mount second: mounting into a display:none
-     * <dialog> gave Clerk a zero-size container and an empty
-     * overlay card. Guard dlg.open — showModal() on an open
-     * dialog throws InvalidStateError out of the click handler. */
-    try {
-      if (typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
-    } catch (e) { authError(e && e.message ? e.message : "sign-in failed"); return false; }
-    /* Land on the dashboard after email AND Google/OAuth sign-in
-     * (fallbackRedirectUrl is the current Clerk prop name,
-     * afterSignInUrl/afterSignUpUrl the legacy ones — unknown
-     * props are ignored). Without it OAuth returned to whatever
-     * the Clerk dashboard had configured, stranding sign-back-in. */
+    if (authOpening) return true;
+    var opener = which === "signup" ? clerk.openSignUp : clerk.openSignIn;
+    if (typeof opener !== "function") { authError("Clerk UI components not loaded"); return false; }
+    try { if (clerk.closeSignIn) clerk.closeSignIn(); } catch(e) {}
+    try { if (clerk.closeSignUp) clerk.closeSignUp(); } catch(e) {}
     var props = which === "signup"
       ? { fallbackRedirectUrl: "/dashboard.html", afterSignUpUrl: "/dashboard.html" }
       : { fallbackRedirectUrl: "/dashboard.html", afterSignInUrl: "/dashboard.html" };
-    try {
-      if (which === "signup" && clerk.mountSignUp) clerk.mountSignUp(mount, props);
-      else if (clerk.mountSignIn) clerk.mountSignIn(mount, props);
-      else {
-        if (dlg.close) dlg.close();
-        authError("Clerk UI components not loaded"); return false;
-      }
-      mountedAuth = which;
-    } catch (e) {
-      if (dlg.close) { try { dlg.close(); } catch (e2) {} }
-      authError(e && e.message ? e.message : "sign-in failed"); return false;
-    }
+    authOpening=true;
+    try { opener.call(clerk, props); }
+    catch(e) { authOpening=false; authError(e && e.message ? e.message : "sign-in failed"); return false; }
+    if (typeof setTimeout==="function") setTimeout(function(){authOpening=false;},800); else authOpening=false;
     return true;
   }
   function openSignIn() { return openAuthModal("signin"); }

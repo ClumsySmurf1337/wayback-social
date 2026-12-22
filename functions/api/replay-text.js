@@ -19,7 +19,7 @@
 //   - admin grant -> unlimited, debit 0
 //   - anonymous free -> included 2/run, then 402 sign-in prompt
 //     (credits need an account or licence to debit)
-import { upstreamFor } from "./snapshot.js";
+import { upstreamFor, readCapped } from "./snapshot.js";
 import { resolveTier } from "../_lib/tier.js";
 import { checkRateLimit } from "../_lib/rate-limit.js";
 import { extractPostText, extractTitle, chargeForFetch } from "../_lib/replay-text.js";
@@ -128,11 +128,18 @@ export async function onRequest(context) {
     return json({ ok: true, recovered: false, debited: 0,
       note: "That capture isn't a text page — no text recovered, no charge." });
   }
-  const html = (await res.text()).slice(0, MAX_BYTES);
+  // #147: never silently slice — a truncated capture is partial,
+  // and both the no-text and recovered answers must say so.
+  const capped = await readCapped(res, MAX_BYTES);
+  const html = new TextDecoder("utf-8", { fatal: false }).decode(capped.bytes);
+  const partial = capped.incomplete;
   const text = extractPostText(html);
   if (!text) {
     return json({ ok: true, recovered: false, debited: 0,
-      note: "No post text in this capture (login wall or empty shell) — no charge." });
+      partial, capture_truncated: partial,
+      note: partial
+        ? "No post text in the part of this capture we could load — the capture is incomplete/truncated, so the text may be in the missing part. No charge."
+        : "No post text in this capture (login wall or empty shell) — no charge." });
   }
 
   // Text exists: meter it. Owner identity for the run counter
@@ -198,6 +205,8 @@ export async function onRequest(context) {
     }
   }
   return json({ ok: true, recovered: true, text,
+    partial, capture_truncated: partial,
+    ...(partial ? { note: "Recovered from a partial capture — the capture was incomplete/truncated, so this text may not be the whole post." } : {}),
     title: extractTitle(html),
     tier: tierInfo.tier, included,
     fetched_in_run: before + 1,

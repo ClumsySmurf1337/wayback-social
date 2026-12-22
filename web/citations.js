@@ -151,7 +151,7 @@ async function buildCitations() {
   const records = currentRecords();
   if (!records.length) {
     if (out) out.value = "No results on screen yet — run a search or a deleted diff first, then build the citation list.";
-    $("cite-status").textContent = "Nothing to cite yet.";
+    $("cite-status").textContent = "Nothing to cite yet — run a search or a deleted diff first, then build the citation list.";
     return;
   }
   let verdictsNote = "";

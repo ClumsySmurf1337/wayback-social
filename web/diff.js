@@ -101,13 +101,18 @@ function verdictCell(v) {
   return '<span class="badge rounded-pill pill">unknown</span>';
 }
 
-function renderDiff(posts, skipped, onlyDeleted) {
+var DIFF_MAX_CAPTURES = 100; // newest captures checked per run (plan limit may be lower)
+function renderDiff(posts, skipped, onlyDeleted, capNote) {
   const shown = onlyDeleted ? posts.filter(function (p) { return p.live_verdict === "deleted"; }) : posts;
   const counts = { live: 0, deleted: 0, unknown: 0 };
   posts.forEach(function (p) { counts[p.live_verdict] = (counts[p.live_verdict] || 0) + 1; });
-  $("diff-status").textContent = "Posts: " + posts.length + " — live " + counts.live + ", deleted " + counts.deleted +
-    ", unknown " + counts.unknown + (skipped ? " (" + skipped + " non-post capture(s) skipped — profile / listing pages, not posts)." : ".") +
-    (onlyDeleted ? " Showing deleted only." : "");
+  $("diff-status").textContent = posts.length
+    ? "Posts: " + posts.length + " — live " + counts.live + ", deleted " + counts.deleted +
+      ", unknown " + counts.unknown + (skipped ? " (" + skipped + " non-post capture(s) skipped — profile / listing pages, not posts)." : ".") +
+      (capNote ? " " + capNote : "") +
+      (onlyDeleted ? " Showing deleted only." : "")
+    : "No posts found to check in that range — nothing was marked deleted. Check the spelling, try another network, or widen the range." +
+      (capNote ? " " + capNote : "");
   // #diff-results is the tbody of #diff-table (rows written here must be
   // <tr>s inside a table, not loose markup in a div).
   $("diff-table").hidden = false;
@@ -116,7 +121,9 @@ function renderDiff(posts, skipped, onlyDeleted) {
       "<td><a href=\"" + safeHref(p.original_post_url) + "\" target=\"_blank\" rel=\"noopener\">" + esc(p.original_post_url) + "</a></td>" +
       "<td><a href=\"" + safeHref(p.archived_post_url) + "\" target=\"_blank\" rel=\"noopener\">snapshot</a></td>" +
       "<td>" + verdictCell(p.live_verdict) + "</td></tr>";
-  }).join("") : '<tr><td colspan="4" class="muted">No deleted posts in this set.</td></tr>';
+  }).join("") : '<tr><td colspan="4" class="muted">' + (posts.length
+      ? "No deleted posts in this set" + (counts.unknown ? " — " + counts.unknown + " post(s) are unknown (not checked successfully), so deleted posts could be hiding there. Untick \u201cOnly deleted\u201d to see every verdict." : ". Untick \u201cOnly deleted\u201d to see every verdict.")
+      : "No posts to show — see the status line above for the next step.") + "</td></tr>";
   $("diff-actions").hidden = !posts.length;
   WS_OSINT.diffRows = posts;
   WS_OSINT.diffSkipped = skipped;
@@ -152,7 +159,7 @@ async function runDiff() {
     $("diff-status").textContent = "Bot check didn't complete — no search was run. Try again.";
     return;
   }
-  const limit = Math.min(caps.archive_limit, 100);
+  const limit = Math.min(caps.archive_limit, DIFF_MAX_CAPTURES);
   if (window.WS_API_AUTH) window.WS_API_AUTH.clearGate();
   // Free range clamp is server-side; surface it (#116) instead of
   // silently searching a different range than the one typed.
@@ -218,7 +225,10 @@ async function runDiff() {
       p.live_http_status = v.live_http_status || "";
       p.live_checked_at = v.live_checked_at || "";
     });
-    renderDiff(posts, deduped.skipped, $("diff-only-deleted").checked);
+    renderDiff(posts, deduped.skipped, $("diff-only-deleted").checked,
+      "Checked the newest " + limit + " captures (diff cap " + DIFF_MAX_CAPTURES + " per run" +
+      (limit < DIFF_MAX_CAPTURES ? ", your plan limit is lower" : "") +
+      ") — older captures beyond that were not checked; narrow the date range to check an older slice.");
     // Live-check gate/rate-limit/suspension: verdicts stayed
     // "unknown" — say why instead of implying checked-and-unknown.
     const phrase = parts && window.WS_MODES && window.WS_MODES.sourcePartsPhrase
@@ -237,7 +247,7 @@ async function runDiff() {
 function csvCellDiff(v) { var s = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return "\"" + s.replace(/"/g, "\"\"") + "\""; }
 function downloadDiff(fmt) {
   const posts = WS_OSINT.diffRows || [];
-  if (!posts.length) return;
+  if (!posts.length) { $("diff-status").textContent = "Nothing to download yet — run a deleted diff that finds posts first."; return; }
   if (fmt === "json" && !jsonExportAllowed()) return;
   if (fmt === "csv") {
     const head = "network,identifier,post_id,archived_timestamp,original_post_url,archived_post_url,live_verdict,live_http_status,live_checked_at\n";
@@ -271,5 +281,5 @@ if (typeof window !== "undefined") {
   window.WS_DIFF = { postKey: postKey, dedupePosts: dedupePosts, runDiff: runDiff, initDiff: initDiff };
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { postKey: postKey, dedupePosts: dedupePosts };
+  module.exports = { postKey: postKey, dedupePosts: dedupePosts, DIFF_MAX_CAPTURES: DIFF_MAX_CAPTURES };
 }

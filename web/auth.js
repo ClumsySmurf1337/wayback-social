@@ -91,7 +91,11 @@
   }
 
   function licenceTier() {
-    try { return getStore().get(LICENCE_TIER_KEY) || "free"; } catch (e) { return "free"; }
+    // #139: a stale demo-key tier never counts as a paid plan.
+    try {
+      if (getStore().get("ws_licence_demo") === "1") return "free";
+      return getStore().get(LICENCE_TIER_KEY) || "free";
+    } catch (e) { return "free"; }
   }
   function linkedTier() {
     try { return getStore().get(LINKED_TIER_KEY) || null; } catch (e) { return null; }

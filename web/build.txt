@@ -1,0 +1,5 @@
+asset=20261221c
+# ArchiveCheck build/asset marker (#134). Plain text on purpose:
+# fetch /build.txt to prove which asset build a host serves.
+# Must equal the ?v= version in web/*.html; re-sync with:
+#   python scripts/quality_20261217_run.py --write-marker

@@ -33,14 +33,18 @@
     var A = window.WS_AUTH;
     var admin = q.unlimited || q.included == null ||
       (A && A.pass && A.pass() && A.pass().kind === "admin_grant");
-    return admin
-      ? "Admin access — uploads not capped (" + q.used + " this month)."
-      : "Uploads this month: " + q.used + " of " + q.included + ".";
+    if (admin) return "Admin access — uploads not capped" +
+      (q.used != null ? " (" + q.used + " this month)" : "") + ".";
+    if (q.used == null || q.included == null)
+      return "Monthly upload quota by plan: Free 5 · Starter 20 · Pro 50 · Studio 100 (10 MB max per pack).";
+    return "Uploads this month: " + q.used + " of " + q.included +
+      " (10 MB max per pack)" +
+      (q.used >= q.included ? " — quota used up; it resets next month, or upgrade for more." : ".");
   }
   function render(data) {
     box.innerHTML = "";
     if (!data.packs || !data.packs.length) {
-      say("No cloud packs yet. Build an evidence pack from search results or Research tools and choose “Save pack to cloud” — it will list here (10 MB max per pack). " + quotaText(data));
+      say("No cloud packs yet. Build an evidence pack from search results or Research tools and choose “Save pack to cloud” — it will list here. " + quotaText(data));
       return;
     }
     say(quotaText(data));
@@ -78,7 +82,7 @@
         a.download = "evidence-pack-" + sha256.slice(0, 8) + ".zip";
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-      }).catch(function (e) { say("Download unavailable: " + (e && e.message ? e.message : "network error")); })
+      }).catch(function (e) { say("Download unavailable: " + (e && e.message && e.message !== "unknown error" ? e.message : "the server didn’t answer") + " — try again in a minute; your pack is still listed here."); })
       .then(function () { btn.disabled = false; btn.textContent = "Download"; });
   }
   function deletePack(sha256, btn) {
@@ -98,7 +102,7 @@
       });
     }).catch(function (e) {
       btn.disabled = false; btn.textContent = "Delete";
-      say("Delete unavailable: " + (e && e.message ? e.message : "network error"));
+      say("Delete unavailable: " + (e && e.message && e.message !== "unknown error" ? e.message : "the server didn’t answer") + " — the pack was not deleted; try again in a minute.");
     });
   }
   function load() {
@@ -122,8 +126,8 @@
             ? "Cloud packs are still linking to your plan — refresh in a moment."
             : "No paid plan on this account yet — cloud packs follow your plan. See Pricing.");
         }
-        else say("Cloud packs unavailable: " + (r.d.error || "unknown error"));
-      }).catch(function () { say("Cloud packs unavailable — network error."); });
+        else say("Cloud packs unavailable: " + (r.d.error || "the server didn’t answer") + " — refresh in a minute. This does not mean your packs are gone.");
+      }).catch(function () { say("Cloud packs unavailable — network error. Refresh in a minute; this does not mean your packs are gone."); });
   }
   if (window.WS_AUTH && window.WS_AUTH._onChange) window.WS_AUTH._onChange(load);
   load();

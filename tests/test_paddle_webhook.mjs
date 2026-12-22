@@ -79,6 +79,7 @@ function makeEnv(db, fetchCalls) {
     DB: db,
     PADDLE_WEBHOOK_SECRET: WEBHOOK_SECRET,
     PADDLE_API_KEY: "pdl_test_api_key",
+    PADDLE_CHECKOUT_ENABLED: "1", // #139: explicitly re-enabled for this suite
     PADDLE_PRICE_IDS: JSON.stringify(PRICE_IDS),
     LICENCE_ED25519_PRIVATE_KEY: PRIVATE_PEM,
     LICENCE_ED25519_PUBLIC_KEY: PUBLIC_SPKI_B64,

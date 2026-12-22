@@ -43,20 +43,14 @@
     });
   }
 
-  // The active checkout provider's top-up link (same rule as
-  // pricing-ui.js: ?checkout= override, else config default).
+  // The configured checkout provider's top-up link (#139: no
+  // ?checkout= URL override).
   // A REPLACE_* placeholder or an empty link is not a link — fall
   // back to the pricing page, where the top-up card lives.
   function topupUrl() {
     var cfg = (typeof window !== "undefined" && window.WAYBACK_SOCIAL_CONFIG) || null;
     if (!cfg || !cfg.CHECKOUT || !cfg.CHECKOUT.links) return "pricing.html";
     var provider = cfg.CHECKOUT.provider || "stripe";
-    try {
-      var q = new URLSearchParams(
-        (typeof location !== "undefined" && location.search) || "");
-      var want = q.get("checkout");
-      if (want && cfg.CHECKOUT.links[want]) provider = want;
-    } catch (e) { /* location unavailable (tests) — keep default */ }
     var link = cfg.CHECKOUT.links[provider] && cfg.CHECKOUT.links[provider].topup;
     if (!link || link.indexOf("REPLACE_") !== -1) return "pricing.html";
     // Zero-paste: signed-in buyer's Clerk id rides as

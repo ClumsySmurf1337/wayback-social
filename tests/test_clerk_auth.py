@@ -104,8 +104,12 @@ console.log(JSON.stringify({{
 def test_pages_reference_auth_files():
     index = (WEB / "index.html").read_text(encoding="utf-8")
     for needle in ("auth.js", "auth-ui.js", "turnstile.js", "runtime-config.js", "auth-area",
-                   "auth-modal", "turnstile-widget"):
+                   "turnstile-widget"):
         assert needle in index, needle
+    # Single Clerk popup (John 2026-12-21): no own auth-modal dialog.
+    assert "auth-modal" not in index
+    auth_ui = (WEB / "auth-ui.js").read_text(encoding="utf-8")
+    assert "ONE popup only" in auth_ui and "authOpening" in auth_ui
     dash = (WEB / "dashboard.html").read_text(encoding="utf-8")
     for needle in ("auth.js", "auth-ui.js", "runtime-config.js", "account-card", "link-licence-box"):
         assert needle in dash, needle

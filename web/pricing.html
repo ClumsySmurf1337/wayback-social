@@ -31,11 +31,11 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebPage","name":"Pricing — ArchiveCheck","description":"Starter $9/mo, Pro $19/mo, Studio $49/mo — or $90/$190/$490 a year. One-time packs from $9. Free search forever, no account needed.","mainEntityOfPage":"https://archivecheck.northforgelabs.dev/pricing"}
 </script>
-<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261221b">
-<link rel="stylesheet" href="site.css?v=20261221b">
-<link rel="stylesheet" href="v5.css?v=20261221b">
-<script src="auth-hint.js?v=20261221b"></script>
-<script src="branding.js?v=20261221b"></script>
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css?v=20261221c">
+<link rel="stylesheet" href="site.css?v=20261221c">
+<link rel="stylesheet" href="v5.css?v=20261221c">
+<script src="auth-hint.js?v=20261221c"></script>
+<script src="branding.js?v=20261221c"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -60,7 +60,7 @@
 </nav>
 <header>
   <h1>Pricing</h1>
-  <p class="sub">Free search forever. Subscribe or pay once — same limits either way. Cancel anytime; one-time packs never expire.</p>
+  <p class="sub">Free search forever. Subscribe or pay once — same limits either way; the table below is the full detail. Cancel anytime; one-time packs never expire.</p>
 </header>
 <main id="main">
   <div class="period-toggle btn-group" role="group" aria-label="Billing period">
@@ -73,7 +73,7 @@
 
   <section class="trial-strip card shadow-sm" aria-label="Try before you buy">
     <h3>Try before you buy</h3>
-    <p class="muted" class="flush">A 7-day free trial (Starter limits, no evidence reports, one per account, no card — when it ends your account drops back to Free; nothing renews and nothing is charged), a $0.50 Sample pass (24 hours of Starter + 1 evidence report, once per account), a $1 Taster (Starter for 7 days + 1 report, once per account), and a $5 Week Pro (Pro for 7 days + 1 report, repeatable). Passes lapse to Free (or to any pack or subscription you own) — no auto-renew, no auto-charge. Sign in first so the pass lands on your account.</p>
+    <p class="muted">Trial and passes use Starter limits (Week Pro: Pro), include 1 evidence report except the trial, and never auto-renew or auto-charge — they lapse to Free or to a plan you own. Trial, Sample and Taster are once per account; Week Pro is repeatable. No card for the trial. Sign in first so it lands on your account.</p>
     <div class="trial-btns">
       <button type="button" class="btn btn-outline-secondary btn2" data-pass="trial">Start 7-day free trial</button>
       <button type="button" class="btn btn-outline-secondary btn2" data-pass="sample">Sample pass — $0.50</button>
@@ -85,21 +85,16 @@
 
   <section class="card shadow-sm" id="compare">
     <h2>Compare packs — every feature, side by side</h2>
-    <p class="muted">Studio is a finite pack: 10 evidence-pack reports, batch searches of 200 handles, 25,000 captures per search, 5 seats. Every plan has stated limits — no surprise cut-offs. Subscriptions add cloud-saved packs and monthly text-fetch credits on top of the same limits; a Studio subscription includes 10 evidence reports a month while subscribed, instead of 10 total. If you stop paying, your plan is kept to the end of the paid period (7-day grace on a failed payment), then drops to Free — or to any one-time pack you own, whichever is higher.</p>
-    <p class="muted">How long a search takes: Free needs no account; a single-network search usually takes 20–120s, all networks a few minutes (slow networks time out at 90s each), and the person searched is never notified. Fair-use rate limit: anonymous visitors get enough for at least two full all-networks searches an hour (shared connections share that allowance); signed-in and paid plans get more.</p>
+    <p class="muted">Every plan has stated limits — no surprise cut-offs. Subscriptions add cloud-saved packs and monthly text-fetch credits; Studio reports are 10 total one-time, or 10 a month while subscribed. If you stop paying, your plan runs to the end of the paid period (7-day grace on a failed payment), then drops to Free or a pack you own, whichever is higher.</p>
+    <p class="muted">Good to know: deleted diff checks the newest 100 captures per run; batch previews show 5 captures per target (downloads include all found, up to your plan limit); all-networks results show the newest 3 captures per network (run a single-network search for the full list); cloud packs are 10 MB max each, with monthly upload quotas in the table. Recent searches and the dashboard search count are stored on this device and do not follow your account — your plan and cloud packs do.</p>
+    <p class="muted">Timing: a single-network search usually takes 20–120s, all networks a few minutes (slow networks time out at 90s each); the person searched is never notified. Anonymous visitors get at least two full all-networks searches an hour (shared connections share that allowance); signed-in and paid plans get more.</p>
     <div class="table-wrap table-responsive"><table class="table table-hover align-middle" id="chart"><thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Starter</th><th scope="col">Pro</th><th scope="col">Studio</th><th scope="col">Bundle</th></tr></thead><tbody></tbody></table></div>
   </section>
 
   <section class="card shadow-sm" id="topup">
-    <h2>Text-fetch top-up — $15 once</h2>
-    <p class="muted">Add 500 replay-text fetches to any paid pack. Credits never expire.</p>
-    <ul class="muted">
-      <li>500 text-fetch credits</li>
-      <li>Works with Starter, Pro and Studio</li>
-      <li>Never expires</li>
-    </ul>
-    <p><button class="btn btn-primary" id="topup-buy">Buy 500 credits — $15</button></p>
-    <p class="muted">Checkout opens in a new tab via Stripe. Sign in first — credits land on your account automatically; your balance shows on the dashboard.</p>
+    <h2>Text-fetch top-up</h2>
+    <p class="muted">500 replay-text credits for any paid plan — they never expire. Sign in first; credits land on your account and the balance shows on your dashboard.</p>
+    <p><button class="btn btn-primary" id="topup-buy">Buy 500 credits — $15 once</button></p>
   </section>
 </main>
 <footer class="site-footer">
@@ -143,10 +138,10 @@
 
 <dialog id="dlg" class="app-dialog shadow" aria-labelledby="dlgTitle"><h3 id="dlgTitle"></h3><p id="dlgBody" class="muted"></p><button class="btn btn-primary" onclick="document.getElementById('dlg').close()">Close</button></dialog>
 
-<script src="config.js?v=20261221b"></script>
-<script src="runtime-config.js?v=20261221b"></script>
-<script src="auth.js?v=20261221b"></script>
-<script src="auth-ui.js?v=20261221b"></script>
+<script src="config.js?v=20261221c"></script>
+<script src="runtime-config.js?v=20261221c"></script>
+<script src="auth.js?v=20261221c"></script>
+<script src="auth-ui.js?v=20261221c"></script>
 <script>
 // pricing-ui.js expects the console's $ and showDlg globals, and the
 // console's cfg global (console.js defines it; this page has no
@@ -156,7 +151,7 @@ var cfg = window.WAYBACK_SOCIAL_CONFIG;
 function $(id) { return document.getElementById(id); }
 function showDlg(t, b) { $("dlgTitle").textContent = t; $("dlgBody").textContent = b; $("dlg").showModal(); }
 </script>
-<script src="pricing-ui.js?v=20261221b"></script>
+<script src="pricing-ui.js?v=20261221c"></script>
 <script>
 // Billing-period toggle: Monthly is the default (subscriptions are
 // the main model); One-time shows the packs that work today.
@@ -177,7 +172,7 @@ document.getElementById("topup-buy").addEventListener("click", function () {
   window.open(link, "_blank");
 });
 </script>
-<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261221b"></script>
-<script src="v5-ui.js?v=20261221b"></script>
+<script src="vendor/bootstrap/bootstrap.bundle.min.js?v=20261221c"></script>
+<script src="v5-ui.js?v=20261221c"></script>
 </body>
 </html>
