@@ -12,7 +12,6 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const A = require("./auth.js");
-
 let passed = 0;
 let failed = 0;
 function check(name, cond, extra) {
@@ -54,6 +53,20 @@ function loadUi(documentStub, windowExtra) {
   vm.runInContext(src, sandbox);
   return sandbox.window.WS_AUTH;
 }
+
+/* Account bottom of hamburger menu: Sign out last (2026-12-21). */
+(function () {
+  const src = fs.readFileSync(path.join(__dirname, "auth-ui.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "v5.css"), "utf8");
+  check("nav account bottom injected into siteNav",
+    src.includes('getElementById("siteNav")') && src.includes("nav-account-bottom"));
+  check("sign out is last nav account item",
+    src.indexOf("My account</a>") < src.indexOf('id="nav-signout"'));
+  check("nav account pinned to menu bottom",
+    css.includes(".nav-account-bottom") && css.includes("margin-top:auto"));
+  check("hamburger not hidden at phone widths",
+    !/max-width:767px\)\{[^}]*navbar-toggler\{display:none\}/.test(css));
+})();
 
 function fakeClerk(overrides) {
   return Object.assign({ user: null, session: null, addListener: function () {} }, overrides);

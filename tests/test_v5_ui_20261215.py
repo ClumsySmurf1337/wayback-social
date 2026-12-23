@@ -44,8 +44,8 @@ def test_site_v5_wiring():
     for page in ["index.html","pricing.html","dashboard.html","sample.html",
                  "research.html","trust.html","terms.html","privacy.html","404.html"]:
         html = (WEB / page).read_text()
-        assert "v5.css?v=20261221c" in html, page
-        assert "v5-ui.js?v=20261221c" in html, page
+        assert "v5.css?v=20261221d" in html, page
+        assert "v5-ui.js?v=20261221d" in html, page
         nav = html.split("</nav>")[0]
         if page == "index.html":
             # John's homepage image (2026-12-21): Log in + Upgrade top.
