@@ -141,9 +141,32 @@
     // While loading, keep the hint-based label from branding.js;
     // site.css keeps it invisible when the hint is unknown.
   }
+  /* Account at the bottom of the top-bar/hamburger menu (John
+   * 2026-12-21): signed-in only, Sign out is the last item.
+   * Injected into #siteNav so every page gets it without editing
+   * 20 nav copies; CSS pins it to the menu/sidebar bottom. */
+  function renderNavAccount() {
+    if (typeof document === "undefined" || !document.getElementById) return;
+    var nav = document.getElementById("siteNav");
+    if (!nav || typeof nav.appendChild !== "function") return;
+    var old = document.getElementById("nav-account-bottom");
+    if (old && old.parentNode && old.parentNode.removeChild) old.parentNode.removeChild(old);
+    var user = A._state().user;
+    if (!user) return; // signed-out/loading: top-bar Log in only, no flash
+    var box = document.createElement("div");
+    box.id = "nav-account-bottom";
+    box.className = "nav-account-bottom";
+    box.innerHTML =
+      '<span class="nav-account-label">Signed in as ' + esc(A.userLabel()) + "</span>" +
+      '<a class="btn btn-outline-primary" href="/dashboard.html">My account</a>' +
+      '<button class="btn btn-outline-secondary" id="nav-signout" type="button">Sign out</button>';
+    nav.appendChild(box);
+    var so = document.getElementById("nav-signout");
+    if (so && so.addEventListener) so.addEventListener("click", function () { signOut(); });
+  }
   function renderAuth() {
     applyAuthGate();
-    if (typeof document !== "undefined") renderNavSignin();
+    if (typeof document !== "undefined") { renderNavSignin(); renderNavAccount(); }
     if (typeof document === "undefined") return;
     var area = document.getElementById("auth-area");
     if (!area) return;

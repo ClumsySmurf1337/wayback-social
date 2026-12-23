@@ -61,8 +61,9 @@ html[data-auth-hint="1"]:not([data-auth-state="signed-out"]) .v5-get-started{dis
   .app-shell-nav .sidebar-note{display:none}
 }
 @media(max-width:767px){
-  .app-shell-nav .navbar-toggler{display:none}
-  .app-shell-nav .nav-links{display:none!important}
+  /* Hamburger stays in the top bar at phone widths too (John
+     2026-12-21): links + account/sign-out live in its menu. */
+  .app-shell-nav .nav-links{display:none}
   .app-shell-nav .topnav-inner{gap:6px;padding:0 12px}
   .nav-wordmark{font-size:15px;margin-right:0}
   .nav-signin,.v5-get-started{padding:6px 8px;font-size:13px;min-height:40px}
@@ -263,3 +264,24 @@ body[data-brand-page="full"] #go{min-height:49px;border-radius:8px;font-size:16p
 }
 body[data-brand-page="full"] #search #status:empty,body[data-brand-page="full"] #search #notice:empty{display:none}
 body[data-brand-page="full"] #search>p:has(>#go){margin-bottom:0}
+
+/* Account bottom of top-bar/hamburger menu (John 2026-12-21):
+   My account above, Sign out last, pinned to the menu bottom. */
+.nav-account-bottom{display:flex;flex-direction:column;gap:8px;
+  margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.nav-account-label{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.nav-account-bottom .btn{min-height:44px;display:inline-flex;
+  align-items:center;justify-content:center;width:100%}
+@media(min-width:992px){
+  html[data-auth-state="signed-in"] .app-shell-nav .topnav-inner{
+    min-height:calc(100vh - 44px)}
+  html[data-auth-state="signed-in"] .app-shell-nav .navbar-collapse{flex:1}
+}
+@media(max-width:991px){
+  .app-shell-nav .nav-account-bottom{order:6;flex-basis:100%;display:none}
+  .app-shell-nav .navbar-collapse.show .nav-account-bottom{display:flex}
+  .app-shell-nav .navbar-collapse.show .nav-links{display:flex;flex-direction:column}
+}
+@media(max-width:430px){
+  .app-shell-nav .topnav-inner{flex-wrap:wrap}
+}

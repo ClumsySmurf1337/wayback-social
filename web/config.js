@@ -152,16 +152,11 @@ window.WAYBACK_SOCIAL_CONFIG = {
   // DEFAULT_CC_CRAWL (wayback_social/archives.py) — the sync
   // script (scripts/sync_config.py) checks the three agree.
   CC_CRAWL: "CC-MAIN-2026-47",
-  // LICENCE — demo verification only (see web/licence.js). The demo
-  // secret is public by design: keys minted with it unlock the tier
-  // UI locally so it can be tried end to end, but they are NOT
-  // purchases. Production keys are minted server-side (Stripe webhook
-  // -> Ed25519-signed key -> D1 -> Resend) and verified against the
-  // baked-in public key — docs/storage-auth-plan.md. The key lives
-  // in localStorage on the device; when searching it is sent as an
-  // x-licence-key header to our own /api/* proxies only (server-side
-  // caps — web/api-auth.js), never to the archives or in a URL.
-  LICENCE: { storage_key: "ws_licence" } // #139: no demo_secret ships,
+  // LICENCE — production DP2 keys only (#139: no demo secret ships;
+  // DP1 demo keys unlock nothing). Verified against the baked-in
+  // public key; when searching the key is sent as an x-licence-key
+  // header to our own /api/* proxies only (web/api-auth.js).
+  LICENCE: { storage_key: "ws_licence" }, // #139: no demo_secret ships
   // ANALYTICS — Cloudflare Web Analytics (free, cookieless, page views
   // only). Off by default: set enabled true + token (from the
   // Cloudflare dashboard, Web Analytics > Add a site) to turn it on.
